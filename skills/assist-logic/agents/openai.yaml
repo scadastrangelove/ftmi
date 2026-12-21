@@ -1,0 +1,4 @@
+interface:
+  display_name: "FTMI for Logic Pro"
+  short_description: "Inspect a Logic session and preview targeted controls"
+  default_prompt: "Use $assist-logic to inspect the selected channel without changing the session."

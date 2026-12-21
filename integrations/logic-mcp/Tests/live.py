@@ -1,0 +1,83 @@
+"""MCP stdio integration. Read Logic, dry-run controls. Does not send MIDI, toggle anything or change a project."""
+import asyncio
+from pathlib import Path
+import json
+from mcp.client.stdio import stdio_client, StdioServerParameters
+from mcp import ClientSession
+
+ROOT = Path(__file__).resolve().parents[1]
+
+async def main():
+    async with stdio_client(StdioServerParameters(command=str(ROOT/"run.sh"), cwd="/")) as pipes:
+        async with ClientSession(*pipes) as session:
+            await session.initialize()
+            tools = (await session.list_tools()).tools
+            names={t.name for t in tools}
+            print("tools", len(names), sorted(names))
+            assert names == {"logic_"+s for s in ("status","session","project","tracks","regions",
+                    "inspector","track_switch","transport","macro","midi_port","fullscreen","plugin_displays","compressor")}
+            async def call(tool, expect_err=False, **args):
+                result=await session.call_tool("logic_"+tool, args)
+                assert result.isError == expect_err, (tool,result.content[0].text[:200])
+                if not expect_err:
+                    return result.structuredContent or json.loads(result.content[0].text)
+            status=await call("status")
+            print(status)
+            assert status["accessibility"] and status["logicRunning"]
+            snap=await call("session")
+            live=snap["live"]
+            title=live["window"]
+            snapshot=await call("plugin_displays")
+            assert snapshot["window"]==title and isinstance(snapshot["editors"],list)
+            print("existing plug-in editors",len(snapshot["editors"]))
+            print("title",title,"tracks",live['track_count'],"position",live['position'])
+            if live.get("project_path"):
+                saved=await call("project")
+                assert saved["project"]==snap["saved"]["project"]
+                print("saved:", saved['alternative_name'],saved['bpm'], saved['track_count'])
+            items=(await call("tracks",limit=100))["tracks"]
+            print("headers",len(items))
+            assert items
+            track=next(t for t in items if type(t.get("mute")) is bool and t.get("name"))
+            regs=await call("regions",number=track['number'],limit=2)
+            print("regions",regs['total'],[r.get("kind") for r in regs["regions"]])
+            if track.get("expanded") is False:
+                assert regs["total"] is None and not regs["regions"] and "note" in regs
+                assert snap.get("same_track_count") is None
+            if "Inspector" not in title:
+                ins=await session.call_tool("logic_inspector",{})
+                if not ins.isError:
+                    print("inspector inserts", [len(strip['inserts']) for strip in ins.structuredContent['inspector_strips']])
+                else: print("inspector hidden")
+            if live.get("recording") is False:
+                if "fullscreen" in live:
+                    check=await call("fullscreen",window=title,enabled=live["fullscreen"])
+                    assert not check["applied"] and check["result"]=="already_set"
+                stack=next((t for t in items if "expanded" in t),None)
+                if stack:
+                    check=await call("track_switch",window=title,number=stack["number"],name=stack["name"],
+                                     control="expanded",enabled=not stack["expanded"])
+                    assert not check["applied"] and check["result"]=="preview"
+                spec=dict(window=title,number=track["number"],name=track["name"],
+                          control="mute",enabled=not track['mute'])
+                preview=await call("track_switch",**spec)
+                assert not preview["applied"] and preview["result"]=="preview"
+                print("switch preview",preview["result"])
+                await call("track_switch",True,**{**spec,"name":"intentionally incorrect track for dry run"})
+                await call("transport",True,window=title+"X",control="play",enabled=True)
+                preview=await call("transport",window=title,control="cycle",enabled=not live["cycle"])
+                assert not preview["applied"]
+                port=await call("midi_port")
+                assert not port["open"]
+                preview=await call("macro",slot=3,value=79,window=title)
+                assert not preview["sent"] and preview["cc"]==82
+                print("CC dry run",preview)
+            await call("macro",True,slot=5,value=3,window=title)
+            await call("transport",True,control="record",enabled=True,window=title)
+            await call("compressor",True,window=title+"X",number=1,name="no match",side_chain="Internal")
+            await call("compressor",True,window=title,number=1,name="test",side_chain="Internal",ratio=20)
+            await call("tracks",True,limit=101)
+            await call("project",True,path="/")
+            print("PASS")
+if __name__=="__main__":
+    asyncio.run(main())

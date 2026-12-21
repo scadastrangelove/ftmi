@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-skin="steel"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+@@ICONS@@
+<title>FTMI · Practice</title><style>@@STYLE@@</style></head>
+<body>
+<header>
+ <div class="brand" role="button" tabindex="0" aria-label="Flip the FTMI mark" aria-keyshortcuts="F" title="Fuck That. Make It. · Flip (F)">@@LOGOS@@</div>
+ <nav id="modes" aria-label="Workspace"><button id="notation">Score</button><button id="practice">Rehearsal</button></nav>
+ <div class="actions" id="actions">
+  <button id="live" aria-label="FTMI Live · Full screen" aria-keyshortcuts="Z" aria-controls="stage" title="FTMI Live · Full screen (Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M8 10v5m4-8v10m4-7v5"/></svg><span>Live</span></button>
+  <label class="skinLabel" for="skin">Skin</label><select id="skin" aria-label="Player skin" title="Player skin"><option value="steel">Steel</option><option value="noir">Noir</option><option value="tracker">Tracker</option><option value="paper">Paper</option></select>
+  <button id="about" aria-label="Keyboard shortcuts and credits">?</button><button id="files" aria-label="Session files"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Files</button></div>
+</header>
+<div id="session">
+ <div class="song"><h1 id="title"></h1><div id="facts"></div></div>
+ <canvas id="spectrum" width="144" height="45" hidden aria-label="Frequency bands at the playhead" title="24 bands · 40 Hz to 11.5 kHz"></canvas>
+ <div id="editions" class="switch" aria-label="Arrangement"></div>
+ <div id="backingTools" hidden>
+  <label for="backing">Backing</label>
+  <select id="backing" title="Choose score synthesis or a recording"><option value="synth">Score synth</option></select>
+  <select id="sourcePart" aria-label="Backing part" title="Choose the audio part" hidden></select>
+ </div>
+ <div id="recLabel" hidden>RECORDING</div>
+</div>
+<div class="transport">
+ <button id="back" class="plain" aria-label="Restart section" title="Restart section"><svg viewBox="0 0 24 24"><path d="M4 5v14m15-14L8 12l11 7z"/></svg></button>
+ <button id="play" class="play" aria-label="Play" disabled><svg viewBox="0 0 24 24"><path id="playShape" fill="currentColor" stroke="none" d="M6 3.5v17L20 12z"/></svg></button>
+ <button id="next" class="plain" aria-label="Next section" title="Next section"><svg viewBox="0 0 24 24"><path d="M20 5v14M5 5l11 7-11 7z"/></svg></button>
+ <div id="location"><strong id="counter">–</strong><small id="where">Loading</small></div>
+ <div class="timeline"><div id="segments"></div><div id="looprange" hidden></div><div id="head"></div>
+ <input id="seek" type="range" min="0" max="100000" value="0" aria-label="Playback position"></div>
+ <select id="speed" aria-label="Play speed"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.75">75%</option><option value="0.875">87.5%</option><option value="1">100%</option><option value="1.25">125%</option></select>
+ <button id="loop" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m15 2 4 4-4 4M19 6H7a4 4 0 0 0-4 4v2m6 10-4-4 4-4m-4 4h12a4 4 0 0 0 4-4v-2"/></svg>Loop</button>
+</div>
+<div id="error" role="alert" hidden></div>
+<main>
+ <aside><div class="railTitle"><h2>Song map</h2><span id="count"></span></div><div id="sections"></div></aside>
+ <div class="content">
+  <div class="toolbar" id="scoreTools">
+   <div id="parts" class="switch"></div><button id="solo">Solo</button>
+   <select id="layout" aria-label="Notation layout"><option value="0">Tab</option><option value="1" selected>Notes + tab</option><option value="2">Notes</option></select>
+  </div>
+  <div class="toolbar" id="audioTools" hidden><div id="audioParts" class="switch"></div>
+   <div class="marks" id="marks"><button id="markIn" title="Mark loop start (I)">In</button><button id="markOut" title="Set end and loop (O)">Out</button><button id="clear" title="Reset to section">Reset</button></div>
+  </div>
+  <div id="note"><strong id="chords"></strong><span id="hint"></span></div>
+  <div id="paper"><div id="score"></div></div>
+  <div id="mixer" hidden><div class="mixHeader"><h2 id="mixTitle">Compare takes</h2><span id="range"></span></div><div id="takes"></div><p id="mixNote"></p></div>
+ </div>
+</main>
+<footer><span id="status" role="status">Preparing player…</span><span id="shortcuts"><kbd>Space</kbd> Play / pause　 <kbd>L</kbd> Loop　 <kbd>←</kbd> <kbd>→</kbd> Sections</span></footer>
+<div id="stage" role="dialog" aria-modal="true" aria-label="FTMI Live" tabindex="-1" hidden>
+ <div class="liveRow liveTop">
+  <button id="liveLogo" aria-pressed="true">Logo</button><button id="liveIcon" aria-pressed="false">Icon</button>
+  <label for="cadence">Auto Flip</label>
+  <select id="cadence" aria-label="Auto Flip"><option value="0">Off</option><option value="1">1 bar</option><option value="2" selected>2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option></select>
+  <button id="liveFlip" title="Flip (F)">Flip</button>
+  <button id="leaveLive" title="Return to player (Esc or Z)" aria-label="Return to player">×</button>
+ </div>
+ <div id="livePicture">@@LIVE@@</div>
+ <div class="liveRow liveBottom">
+  <button id="livePlay">Play</button>
+  <div class="liveReadout"><div><strong id="liveSource"></strong><span id="liveTime"></span></div>
+   <input type="range" id="liveSeek" aria-label="Live position" min="0" max="100000" value="0">
+  </div>
+  <button id="liveLoop" aria-pressed="false">Loop</button>
+ </div>
+</div>
+<dialog id="modal"><div class="modTop"><h2 id="modalTitle"></h2><button id="close" aria-label="Close">×</button></div><div id="modalBody"></div></dialog>
+<script id="data" type="application/json">@@DATA@@</script>
+<script id="lib">@@LIB@@</script>
+<script>@@APP@@</script>
+</body></html>

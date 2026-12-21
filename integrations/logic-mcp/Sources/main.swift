@@ -1,0 +1,59 @@
+import Foundation
+
+struct Request: Decodable {
+    let action:String
+    var number:Int?
+    var name:String?
+    var offset:Int?
+    var limit:Int?
+    var window:String?
+    var control:String?
+    var enabled:Bool?
+    var apply:Bool?
+    var allow_editor:Bool?
+    var side_chain:String?
+    var plugin:String?
+    var frequency_hz:Double?
+    var q:Double?
+    var threshold_db:Double?
+    var ratio:Double?
+    var attack_ms:Double?
+    var release_ms:Double?
+    var auto_release:Bool?
+    var detector:String?
+}
+
+func perform(_ r:Request) throws -> Object {
+    if r.action=="status" {return status()}
+    let offset=r.offset ?? 0, limit=r.limit ?? 50
+    guard (0...100000).contains(offset), (1...100).contains(limit),
+          (1...100000).contains(r.number ?? 1) else {throw BridgeError("Invalid range.")}
+    let s=try Session()
+    switch r.action {
+    case "session":return try s.summary()
+    case "tracks":return try s.tracks(offset,limit)
+    case "regions":
+        guard let n=r.number else {throw BridgeError("Missing track number.")}
+        return try s.regions(n,offset,limit)
+    case "inspector":return try s.inspector()
+    case "compressor":return try s.compressor(r)
+    case "plugin_displays":return try s.pluginDisplays()
+    case "set_switch":return try s.setSwitch(r)
+    case "fullscreen":return try s.fullscreen(r)
+    default:throw BridgeError("Unknown action.")
+    }
+}
+do {
+    let raw=FileHandle.standardInput.readDataToEndOfFile()
+    guard raw.count<8192 else {throw BridgeError("Oversize request.")}
+    let request=try JSONDecoder().decode(Request.self,from:raw)
+    let obj=try perform(request)
+    let encoded=try JSONSerialization.data(withJSONObject:obj,options:[.sortedKeys,.withoutEscapingSlashes])
+    FileHandle.standardOutput.write(encoded)
+    print("")
+} catch {
+    let err=(try? JSONSerialization.data(withJSONObject:["error":String(describing:error)])) ?? Data()
+    FileHandle.standardOutput.write(err)
+    print("")
+    exit(1)
+}

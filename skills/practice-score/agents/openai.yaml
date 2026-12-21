@@ -1,0 +1,4 @@
+interface:
+  display_name: "FTMI Practice Score"
+  short_description: "Play Guitar Pro parts offline with tab and notation"
+  default_prompt: "Use $practice-score to build a standalone page for my guitar part at 75% speed."

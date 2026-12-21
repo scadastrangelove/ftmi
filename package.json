@@ -1,0 +1,15 @@
+{
+  "name":"ftmi",
+  "private":true,
+  "version":"0.1.0",
+  "type":"module",
+  "description":"Offline rehearsal players and interactive scores for musicians",
+  "engines":{"node":">=20"},
+  "scripts":{
+    "build":"node packages/player/cli.mjs demo",
+    "practice":"node packages/player/cli.mjs",
+    "pages":"node tools/pages.mjs",
+    "test":"node --test tests/*.test.mjs"
+  },
+  "dependencies":{"@coderline/alphatab":"1.9.0"}
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Intro",
+    "start": 0
+  },
+  {
+    "name": "Band in",
+    "start": 12
+  },
+  {
+    "name": "Verse 1A",
+    "start": 24
+  },
+  {
+    "name": "Verse 1B",
+    "start": 36
+  },
+  {
+    "name": "Build I",
+    "start": 48
+  },
+  {
+    "name": "Riff I",
+    "start": 60
+  },
+  {
+    "name": "Verse 2A",
+    "start": 72
+  },
+  {
+    "name": "Verse 2B",
+    "start": 84
+  },
+  {
+    "name": "Build II",
+    "start": 96
+  },
+  {
+    "name": "Riff II",
+    "start": 108
+  },
+  {
+    "name": "Repeat",
+    "start": 120
+  },
+  {
+    "name": "Break",
+    "start": 132
+  },
+  {
+    "name": "Build III",
+    "start": 144
+  },
+  {
+    "name": "Final riff",
+    "start": 156
+  },
+  {
+    "name": "Coda",
+    "start": 168
+  }
+]

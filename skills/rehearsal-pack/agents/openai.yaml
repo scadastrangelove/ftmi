@@ -1,0 +1,4 @@
+interface:
+  display_name: "FTMI Rehearsal Pack"
+  short_description: "Turn a local recording into a loopable practice page"
+  default_prompt: "Use $rehearsal-pack to make an offline practice page for this recording."

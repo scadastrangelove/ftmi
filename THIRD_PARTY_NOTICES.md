@@ -1,0 +1,15 @@
+# Third-party notices
+
+Score pages embed these components from the pinned `@coderline/alphatab` 1.9.0 package. Open **? → alphaTab · Bravura · SONiVOX licenses** in the player for the bundled notices.
+
+| Component | Use | Files |
+| --- | --- | --- |
+| alphaTab | Guitar Pro import, notation and synthesized playback | [MPL 2.0](licenses/alphaTab-MPL-2.0.txt) · [Package and version](package-lock.json) |
+| Bravura | Music engraving font | [SIL Open Font License and copyright](licenses/Bravura-OFL.txt) |
+| SONiVOX | Sound bank for the score and demo MIDI renders | [Sonic Network notice](licenses/SONiVOX.txt) · [Apache 2.0](licenses/Apache-2.0.txt) |
+
+The JavaScript, font and sound bank are embedded from the installed distribution. The local audio rehearsal page for a single recording omits these score components. The Logic integration installs its own [Python dependencies](integrations/logic-mcp/requirements.lock) in a local virtual environment.
+
+The example song, recordings, edits, MIDI arrangements, scores, screenshots and video are included for demonstration. No separate license has been granted for the original FTMI code, music or artwork.
+
+The film also includes four CC0 recordings of guitar cables and amplifier feedback. [Film sources](assets/film/README.md) lists the sound authors, links and edits.

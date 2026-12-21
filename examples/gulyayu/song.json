@@ -1,0 +1,37 @@
+{
+  "title": "Gulyayu",
+  "key": "E minor",
+  "bpm": 80,
+  "beats": 4,
+  "bars": 60,
+  "defaultPart": 1,
+  "scores": [
+    {"id":"original", "name":"Original", "file":"scores/original.gp"},
+    {"id":"progressive", "name":"Progressive", "file":"scores/progressive.gp"}
+  ],
+  "versions": [
+    {"id":"suno","name":"Suno edit","label":"Aligned source stems","parts":["band","bass","drums","guitar"]},
+    {"id":"original","name":"MIDI","label":"Four-part transcription","parts":["band","bass","drums","rhythm","lead"]},
+    {"id":"artist","name":"Artist mix","label":"Custom MIDI bounce","parts":["band"]},
+    {"id":"heavy","name":"Heavy","label":"Drop C · heavier accents","parts":["band","bass","drums","rhythm","lead"]},
+    {"id":"haze","name":"Heavy Haze","label":"More space in the verses","parts":["band","bass","drums","rhythm","lead"]},
+    {"id":"progressive","name":"Progressive","label":"Displaced groove · new fills","parts":["band","bass","drums","rhythm","lead"]}
+  ],
+  "notes": [
+    ["E · E · C · A","Listen to the two endings of the lead figure. The drums wait four bars."],
+    ["E · E · C · A","Lock in with the first kick. Let the lead rise to E and F sharp at the end of bar 8."],
+    ["E · E · C · A","Leave space for bass and kick after the downbeat. Listen for the gap at the end of bar 12."],
+    ["E · E · C · A","Bring the hi-hat and snare back in. Count the short fill into the build."],
+    ["C · D · E · G","Keep the guitar voicings apart. Count through the longer fill in bar 20."],
+    ["C · D · E · E","Loop the upper line slowly. Aim for two even groups of eight sixteenth notes."],
+    ["E · E · C · A","Play the short lead answer, then leave room for the rhythm section."],
+    ["E · E · C · A","Follow the syncopated rhythm guitar. Hold the lead until the build."],
+    ["C · D · E · G","Hear the upper intervals against the bass. Land the drum fill together in bar 36."],
+    ["C · D · E · E","First pass. Compare the kick pattern with the guitar accents."],
+    ["C · D · E · E","Second pass. Listen to the displaced drums in Progressive and count into the break."],
+    ["E · E · C · A","Hit beat one. The kick returns in bar 47 and the snare closes bar 48."],
+    ["C · D · E · G","Build to the last fill. Leave enough headroom for the final riff."],
+    ["C · D · E · E","Check the last two notes of the lead phrase in bars 53 and 54."],
+    ["C · D · E · E","Crash and kick on beat one. Let the guitars ring as the bass releases."]
+  ]
+}
