@@ -1,6 +1,6 @@
 # FTMI for Logic Pro
 
-Give a music agent a local connection to Logic Pro. Find out which instrument is playing, inspect its controls, try a MIDI variation and record the result. The bridge exposes 36 MCP tools over stdio on macOS. You can inspect a saved project or edit MIDI files with Logic closed.
+Give a music agent a local connection to Logic Pro. Find out which instrument is playing, inspect its controls, try a MIDI variation and record the result. The bridge exposes 49 MCP tools over stdio on macOS. You can inspect a saved project or edit MIDI files with Logic closed.
 
 | Workflow | How it works |
 | --- | --- |
@@ -10,6 +10,8 @@ Give a music agent a local connection to Logic Pro. Find out which instrument is
 | [Instrument A/B](MIDI.md#record-an-ab) | Browse the Library, audition a chord or phrase and capture Logic output to WAV. |
 
 The [FTMI plugin](../../plugin.json) packages [assist-logic](../../skills/assist-logic/SKILL.md) and [humanize-midi](../../skills/humanize-midi/SKILL.md) alongside the two rehearsal skills. The player runs independently.
+
+[Studio tools](STUDIO.md) cover track creation, MIDI import, native track automation, plug-in insertion, timed control changes, mix snapshots and ranking recorded sounds. Allow at least 150 seconds for longer audio workflows in the client.
 
 ## Set up
 

@@ -203,6 +203,7 @@ struct Session {
                 "tracks":list.dropFirst(offset).prefix(limit).map{trackInfo($0)}]
     }
     func regions(_ number:Int, _ offset:Int, _ limit:Int) throws -> Object {
+        guard state(try automationSwitch())==false else {throw BridgeError("Hide automation before querying regions.")}
         let h=try header(number)
         // A collapsed stack exposes a synthetic overview with placeholder bar numbers.
         let track=trackInfo(h)

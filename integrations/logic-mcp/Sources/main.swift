@@ -13,6 +13,12 @@ struct Request: Decodable {
     var allow_editor:Bool?
     var side_chain:String?
     var plugin:String?
+    var kind:String?
+    var menu:[String]?
+    var path:String?
+    var points:[FaderPoint]?
+    var lane:[LanePoint]?
+    var signature:String?
     var indices:[Int]?
     var region:String?
     var value:Int?
@@ -36,6 +42,12 @@ func perform(_ r:Request) throws -> Object {
           (1...100000).contains(r.number ?? 1) else {throw BridgeError("Invalid range.")}
     let s=try Session()
     switch r.action {
+    case "insert_plugin":return try s.insertPlugin(r)
+    case "repeat_region":return try s.repeatRegion(r)
+    case "create_track":return try s.createTrack(r)
+    case "ride":return try s.ride(r)
+    case "automation_lane":return try s.automationLane(r)
+    case "import_midi":return try s.importMIDI(r)
     case "piano","notes","select_notes","note_control":return try s.piano(r)
     case "library":return try s.library(r)
     case "inventory_select":return try s.inventorySelect(r)

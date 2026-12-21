@@ -129,7 +129,7 @@ Open the new `practice.html`. It includes the input media and can move by itself
 
 ## Logic Pro
 
-**Ask your agent to work on a song.** The [local Logic Pro MCP](integrations/logic-mcp/README.md) gives it 36 tools on macOS. Start with a question or try a musical change on a copy.
+**Ask your agent to work on a song.** The [local Logic Pro MCP](integrations/logic-mcp/README.md) gives it 49 tools on macOS. Start with a question or try a musical change on a copy.
 
 > Which tracks have a compressor? Show me the instruments installed on this Mac and flag the tracks you haven't seen. Leave my windows and selection alone.
 
@@ -137,6 +137,7 @@ Open the new `practice.html`. It includes the input media and can move by itself
 
 | Goal | Start here |
 | --- | --- |
+| Create tracks, import MIDI, write volume automation and compare mixes | [Studio tools](integrations/logic-mcp/STUDIO.md) |
 | Map installed Audio Units, saved tracks and live inserts | [Explore the inventory](integrations/logic-mcp/INVENTORY.md) |
 | Find an EQ band or a synth parameter and check its value after a move | [Use LogicPad](integrations/logic-mcp/INVENTORY.md#explore-the-current-plug-in) |
 | Select notes in the Piano Roll or create a separate MIDI take | [Edit MIDI](integrations/logic-mcp/MIDI.md) |

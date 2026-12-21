@@ -22,7 +22,9 @@ async def main():
                     "inventory","inventory_walk","inventory_report","unit_probe","pad","pad_navigate",
                     "mixer","channel","eq","plugin_parameters","instrument_parameters","meters",
                     "set_controls","parameter_scan","piano_roll","notes","select_notes","quantize",
-                    "humanize","edit_notes","audition","capture_audio","preset_browser")}
+                    "humanize","edit_notes","audition","capture_audio","preset_browser",
+                    "create_track","insert_plugin","create_region","repeat_region","mix_snapshot","fader_ride","parameter_ride",
+                    "automation_lane","import_midi","rank_sounds","choose_sound","macro_ride","control_snapshot")}
             async def call(tool, expect_err=False, **args):
                 result=await session.call_tool("logic_"+tool, args)
                 assert result.isError == expect_err, (tool,result.content[0].text[:200])
@@ -37,6 +39,12 @@ async def main():
                         track.append(mido.Message("note_on", note=pitch, time=17))
                         track.append(mido.Message("note_off", note=pitch, time=103))
                     data.save(path)
+                    target = dict(window="Test - Tracks", number=1, name="Piano")
+                    await call("import_midi", True, strip=target, path=str(path), apply=True)
+                    for points in ([], [dict(tick=0)], [dict(tick=2),dict(tick=1)],
+                                   [dict(tick=0,value=127),dict(tick=1)], [dict(tick=-1)],
+                                   [dict(tick=0,value=234)]):
+                        await call("automation_lane", True, strip=target, points=points, apply=True)
                     before = path.read_bytes()
                     source = dict(path=str(path), track=0)
                     info = await call("notes", **source)
