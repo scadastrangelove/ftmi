@@ -11,7 +11,7 @@
 
 Take a song from a recording to band practice. Follow the tab, loop a tricky bar, isolate the drums and hear the same riff in another arrangement. The browser demo opens on *Gulyayu* with the artist mix ready to play.
 
-For your own songs, use the [Guitar Pro player](skills/practice-score/SKILL.md), [rehearsal player](skills/rehearsal-pack/SKILL.md) or [Logic Pro skill](skills/assist-logic/SKILL.md) with a coding agent.
+For your own songs, use the [Guitar Pro player](skills/practice-score/SKILL.md), [rehearsal player](skills/rehearsal-pack/SKILL.md), [MIDI take editor](skills/humanize-midi/SKILL.md) or [Logic Pro skill](skills/assist-logic/SKILL.md) with a coding agent.
 
 ## F██K THE MUSIC INDUSTRY
 
@@ -129,9 +129,26 @@ Open the new `practice.html`. It includes the input media and can move by itself
 
 ## Logic Pro
 
-The optional [Logic MCP bridge](integrations/logic-mcp/README.md) runs locally on macOS. Once connected, try the [Logic skill](skills/assist-logic/SKILL.md).
+**Ask your agent to work on a song.** The [local Logic Pro MCP](integrations/logic-mcp/README.md) gives it 36 tools on macOS. Start with a question or try a musical change on a copy.
 
-> Inspect my current Logic session. List the visible bass and drum tracks, report any mute or solo states and tell me what is hidden. Leave playback and all windows alone.
+> Which tracks have a compressor? Show me the instruments installed on this Mac and flag the tracks you haven't seen. Leave my windows and selection alone.
+
+> Take the lead in bars 37–44 of Gulyayu. Keep the accents, loosen the timing a little and preview the changes. If I like them, play both takes through the same Logic instrument.
+
+| Goal | Start here |
+| --- | --- |
+| Map installed Audio Units, saved tracks and live inserts | [Explore the inventory](integrations/logic-mcp/INVENTORY.md) |
+| Find an EQ band or a synth parameter and check its value after a move | [Use LogicPad](integrations/logic-mcp/INVENTORY.md#explore-the-current-plug-in) |
+| Select notes in the Piano Roll or create a separate MIDI take | [Edit MIDI](integrations/logic-mcp/MIDI.md) |
+| Listen to both versions and keep the WAVs | [Capture an A/B](integrations/logic-mcp/MIDI.md#record-an-ab) |
+
+From the repository root on a Mac with Python 3.12, Xcode Command Line Tools and Node.js installed, run
+
+```sh
+(cd integrations/logic-mcp && ./setup.sh && ./check.sh)
+```
+
+Connect the [stdio server](integrations/logic-mcp/README.md#set-up) to your agent. The [FTMI plugin](plugin.json) includes the four skills and a [server entry](mcp.json) for compatible hosts. Build the copy your host uses. Choose [assist-logic](skills/assist-logic/SKILL.md) for a session or [humanize-midi](skills/humanize-midi/SKILL.md) for a performance. File edits leave the source intact. Live controls can change the open project.
 
 ## Local development
 

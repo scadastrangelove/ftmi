@@ -1,6 +1,15 @@
-# Logic MCP
+# FTMI for Logic Pro
 
-A local stdio bridge for Logic Pro on macOS. It combines saved project metadata, a Swift Accessibility helper and an optional CoreMIDI source. The FTMI player works independently.
+Give a music agent a local connection to Logic Pro. Find out which instrument is playing, inspect its controls, try a MIDI variation and record the result. The bridge exposes 36 MCP tools over stdio on macOS. You can inspect a saved project or edit MIDI files with Logic closed.
+
+| Workflow | How it works |
+| --- | --- |
+| [Inventory](INVENTORY.md) | Compare registered Audio Units, saved metadata and observed Inspector strips. Export a private map or follow the selected track. |
+| [Mix and sound design](INVENTORY.md#explore-the-current-plug-in) | Browse LogicPad mixer, Channel EQ, effect and instrument pages. Preview a move and check the returned value. |
+| [MIDI editing](MIDI.md) | Read the visible Piano Roll, adjust quantization or write a separate, verified MIDI take. |
+| [Instrument A/B](MIDI.md#record-an-ab) | Browse the Library, audition a chord or phrase and capture Logic output to WAV. |
+
+The [FTMI plugin](../../plugin.json) packages [assist-logic](../../skills/assist-logic/SKILL.md) and [humanize-midi](../../skills/humanize-midi/SKILL.md) alongside the two rehearsal skills. The player runs independently.
 
 ## Set up
 
@@ -12,7 +21,13 @@ cd integrations/logic-mcp
 ./check.sh
 ```
 
-Add the following entry to a trusted MCP client's stdio configuration. Replace the path with the absolute path to this copy. If another Logic server is already registered, choose which one to run.
+Hosts that support the [portable plugin format](https://developers.openai.com/codex/plugins/build/) can read the repository's [server manifest](../../mcp.json). Build inside the actual copy the host runs. For a standalone Codex CLI connection, run the following from the repository root, then reconnect the client.
+
+```sh
+codex mcp add ftmi-logic -- "$PWD/integrations/logic-mcp/run.sh"
+```
+
+For other clients add the following entry to the trusted MCP client's stdio configuration. Replace the path with the absolute path to this copy. If another Logic server is already registered, choose which one to run.
 
 ```json
 {
@@ -27,6 +42,10 @@ Add the following entry to a trusted MCP client's stdio configuration. Replace t
 The client or terminal launching the helper needs Accessibility access for live UI operations. Review its entry in **System Settings → Privacy & Security → Accessibility**. This permission covers other apps too. The bridge does not install permissions, register itself or launch Logic.
 
 For a first read, open a project with a visible Tracks window and stop recording. Ask the agent to call `logic_session`, list visible headers with `logic_tracks` and report mute and solo states without making changes. Use `logic_status` to diagnose missing access. A named saved package can be inspected with `logic_project(path=...)` while Logic is closed.
+
+## Explore this Mac and project
+
+Run `./inventory.sh --live` to follow the selected Inspector strip in a local browser. For the same view in an agent session, ask the agent to open the [interactive inventory](INVENTORY.md). The guide covers Audio Units, visible track coverage, parameter scans and guarded LogicPad edits. Reconnect your MCP client after an upgrade.
 
 ## What the tools can see
 
@@ -69,8 +88,18 @@ With `allow_editor=false` the bridge only checks the target. With `allow_editor=
 
 For an instrument strip, add Logic's Scripter MIDI effect, load [LogicMCP.js](Scripter/LogicMCP.js) and map each required target. Alternatively use a known Learn assignment. Open **Logic MCP Controls** only when MIDI control is wanted. Slots 1–4 use channel 16, CC 80–83 and integer values 0–127. Other listening clients can receive these events. A successful send confirms delivery to CoreMIDI only. Check the destination separately. Close the port after use.
 
+## Working alongside logic-pro-ctl
+
+[logic-pro-ctl](https://github.com/uniuninaruru/logic-pro-ctl) is an independent Swift CLI. Its distinction between transmission and observed state informed FTMI's LogicPad readback and conflict checks. FTMI only looks for `logicctl` on the server's PATH. It never installs it, starts its daemon or switches to it after an error.
+
+If the musician explicitly wants to use a separate MCU surface, check [compatibility](https://github.com/uniuninaruru/logic-pro-ctl/blob/main/docs/compatibility.md) first. The upstream AppleEvent transport targets Logic 12.3.1 build 6682 and still uses MCU for confirmation. FTMI's Logic 10.6.2 test setup does not qualify.
+
+1. Running `logicctl status` can start a daemon and advertise a surface. Check `compatibility` and `mcu.surface_conflict`. Stop on duplicate devices or uncertain identity. See the [CLI specification](https://github.com/uniuninaruru/logic-pro-ctl/blob/main/docs/specification.md).
+2. `logicctl track list` can move the MCU bank. It counts mixer strips including Stereo Out and Master. Use its own numbers and exact, unique abbreviated labels with `--expect-name`. Never reuse Logic's track header numbers. See the [target contract](https://github.com/uniuninaruru/logic-pro-ctl/blob/main/docs/target-contract.md).
+3. Report the chosen backend, the observation source and the actual result. After a timeout refresh state and avoid automatic repeats or protocol changes.
+
 ## Checks and limitations
 
-`./check.sh` runs offline fixtures, a private CoreMIDI loopback and Scripter tests. `./check.sh --live` adds a stdio session check with an already open project, readable track headers and transport controls. It previews changes without committing them. Its console output can include project names.
+`./check.sh` runs offline fixtures, a private CoreMIDI loopback, Scripter tests and a stdio check that discovers the tools and previews MIDI edits. `./check.sh --live` uses a live stdio session check instead of the offline preview with an already open project, readable track headers and transport controls. It previews changes without committing them. Its console output can include project names.
 
-Read-only integration and previews were exercised with Logic Pro X 10.6.2 on Apple Silicon and macOS 13.6.5. Other UI versions, layouts and plug-ins can expose different controls. The live test does not write plug-in parameters or change a user's project.
+The track inventory, selected LogicPad round trips, Piano Roll selection, Strength, Swing and MIDI audition with audio capture were exercised with Logic Pro X 10.6.2 on Apple Silicon and macOS 13.6.5. Other UI versions, layouts and plug-ins can expose different controls. The live test does not write plug-in parameters or change a user's project.

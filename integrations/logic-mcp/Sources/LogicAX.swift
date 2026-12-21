@@ -278,7 +278,9 @@ struct Session {
         }
         var result:Object=["window":title,"inspector_strips":strips]
         if let headers=groups(in:panel,named:"tracks header").first {
-            result["selected_track_numbers"]=elements(headers,"AXSelectedChildren",2001).compactMap(trackNumber)
+            let selected=elements(headers,"AXSelectedChildren",2001)
+            result["selected_track_numbers"]=selected.compactMap(trackNumber)
+            result["selection_method"]=selectionMethod(headers, selected.first)
         }
         // The Library label can be a patch, instrument or an insert setting. Do not
         // attribute it to a particular plug-in or confuse it with the renamed track.

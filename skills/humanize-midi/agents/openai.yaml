@@ -1,0 +1,4 @@
+interface:
+  display_name: "FTMI MIDI Takes"
+  short_description: "Quantize, humanize and compare MIDI performances"
+  default_prompt: "Use $humanize-midi to preview a subtler groove for my MIDI file and keep the original intact."

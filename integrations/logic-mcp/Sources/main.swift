@@ -13,6 +13,10 @@ struct Request: Decodable {
     var allow_editor:Bool?
     var side_chain:String?
     var plugin:String?
+    var indices:[Int]?
+    var region:String?
+    var value:Int?
+    var token:String?
     var frequency_hz:Double?
     var q:Double?
     var threshold_db:Double?
@@ -25,11 +29,17 @@ struct Request: Decodable {
 
 func perform(_ r:Request) throws -> Object {
     if r.action=="status" {return status()}
+    if r.action=="installation" {return installation()}
+    if r.action=="probe_unit" {return try probeUnit(r)}
     let offset=r.offset ?? 0, limit=r.limit ?? 50
     guard (0...100000).contains(offset), (1...100).contains(limit),
           (1...100000).contains(r.number ?? 1) else {throw BridgeError("Invalid range.")}
     let s=try Session()
     switch r.action {
+    case "piano","notes","select_notes","note_control":return try s.piano(r)
+    case "library":return try s.library(r)
+    case "inventory_select":return try s.inventorySelect(r)
+    case "pad_editor":return try s.padEditor(r)
     case "session":return try s.summary()
     case "tracks":return try s.tracks(offset,limit)
     case "regions":

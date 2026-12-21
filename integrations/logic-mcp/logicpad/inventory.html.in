@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Logic inventory · FTMI</title>
+<style>
+:root{color-scheme:dark;--bg:#0c0f13;--panel:#13181e;--edge:#293139;--muted:#a1afb9;--a:#00ebd0;--gold:#ffb56a;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(1240px,93%);background:var(--bg);color:#eff5f5;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:50px}
+header,.brand,.tools,.row,.spread,nav,.search{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.spread{justify-content:space-between}
+header{border-bottom:1px solid var(--edge);padding:21px 0}
+.brand b{font-size:26px;letter-spacing:-1.6px;font-style:italic;font-weight:950}
+.brand svg{height:36px;width:26px}
+.brand span,.good,.number{color:var(--a)}
+small,.muted,footer{color:var(--muted)}
+small,.tag,.number,.counter,label,#time,footer,.flag{font:12px/1.55 var(--mono)}
+.flag{font-size:11px;text-transform:uppercase;letter-spacing:1.55px}
+h1{font-size:clamp(28px,4vw,48px);letter-spacing:-.043em;line-height:1.08;margin:10px 0 15px}
+h2{font-size:21px;margin:0 0 4px;letter-spacing:-.03em}
+h1,h2,.name,small,.info{overflow-wrap:anywhere}
+.hero{padding:34px 0 26px;gap:24px}
+.hero>div{min-width:0}
+.tools{gap:8px}
+button,input,select{font:inherit;color:inherit;border:1px solid #35414b;border-radius:6px;padding:9px 14px;background:var(--panel)}
+button,label,select,summary{cursor:pointer}
+input{min-width:0}
+input[type=checkbox]{accent-color:var(--a)}
+button:hover,select:hover{border-color:var(--a)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+button:disabled{opacity:.55}
+#refresh{background:var(--a);font-weight:650;color:#0c2223;border-color:transparent}
+nav{gap:0;border-bottom:1px solid var(--edge)}
+nav button{border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);background:none;padding:14px 18px;font-weight:600}
+nav button.active{border-color:var(--a);color:var(--a)}
+.counter{padding-left:8px;opacity:.85}
+.search{padding:20px 0}
+.search input{flex:1}
+#count{min-width:70px;text-align:right}
+#hint{margin:0 0 15px}
+.tag{display:inline-block;padding:3px 8px;border:1px solid var(--edge);color:#c3d0db;background:#191f26;border-radius:4px;overflow-wrap:anywhere}
+button.tag{display:inline-flex;align-items:center;gap:7px}button.tag:hover{background:#154039}button.tag::after{content:"↗"}.tag.good{color:var(--a);border-color:#155049;background:#0d2928}
+.warn{color:var(--gold)}
+.tag.warn{color:var(--gold);border-color:#58422d;background:#281f19}
+#summary{min-width:255px}
+#progress{height:6px;background:#283138;margin:12px 0;border-radius:3px;overflow:hidden}
+#filled{height:100%;background:var(--a)}
+#extra{margin:8px 0 20px}
+#issues:empty,#extra:empty,[hidden]{display:none!important}
+#issues{padding:12px 16px;border:1px solid #58422d;border-radius:6px;margin-bottom:12px}
+#list{border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+.item{border-top:1px solid var(--edge);background:var(--panel);padding:15px 19px;display:grid;grid-template-columns:52px minmax(190px,1fr) minmax(260px,1.45fr) minmax(115px,.5fr);align-items:center;gap:16px}
+.item:first-child{border-top:0}
+.item.selected{background:#102526;box-shadow:inset 3px 0 var(--a)}
+.item:hover{background:#1b222a}
+.name{font-weight:610}
+.info,.tags{min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.item .status{text-align:right}
+.note{padding:28px 20px}
+footer{padding-top:26px}
+@media(max-width:850px){.hero{align-items:flex-start;flex-direction:column}#summary{width:100%}.item{grid-template-columns:36px minmax(0,1fr) auto;gap:9px;padding:14px}.info{grid-column:2/-1;grid-row:2}.search input{flex-basis:60%}nav button{padding:10px 9px}.item .status{max-width:145px}}
+@media(max-width:510px){.item{grid-template-columns:30px minmax(0,1fr)}.info,.item .status{grid-column:2;max-width:none;text-align:left}nav button{font-size:14px}.search input{flex-basis:100%}.hero{padding:24px 0}.brand .flag{display:none}.tools{width:100%}.search select{max-width:62%}}
+</style>
+<header>
+<div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="376" height="528" viewBox="0 0 376 528" role="img" aria-label="FTMI"><title>FTMI</title><path fill="#00EBD0" d="M0 234.5h68v25h-68ZM0 268h68v25h-68ZM0 301.5h68v25h-68ZM0 335h68v25h-68ZM0 368.5h68v25h-68ZM0 402h68v25h-68ZM0 435.5h68v25h-68ZM77 234.5h68v25h-68ZM77 268h68v25h-68ZM77 301.5h68v25h-68ZM77 335h68v25h-68ZM77 368.5h68v25h-68ZM77 402h68v25h-68ZM77 435.5h68v25h-68ZM77 469h68v25h-68ZM77 502.5h68v25h-68ZM154 33.5h68v25h-68ZM154 67h68v25h-68ZM154 100.5h68v25h-68ZM154 134h68v25h-68ZM154 167.5h68v25h-68ZM154 201h68v25h-68ZM154 234.5h68v25h-68ZM154 268h68v25h-68ZM154 301.5h68v25h-68ZM154 335h68v25h-68ZM154 368.5h68v25h-68ZM154 402h68v25h-68ZM154 435.5h68v25h-68ZM154 469h68v25h-68ZM154 502.5h68v25h-68ZM231 234.5h68v25h-68ZM231 268h68v25h-68ZM231 301.5h68v25h-68ZM231 335h68v25h-68ZM231 368.5h68v25h-68ZM231 402h68v25h-68ZM231 435.5h68v25h-68ZM231 469h68v25h-68ZM231 502.5h68v25h-68ZM308 301.5h68v25h-68ZM308 335h68v25h-68ZM308 368.5h68v25h-68ZM308 402h68v25h-68ZM308 435.5h68v25h-68Z"/><rect x="154" y="0" width="68" height="25" fill="#FF572B"/></svg><b>FTMI<span>://</span></b><small class="flag">Logic inventory</small></div>
+<div class="tools"><small id="time"></small><label id="followLabel" hidden><input id="follow" type="checkbox"> Follow selection</label>
+<button id="refresh" hidden>Refresh</button><button id="save">Export JSON</button></div>
+</header>
+<main>
+<section class="hero spread"><div><div class="flag good" id="mode"></div><h1 id="title"></h1><div id="subtitle" class="tags"></div></div>
+<div id="summary"><div class="spread"><b>Inspector coverage</b><span id="coverage" class="number"></span></div><div id="progress"><div id="filled"></div></div><small id="progressText"></small></div></section>
+<div id="issues" role="status" class="warn"></div>
+<nav id="tabs" aria-label="Inventory"></nav>
+<div class="search"><input id="q" type="search" placeholder="Search" aria-label="Search current section"><select id="filter" aria-label="Filter results"></select><small id="count" aria-live="polite"></small></div>
+<p class="muted" id="hint"></p>
+<div id="list"></div>
+<div class="spread" id="pager"><button id="prev">← Previous</button><small id="range"></small><button id="next">Next →</button></div>
+<div id="extra"></div>
+</main>
+<footer class="spread"><span>FTMI:// Fuck That. Make It.</span><span id="foot"></span></footer>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const live=__LIVE__, el=id=>document.getElementById(id);
+let data=JSON.parse(el("data").textContent),section=data.tracks.length?"tracks":"units",offset=0,busy=false;
+const take=50, kinds={aumu:"Instrument",aufx:"Effect",aumf:"Music effect",augn:"Generator",aumi:"MIDI processor",auou:"Output",aumx:"Mixer",auol:"Offline effect",aupn:"Panner",aufc:"Converter"};
+function node(tag,text="",cls=""){let n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
+const tag=(s,c="")=>node("span",s,"tag "+c), small=s=>node("small",s);
+function fill(id,...nodes){el(id).replaceChildren(...nodes)}
+function line(num,name,sub,tags,status,chosen=false){
+ let row=node("div","","item"+(chosen?" selected":"")),title=node("div"),info=node("div","","info"),right=node("div","","status");
+ title.append(node("div",name,"name"),small(sub));info.append(...tags);right.append(status);
+ row.append(node("span",num,"number"),title,info,right);return row
+}
+const fx=(s,track)=>[...(s.inserts||[]),...(s.sends||[])].map(v=>{
+ const label=v.name+(v.bypassed?" · off":"");
+ const pages=data.pages.filter(p=>p.number===track&&(p.slot_name===v.name||p.plugin===v.name||p.plugin?.startsWith(v.name+" ")));
+ if(!pages.length)return tag(label,v.bypassed?"warn":"");
+ const b=node("button",label,"tag good");
+ b.title="Show observed controls for "+v.name;
+ b.onclick=()=>{
+  section="controls";el("q").value="";el("filter").value="";offset=0;
+  scoped={track,name:v.name};draw();el("tabs").scrollIntoView()
+ };
+ return b
+});
+let scoped=null;
+const tidy=x=>typeof x==="number"?Number(x.toFixed(5)):x;
+function panel(){
+ const p=data.project,a=data.installation,n=data.tracks.length,count=p.inspected||0;
+ el("mode").textContent=(live?"Local session":"Local snapshot")+"    /    Logic Pro "+(a.logic_version||"unavailable");
+ el("time").textContent=new Date(data.checked).toLocaleTimeString();
+ el("title").textContent=(p.window||"Audio workstation").replace(/ - Tracks$/,"");
+ let chips=[tag(p.recording?"Recording":p.playing?"Playing":p.playing===false?"Stopped":a.logicRunning?"No project":"Offline")];
+ if(p.tempo_display)chips.push(tag(p.tempo_display+" BPM"));
+ chips.push(tag(data.units.length+" registered AU components"),tag(data.pad.open?"Pad · "+(data.pad.view||"waiting"):"Pad offline",data.pad.open?"good":""));
+ fill("subtitle",...chips);
+ el("coverage").textContent=count+" / "+n+" visible";
+ el("filled").style.width=(n?100*count/n:0)+"%";
+ el("progressText").textContent=(p.saved?.track_count!=null?p.saved.track_count+" saved · ":"")+(n-count)+" pending"+(p.collapsed_stacks?.length?" · Collapsed stacks #"+p.collapsed_stacks.join(", #"):"");
+ el("issues").textContent=data.issues.join(" ");
+ el("foot").textContent=[a.macOS,"Logic build "+(a.logic_build||"unknown")].join("  /  ");
+}
+const specs={
+ tracks:["Tracks","Track name, insert, send, output…","Only observed strips show inserts. Hidden children are excluded. "+(live?"Select a track in Logic, then refresh or enable Follow selection.":"Refresh the inventory in FTMI to capture more strips.")],
+ units:["Audio Units","Plug-in name, manufacturer, type…","The macOS registry includes system components. Logic’s built-in effects can appear only in the project. Registration does not confirm validation."],
+ routes:["LogicPad","Label, OSC address, page…","Mapped means the assignment matches this installation. Available controls depend on the active page and selection."],
+ controls:["Controls","Parameter, track, plug-in, value…","Observed values and declarations. AU defaults come from separate instances. Previously observed pages can be stale."],
+ modules:["Surfaces","Module name…","Control surface modules found inside this copy of Logic. A module can be installed with no device attached."]
+};
+function controls(){
+ let flat=data.controls.map(r=>({...r,origin:"Live pad",source:data.pad.plugin||data.pad.view}));
+ for(let [items,origin] of [[data.pages,"Pad history"],[data.probes,"AU defaults"],[data.editors,"Editor"]]){
+  for(let x of items)for(let c of x.controls){
+   const source=[x.number&&"#"+x.number,x.name||x.title||x.plugin,x.insert&&"Slot "+x.insert,x.page&&"Page "+x.page,x.setting_display].filter(Boolean).join(" · ");
+   flat.push({...c,source,origin,track:x.number,plugin:x.plugin,slot_name:x.slot_name});
+  }
+ }
+ return scoped?flat.filter(c=>c.track===scoped.track&&(c.slot_name===scoped.name||c.plugin===scoped.name||c.plugin?.startsWith(scoped.name+" "))):flat
+}
+function all(){return {tracks:data.tracks,units:data.units,routes:data.routes,controls:controls(),modules:data.installation.surface_modules||[]}}
+function group(x){
+ switch(section){
+ case "tracks":return x.strip?"Inspected":"Pending";
+ case "units":return kinds[x.type]||x.type;
+ case "routes":return x.page;
+ case "controls":return x.origin;
+ default:return "Installed"}
+}
+function display(x,i){
+ if(section==="tracks"){
+  const s=x.strip;
+  let tags=s?fx(s,x.number):[];
+  if(x.expanded===false)tags.unshift(tag("Stack · collapsed","warn"));
+  if(x.record_enable)tags.push(tag("Armed","warn"));if(x.mute)tags.push(tag("Muted","warn"));if(x.solo)tags.push(tag("Solo","good"));
+  if(!tags.length)tags.push(s?small("No exposed insert or send"):small("Awaiting Inspector"));
+  const sub=[x.volume_display,s?.format,s?.output,s?.name!==x.name?s?.name:null,x.observed&&"Seen "+new Date(x.observed).toLocaleTimeString()].filter(Boolean).join(" · ");
+  return line("#"+x.number,x.name,sub,tags,tag(x.selected?"Selected":group(x),x.selected?"good":""),x.selected)
+ }
+ if(section==="units")return line(i,x.name,x.vendor,[tag(group(x)),small(x.id)],small(x.version?"v"+x.version:"Unknown version"));
+ if(section==="routes")return line(i,x.label,x.address,[tag(x.page),tag(x.kind),small(x.slot?"Strip "+x.slot:x.display||"")],tag(x.profile,x.profile==="mapped"?"good":""));
+ if(section==="controls"){
+  let desc=[x.band,x.label].filter(Boolean).join(" · ")||x.address||"Control";
+  let details=[tag(x.origin),small(x.address||x.role||"")];if(x.index)details.push(small("Position "+x.index));
+  if(x.id!=null)details.push(small("AU #"+x.id));if(x.min!=null)details.push(small(tidy(x.min)+" … "+tidy(x.max)));
+  if(x.read_only)details.push(tag("Read only","warn"));
+  return line(i,desc,x.source,details,tag(tidy((x.display||x.value)??x.default??x.on??x.raw??"—"),"good"))
+ }
+ return line(i,x,"MIDI Device Plug-in",[tag("Control surface")],small("Installed"))
+}
+function draw(){
+ const sets=all(),rows=sets[section],p=data.project;
+ fill("tabs",...Object.keys(specs).map(k=>{
+  const b=node("button",specs[k][0],section===k?"active":"");
+  b.setAttribute("aria-pressed",String(k===section));b.append(node("span",sets[k].length,"counter"));
+  b.onclick=()=>{scoped=null;section=k;el("q").value="";el("filter").value="";offset=0;draw()};return b
+ }));
+ const prev=el("filter").value;
+ const options=[...new Set(rows.map(group))].sort();
+ fill("filter",new Option("All "+specs[section][0].toLowerCase(),""),...options.map(k=>new Option(k,k)));
+ if(options.includes(prev))el("filter").value=prev;
+ el("filter").hidden=!options.length;
+ const q=el("q").value.toLowerCase().trim(),f=el("filter").value;
+ el("q").placeholder=specs[section][1];
+ let hint=specs[section][2];
+ if(section==="routes"){
+  const a=data.installation.profile;
+  hint=[a.mapped+" / "+a.supported+" FTMI controls mapped.",a.observed+" local input addresses.",a.warning||hint].join(" ")
+ }
+ el("hint").textContent=hint;
+ if(scoped){
+  const back=node("button","← All controls","tag");
+  back.onclick=()=>{scoped=null;el("q").value="";offset=0;draw()};
+  fill("hint",back,document.createTextNode("   #"+scoped.track+" / "+scoped.name+" · Observed positions can overlap across pages."))
+ }
+ const results=rows.filter(x=>(!f||group(x)===f)&&(!q||(JSON.stringify(x)+" "+group(x)).toLowerCase().includes(q)));
+ if(offset>=results.length)offset=0;
+ el("count").textContent=results.length+" / "+rows.length;
+ const items=results.slice(offset,offset+take).map((x,i)=>display(x,i+offset+1));
+ fill("list",...items.length?items:[node("div",q||f?"No matches. Try another filter.":section==="controls"?"No observed controls. Open this report from MCP after reading an editor, scanning a plug-in or probing a trusted Audio Unit.":"Nothing to display.","note muted")]);
+ el("pager").hidden=results.length<=take;
+ el("pager").style.marginTop="18px";
+ el("prev").disabled=!offset;el("next").disabled=offset+take>=results.length;
+ el("range").textContent=(offset+1)+" – "+Math.min(offset+take,results.length)+" of "+results.length;
+ fill("extra");
+ if(section==="tracks"&&!q&&!f)for(let s of p.other_strips||[]){
+   el("extra").append(line("↳",s.name,"Other Inspector strip",fx(s),small(s.volume||"")))
+ }
+}
+el("q").oninput=el("filter").onchange=()=>{offset=0;draw()};
+el("next").onclick=()=>{offset+=take;draw();el("tabs").scrollIntoView()};
+el("prev").onclick=()=>{offset=Math.max(0,offset-take);draw();el("tabs").scrollIntoView()};
+el("save").onclick=()=>{
+ const link=node("a");link.download="ftmi-inventory.json";link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+};
+async function refresh(){
+ if(busy||!live)return;
+ busy=true;el("refresh").disabled=true;
+ try{
+  const response=await fetch("./snapshot",{cache:"no-store"});
+  if(!response.ok)throw Error();
+  const next=await response.json();if(next.project.window!==data.project.window)scoped=null;data=next;panel();draw()
+ }catch{el("follow").checked=false;el("issues").textContent="Refresh failed. Showing the last snapshot. Check the local inventory process."}
+ finally{busy=false;el("refresh").disabled=false}
+}
+if(live){
+ el("refresh").hidden=el("followLabel").hidden=false;
+ el("refresh").onclick=refresh;
+ setInterval(()=>{if(el("follow").checked)refresh()},3500)
+}
+panel();draw()
+</script>
+</html>

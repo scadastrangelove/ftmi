@@ -1,5 +1,8 @@
 """MCP stdio integration. Read Logic, dry-run controls. Does not send MIDI, toggle anything or change a project."""
 import asyncio
+import sys
+import tempfile
+import mido
 from pathlib import Path
 import json
 from mcp.client.stdio import stdio_client, StdioServerParameters
@@ -15,18 +18,55 @@ async def main():
             names={t.name for t in tools}
             print("tools", len(names), sorted(names))
             assert names == {"logic_"+s for s in ("status","session","project","tracks","regions",
-                    "inspector","track_switch","transport","macro","midi_port","fullscreen","plugin_displays","compressor")}
+                    "inspector","track_switch","transport","macro","midi_port","fullscreen","plugin_displays","compressor",
+                    "inventory","inventory_walk","inventory_report","unit_probe","pad","pad_navigate",
+                    "mixer","channel","eq","plugin_parameters","instrument_parameters","meters",
+                    "set_controls","parameter_scan","piano_roll","notes","select_notes","quantize",
+                    "humanize","edit_notes","audition","capture_audio","preset_browser")}
             async def call(tool, expect_err=False, **args):
                 result=await session.call_tool("logic_"+tool, args)
                 assert result.isError == expect_err, (tool,result.content[0].text[:200])
                 if not expect_err:
                     return result.structuredContent or json.loads(result.content[0].text)
+            if sys.argv[1:] == ["--offline"]:
+                with tempfile.TemporaryDirectory() as folder:
+                    path = Path(folder) / "two notes.mid"
+                    data = mido.MidiFile(ticks_per_beat=480)
+                    track = data.add_track()
+                    for pitch in (60, 67):
+                        track.append(mido.Message("note_on", note=pitch, time=17))
+                        track.append(mido.Message("note_off", note=pitch, time=103))
+                    data.save(path)
+                    before = path.read_bytes()
+                    source = dict(path=str(path), track=0)
+                    info = await call("notes", **source)
+                    assert info["count"] == 2 and info["ppq"] == 480
+                    for name, args in (
+                        ("humanize", dict(feel="guitar", seed=42)),
+                        ("quantize", dict(division=16, strength=80)),
+                        ("edit_notes", dict(edits=[dict(index=1, velocity=93)])),
+                    ):
+                        preview = await call(name, source=source, **args)
+                        assert preview["changed"] and not preview["applied"]
+                        assert preview["signature"] == info["signature"]
+                        await call(name, True, source=source, apply=True, **args)
+                    assert path.read_bytes() == before and list(path.parent.iterdir()) == [path]
+                print("Offline stdio discovery and MIDI previews OK")
+                return
             status=await call("status")
             print(status)
             assert status["accessibility"] and status["logicRunning"]
             snap=await call("session")
             live=snap["live"]
             title=live["window"]
+            report=await call("inventory")
+            assert report["project"]["window"]==title and report["installation"]["profile"]["supported"]==171
+            assert not (await call("pad"))["open"]
+            assert (await call("pad",action="open"))["result"]=="preview"
+            assert (await call("inventory_report",action="live"))["result"]=="preview"
+            await call("inventory",True,limit=101)
+            await call("set_controls",True,window=title,edits=[dict(handle="invalid",value=.5)])
+            print("Inventory",report["counts"])
             snapshot=await call("plugin_displays")
             assert snapshot["window"]==title and isinstance(snapshot["editors"],list)
             print("existing plug-in editors",len(snapshot["editors"]))
