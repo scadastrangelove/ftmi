@@ -1,0 +1,107 @@
+diff --git a/reaper/mcp_bridge.lua b/reaper/mcp_bridge.lua
+index d31dcd3..b2955f1 100644
+--- a/reaper/mcp_bridge.lua
++++ b/reaper/mcp_bridge.lua
+@@ -1471,7 +1471,7 @@ local function capture_mixer_state(params)
+   local full_chunk = params.fullChunk
+   if full_chunk == nil then full_chunk = (scope ~= nil) end
+
+-  local state = { version = 2, tracks = {}, fullChunk = full_chunk and true or false }
++  local state = { version = 2, tracks = {}, fullChunk = full_chunk and true or false, trackOrder = ext.snapshots.track_order() }
+   local count = reaper.CountTracks(0)
+
+   -- Build the ordered list of track indices to capture.
+@@ -1648,8 +1648,6 @@ function handlers.snapshot_restore(params)
+   local restore_sends = params.restoreSendLevels ~= false  -- default true
+   local warnings = {}
+
+-  reaper.Undo_BeginBlock()
+-
+   local restored = 0
+
+   -- Decode tracks array if the fallback JSON parser left it as a raw string
+@@ -1658,6 +1656,12 @@ function handlers.snapshot_restore(params)
+     tracks = json_decode_array(tracks)
+   end
+
++  if type(tracks) ~= "table" then return nil, "No tracks in snapshot" end
++  state.tracks = tracks
++  local identity_err = ext.snapshots.track_identity_error(state, restore_sends)
++  if identity_err then return nil, identity_err end
++
++  reaper.Undo_BeginBlock()
+   if tracks then
+     for _, track_state in ipairs(tracks) do
+       -- Decode nested arrays that may also be raw strings from fallback parser
+diff --git a/reaper/mcp_snapshot_lib.lua b/reaper/mcp_snapshot_lib.lua
+index 2623b31..1032737 100644
+--- a/reaper/mcp_snapshot_lib.lua
++++ b/reaper/mcp_snapshot_lib.lua
+@@ -642,6 +642,49 @@ end
+ -- Capture mixer state
+ -- =============================================================================
+
++-- Name and position can both match a different track after moving a double.
++-- Keep the order too: chunks can contain receive indices outside a scoped save.
++function M.track_order()
++  local order = {}
++  for i = 0, reaper.CountTracks(0) - 1 do
++    order[i + 1] = reaper.GetTrackGUID(reaper.GetTrack(0, i))
++  end
++  return order
++end
++
++-- Check the complete operation before starting Undo, including any send destinations.
++-- Older snapshots have no order. Keep their existing index-based restore behavior.
++function M.track_identity_error(state, restore_sends)
++  local order = state.trackOrder
++  if order == nil then return nil end
++  if type(order) ~= "table" then return "Invalid snapshot track identity data" end
++  local function check(index)
++    if type(index) ~= "number" or index < 0 or index % 1 ~= 0 then return "Invalid snapshot track identity index" end
++    local tr = reaper.GetTrack(0, index)
++    if not tr or not order[index + 1] or reaper.GetTrackGUID(tr) ~= order[index + 1] then
++      return "Track identity changed at index " .. index .. ". Restore the original track order first. Nothing changed."
++    end
++  end
++  if state.fullChunk then
++    for i = 1, #order do
++      local err = check(i - 1)
++      if err then return err end
++    end
++  end
++  for _, saved in ipairs(state.tracks) do
++    local err = check(saved.index)
++    if err then return err end
++    if restore_sends then
++      for _, send in ipairs(saved.sends or {}) do
++        if send.destTrackIndex >= 0 then
++          err = check(send.destTrackIndex)
++          if err then return err end
++        end
++      end
++    end
++  end
++end
++
+ -- opts.fullChunk (default TRUE) — capture each track's exact state chunk
+ --   (GetTrackStateChunk), which faithfully reproduces every plugin's internal
+ --   state including Helix Native's internal SNAPSHOT selection. A param-VALUE
+@@ -654,7 +697,7 @@ end
+ function M.capture_mixer_state(opts)
+   opts = opts or {}
+   local full_chunk = opts.fullChunk ~= false  -- default true
+-  local state = { version = 2, fullChunk = full_chunk and true or false, tracks = {} }
++  local state = { version = 2, fullChunk = full_chunk and true or false, tracks = {}, trackOrder = M.track_order() }
+   local count = reaper.CountTracks(0)
+   for i = 0, count - 1 do
+     local track = reaper.GetTrack(0, i)
+@@ -797,6 +840,8 @@ function M.restore_snapshot(snap, opts)
+   local version = tonumber(state.version) or 1
+   local tracks = state.tracks
+   if type(tracks) ~= "table" then return false, "No tracks in snapshot" end
++  local identity_err = M.track_identity_error(state, restore_sends)
++  if identity_err then return false, identity_err end
+
+   local warnings = {}
+   local function truthy(v) return v == true or v == "true" or v == 1 end

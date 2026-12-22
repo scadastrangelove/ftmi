@@ -156,6 +156,28 @@ npm run practice -- review --input output/opening --part "Upper guitar" --from 1
 
 Listen to `source.wav`. The [review report](docs/rehearsal-kit.md#check-a-passage) puts the written notes, attack times and spectral peaks on the same timeline. Add `--gm` with FluidSynth installed for `compare.wav`, which plays the source followed by the written part. [Test a kit offline](docs/testing.md#rehearsal-kit-acceptance) before sending it to the band. The HTML embeds private recordings.
 
+## Work on a mix
+
+> My kick sounds fine on its own. In the chorus it disappears under the bass. Find the cause, then give me a short comparison. I want to keep the bass slides.
+
+The [DAW workflows](skills/daw-workflows/SKILL.md) give an agent a local set of listening tests, possible edits and ways to check the result. Start with a song, a session or a folder of stems. Use your existing DAW. A Suno export is one example of a separated mix.
+
+| What the musician asks | Where to start |
+| --- | --- |
+| Sort these tracks, build a rough balance and give me stems that line up | [Session and delivery](skills/daw-workflows/references/session.md) |
+| Find mouth clicks, ringing notes and harsh consonants without dulling the vocal | [Repair](skills/daw-workflows/references/repair.md) |
+| Use the real kick to trigger a sample or leave room for the bass | [Rhythm](skills/daw-workflows/references/rhythm.md) |
+| Rescue a separated mix, find a similar synth or decide what to replay | [Production](skills/daw-workflows/references/production.md) |
+
+An agent can read the Markdown directly. To look up a workflow offline, use Node 20 or later from the repository root. The lookup prints instructions and shared checks. It never opens a DAW or edits audio.
+
+```sh
+npm run --silent daw -- list
+npm run --silent daw -- find "metallic cymbals"
+npm run --silent daw -- show kick-bass --style hip-hop
+npm run --silent daw -- show rebuild bass-body --style rock-metal
+```
+
 ## REAPER
 
 > Give the band an editable REAPER project too. Keep the original mix audible and the MIDI parts muted. Leave my desktop alone.
@@ -170,13 +192,17 @@ Open `Practice.rpp` when you're ready to play. Keep the whole folder together. *
 
 Already in REAPER? The skill includes optional Lua actions for inspecting the open project and adding Apple GM instruments to selected MIDI tracks. The experimental macOS native render requires explicit opt-in because plug-in scans can show windows.
 
+Want your agent to try a mix and put it back? The optional [REAPER MCP trial](integrations/reaper-mcp/README.md) makes four synthetic tracks, tests a chorus edit, renders a matched A/B and checks the restored samples. It also tests what happens when two identically named guitar takes trade places.
+
 ## Logic Pro
 
 Working from a saved `.logicx` package? [Check the session metadata and audio files](docs/rehearsal-kit.md#optional-logic-checks) without opening Logic. On supported saves, [inspect the arrangement](integrations/logic-mcp/SAVED.md) to trace a double through a track stack, follow tempo changes or read the original MIDI notes. An optional FFmpeg step prepares AIFF takes for listening. Check edits, vocal comping and plug-in processing against a bounce before using the raw files as the final mix.
 
-**[FTMI for Logic Pro](integrations/logic-mcp/README.md)** gives your agent 68 MCP tools on macOS. Work on this Mac, inspect a saved project with Logic closed or connect to a second Mac running Logic on the same network.
+**[FTMI for Logic Pro](integrations/logic-mcp/README.md)** gives your agent 70 MCP tools on macOS. The optional Logic 10.6.2 bridge adds five more. Work on this Mac, inspect a saved project with Logic closed or connect to a second Mac running Logic on the same network.
 
-> On my studio Mac, find the selected regions. Show me what moving them one beat to the right would affect. Wait for me before making the edit.
+> On my studio Mac, duplicate the drum track, quantize the copy to sixteenths and tell me how many notes moved. Leave the original alone.
+
+On Logic 11 the agent can [run a sequence of edits](integrations/logic-mcp/OPERATIONS.md), compare MIDI notes, change the mix and take the sequence back. It can also answer a dialog raised during the connection. Reading live notes temporarily converts MIDI regions to patterns and uses the Redo history. For a read-only request, use the saved arrangement.
 
 **How far can Remote go?** FTMI sends Logic a key command by its internal number. You can create a track, nudge selected regions or change region gain without assigning keyboard shortcuts. Logic 11.1.2 advertised 2,003 distinct commands in our test. Many depend on the focused editor and selection. Only a small subset has been tested. [See the coverage and limits](integrations/logic-mcp/README.md#what-remote-can-control).
 
@@ -197,6 +223,7 @@ Working from a saved `.logicx` package? [Check the session metadata and audio fi
 | Select notes in the Piano Roll or create a separate MIDI take | [Edit MIDI](integrations/logic-mcp/MIDI.md) |
 | Listen to both versions and keep the WAVs | [Capture an A/B](integrations/logic-mcp/MIDI.md#record-an-ab) |
 | Find a Logic session on the network, preview a command or edit a Step Sequencer pattern | [Connect over the network](integrations/logic-mcp/NETWORK.md) |
+| Duplicate a part, check the notes, adjust faders and take the changes back on Logic 11 | [Verified operations](integrations/logic-mcp/OPERATIONS.md) |
 | Work in Logic 10.6.2 without it taking the focus | [Use the bridge](integrations/logic-mcp/BRIDGE.md) |
 
 From the repository root on a Mac with Python 3.12, Xcode Command Line Tools and Node.js installed, run
@@ -207,7 +234,7 @@ From the repository root on a Mac with Python 3.12, Xcode Command Line Tools and
 
 Connect the [stdio server](integrations/logic-mcp/README.md#set-up) to your agent. Already connected? [Rebuild and reconnect](integrations/logic-mcp/README.md#upgrade-an-existing-connection) to pick up the new tools.
 
-The [FTMI plugin](plugin.json) includes five skills and a [server entry](mcp.json) for compatible hosts. Choose [assist-logic](skills/assist-logic/SKILL.md) for a session or [humanize-midi](skills/humanize-midi/SKILL.md) for a performance. File edits leave the source intact. Live controls can change the open project.
+The [FTMI plugin](plugin.json) includes six skills and a [server entry](mcp.json) for compatible hosts. Choose [daw-workflows](skills/daw-workflows/SKILL.md) for a production task, [assist-logic](skills/assist-logic/SKILL.md) for Logic controls or [humanize-midi](skills/humanize-midi/SKILL.md) for a performance. File edits leave the source intact. Live controls can change the open project.
 
 ## Local development
 

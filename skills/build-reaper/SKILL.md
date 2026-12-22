@@ -12,6 +12,7 @@ Use the FTMI root and Node 20+. Run `npm ci --ignore-scripts` if dependencies ar
 - **No windows, working in the background, or a portable session** — use `build`. It writes files directly. The optional `--gm` creates a listening copy without opening REAPER. The presence of REAPER never implies permission to open it.
 - **Need the notes first?** Use [rehearsal-pack](../rehearsal-pack/SKILL.md). REAPER is useful for comparing, editing and listening. It is optional for transcription, tabs and the player. Resolve doubles, alternate processing, overlapping leads and returns with the musician before combining parts.
 - **Already using REAPER** — use the inventory action below if live evidence is requested. Keep exports separate. Never send a script into an unidentified active tab.
+- **Try a reversible mix or connect REAPER MCP** — use the [MCP guide](../../integrations/reaper-mcp/README.md). The trial always creates a synthetic song. For an existing connection, confirm the full project path and transport before a write. Check take names and positions on duplicate tracks. Use a full-chunk snapshot for item changes and read back the scope. Stock 0.121.0 can silently restore to the wrong strip after a reorder. Avoid recalling index-only snapshots across structural changes. The live trial can take focus even with cached plug-ins.
 - **Need REAPER itself to render?** Read the last section first. A background launch can interrupt the desktop.
 
 ## Make the session

@@ -1,0 +1,4 @@
+interface:
+  display_name: "FTMI DAW Workflows"
+  short_description: "Find a mix workflow and check the result by ear"
+  default_prompt: "Use $daw-workflows to diagnose my multitrack and compare one change on a representative passage before touching the rest."

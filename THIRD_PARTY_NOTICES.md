@@ -12,6 +12,8 @@ The JavaScript, font and sound bank are embedded from the installed distribution
 
 The local kit commands use `fft.js` for spectral analysis, `wav-decoder` and `mpg123-decoder` for audio decoding and `midi-file` for MIDI import and export. These are build-time dependencies. See the [locked versions](package-lock.json) and their installed package notices.
 
+The optional [REAPER integration](integrations/reaper-mcp/README.md) includes a patch for `reaper/mcp_bridge.lua` and `reaper/mcp_snapshot_lib.lua` from [mthines/reaper-mcp 0.121.0](https://github.com/mthines/reaper-mcp/tree/d20df9a937d27e4cc63016f0f1e8347343dd64e6). Copyright (c) 2026 Mads Thines Coello. See the [MIT license](licenses/reaper-mcp-MIT.txt). The server and its dependencies are installed separately.
+
 The example song, recordings, edits, MIDI arrangements, scores, screenshots and video are included for demonstration. No separate license has been granted for the original FTMI code, music or artwork.
 
 The film also includes four CC0 recordings of guitar cables and amplifier feedback. [Film sources](assets/film/README.md) lists the sound authors, links and edits.

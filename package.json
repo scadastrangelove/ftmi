@@ -8,6 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "daw": "node skills/daw-workflows/scripts/lookup.mjs",
     "build": "node packages/player/cli.mjs demo",
     "reaper": "node skills/build-reaper/scripts/reaper.mjs",
     "practice": "node packages/player/cli.mjs",

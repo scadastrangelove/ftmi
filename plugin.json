@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ftmi",
-  "version": "0.4.0",
-  "description": "Turn stems into rehearsal kits and REAPER projects, follow Guitar Pro tabs and work with Logic Pro on macOS. Explore installed Audio Units and project tracks, inspect plug-in controls, humanize MIDI, verify notes, match sampler patches to stems and record A/B takes. The local Logic MCP requires a separate build.",
+  "version": "0.5.0",
+  "description": "Use offline DAW workflows to diagnose a mix, repair stems and choose sounds. Turn stems into rehearsal kits and REAPER projects, follow Guitar Pro tabs and work with Logic Pro on macOS. Explore installed Audio Units and project tracks, inspect plug-in controls, humanize MIDI, verify notes, match sampler patches to stems and record A/B takes. The local Logic MCP requires a separate build.",
   "author": {
     "name": "scadastrangelove"
   },
@@ -10,6 +10,7 @@
   "repository": "https://github.com/scadastrangelove/ftmi",
   "keywords": [
     "music",
+    "mixing",
     "logic-pro",
     "reaper",
     "midi",
@@ -22,8 +23,8 @@
     "com.openai": {
       "interface": {
         "displayName": "FTMI:// Fuck That. Make It.",
-        "shortDescription": "Rehearse songs, build REAPER sessions and use Logic Pro",
-        "longDescription": "Map stems to players, draft playable guitar and bass tabs from recordings, check solos against recordings, create minus-one tracks and export MIDI and Guitar Pro. Build a portable REAPER project with muted MIDI and switchable recordings without opening a DAW. On macOS, connect the local Logic Pro MCP to inventory tracks and Audio Units, adjust controls, verify MIDI against the Event List, render sampler takes offline, use Mackie Control to adjust faders, pan, effects and instruments, or reach Logic on another Mac as a Logic Remote. Build the bridge once on your Mac.",
+        "shortDescription": "Rehearse songs, mix stems and work in Logic Pro or REAPER",
+        "longDescription": "Look up listening tests and compare reversible edits for a multitrack in any DAW. Map stems to players, draft playable guitar and bass tabs from recordings, check solos against recordings, create minus-one tracks and export MIDI and Guitar Pro. Build a portable REAPER project with muted MIDI and switchable recordings without opening a DAW. On macOS, connect the local Logic Pro MCP to inventory tracks and Audio Units, adjust controls, verify MIDI against the Event List, render sampler takes offline, use Mackie Control to adjust faders, pan, effects and instruments, or connect to Logic 11 on another Mac to edit parts, check notes and try a mix. Build the local server once on your Mac.",
         "developerName": "scadastrangelove",
         "capabilities": [
           "Read",
