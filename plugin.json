@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ftmi",
-  "version": "0.2.0",
-  "description": "Rehearse a recording, follow Guitar Pro tabs and work with Logic Pro on macOS. Explore installed Audio Units and project tracks, inspect plug-in controls, humanize MIDI, verify notes, match sampler patches to stems and record A/B takes. The local Logic MCP requires a separate build.",
+  "version": "0.3.0",
+  "description": "Turn stems into rehearsal kits and REAPER projects, follow Guitar Pro tabs and work with Logic Pro on macOS. Explore installed Audio Units and project tracks, inspect plug-in controls, humanize MIDI, verify notes, match sampler patches to stems and record A/B takes. The local Logic MCP requires a separate build.",
   "author": {
     "name": "scadastrangelove"
   },
@@ -11,6 +11,7 @@
   "keywords": [
     "music",
     "logic-pro",
+    "reaper",
     "midi",
     "audio-units",
     "guitar-pro",
@@ -21,8 +22,8 @@
     "com.openai": {
       "interface": {
         "displayName": "FTMI:// Fuck That. Make It.",
-        "shortDescription": "Rehearse songs, edit MIDI and control Logic Pro",
-        "longDescription": "Follow Guitar Pro tabs over a recording or loop a difficult phrase. On macOS, connect the local Logic Pro MCP to inventory tracks and Audio Units, adjust controls, verify MIDI against the Event List, render sampler takes offline or use Mackie Control to adjust faders, pan, effects and instruments. Build the bridge once on your Mac.",
+        "shortDescription": "Rehearse songs, build REAPER sessions and use Logic Pro",
+        "longDescription": "Map stems to players, draft playable guitar and bass tabs from recordings, check solos against recordings, create minus-one tracks and export MIDI and Guitar Pro. Build a portable REAPER project with muted MIDI and switchable recordings without opening a DAW. On macOS, connect the local Logic Pro MCP to inventory tracks and Audio Units, adjust controls, verify MIDI against the Event List, render sampler takes offline or use Mackie Control to adjust faders, pan, effects and instruments. Build the bridge once on your Mac.",
         "developerName": "scadastrangelove",
         "capabilities": [
           "Read",
@@ -32,7 +33,7 @@
         "defaultPrompt": [
           "Use FTMI to map my Logic session without changing it.",
           "Use FTMI to preview a looser guitar take from my MIDI file.",
-          "Use FTMI to turn this Guitar Pro file into a practice score."
+          "Use FTMI to turn my recordings into a band rehearsal kit with playable tabs. Check how doubles and solos should be played."
         ],
         "brandColor": "#00E6CA"
       }

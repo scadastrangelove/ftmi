@@ -27,8 +27,7 @@ function brandAssets(){
   return {LOGOS:logos,ICONS:icons,LIVE:live};
 }
 
-export function parseScore(file) {
-  const bytes = fs.readFileSync(file);
+export function parseScore(file, bytes=fs.readFileSync(file)) {
   if (!/\.(gp|gp5)$/i.test(file) || !bytes.length) throw Error('Expected a GP or GP5 score');
   let score;
   try {

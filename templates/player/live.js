@@ -150,6 +150,12 @@ function setupLive(){
       for(let i=0;i<5;i++)levels[i]=local[5*n+i]/15;
       return;
     }
+    if(kit){
+      const wave=song.peaks[version().id+'-band'];
+      const j=Math.floor(secondsAt(position)/song.duration*wave.length);
+      for(let i=0;i<5;i++)levels[i]=Math.sqrt((wave[j+i-2]||0)/100);
+      return;
+    }
     if(!bands)return;
     // Interpolate the actual 24-band listening copy at the media clock.
     const f=clamp(position/unit*10-.5,0,bands.length/12-1);

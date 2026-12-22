@@ -2,6 +2,8 @@
 const $=id=>document.getElementById(id);
 const song=JSON.parse($('data').textContent);
 const demo=song.kind==='demo';
+const kit=song.kind==='kit';
+const linked=demo||kit;
 const scoreOnly=song.kind==='score';
 const audioOnly=song.kind==='rehearsal';
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
@@ -22,8 +24,21 @@ $('skin').onchange=()=>{
   $('skin').blur();
   drawSpectrum(true);
 };
-const unit=demo?1280:1; // 80 quarter notes per minute at 960 ticks per quarter.
-const partName={band:'Full mix',bass:'Bass',drums:'Drums',rhythm:'Rhythm',lead:'Lead',guitar:'Guitars'};
+const unit=linked?song.bpm*960/60:1;
+// The notation clock counts ticks. Each recording follows the supplied
+// downbeats, including live tempo changes between bars.
+function secondsAt(tick){
+  if(!kit)return tick/unit;
+  const i=at(score().bars,tick),b=score().bars[i],t=song.barSeconds;
+  return t[i]+(tick-b.start)/(b.end-b.start)*(t[i+1]-t[i]);
+}
+function tickAt(seconds){
+  if(!kit)return seconds*unit;
+  const t=song.barSeconds,i=clamp(t.findLastIndex(x=>x<=seconds),0,t.length-2);
+  const b=score().bars[i];
+  return b.start+(seconds-t[i])/(t[i+1]-t[i])*(b.end-b.start);
+}
+const partName={band:kit?'Source':'Full mix',bass:'Bass',drums:'Drums',rhythm:'Rhythm',lead:'Lead',guitar:'Guitars'};
 function make(tag,text,cls) {
   const x=document.createElement(tag);
   if(text!=null)x.textContent=text;
@@ -67,7 +82,7 @@ let audio=null;
 $('title').textContent=song.title;
 document.title=song.title+' · FTMI';
 $('speed').value=String(song.speed);
-$('modes').hidden=!demo;
+$('modes').hidden=!linked;
 $('files').hidden=audioOnly;
 $('shortcuts').textContent=audioOnly?'Space   Play / pause     ·     I / O   Loop points     ·     L   Loop':$('shortcuts').textContent;
 // FTMI Live's Flip motion on the header kit's 3 px grid. Use the same
@@ -143,10 +158,10 @@ function updateLoop(){
   }
   if(recorded()){
     for(const wave of $('takes').querySelectorAll('.wave')){
-      wave.style.setProperty('--from',100*a/end+'%');
-      wave.style.setProperty('--to',100*b/end+'%');
+      wave.style.setProperty('--from',100*secondsAt(a)/secondsAt(end)+'%');
+      wave.style.setProperty('--to',100*secondsAt(b)/secondsAt(end)+'%');
     }
-    $('range').textContent=(markA!==null?'Custom · ':'')+time(a/unit)+' – '+time(b/unit);
+    $('range').textContent=(markA!==null?'Custom · ':'')+time(secondsAt(a))+' – '+time(secondsAt(b));
     select($('markIn'),markA!==null);
     select($('markOut'),markB!==null);
   } else if(ready){
@@ -185,14 +200,14 @@ function updatePosition(value) {
   position=clamp(value,0,end);
   if(!looping||markA!==null||current<0)showSection(at(sections,position));
   const progress=position/end;
-  $('counter').textContent=audioMode?time(position/unit)+' / '+time(end/unit):'Bar '+(at(score().bars,position)+1)+' / '+score().bars.length;
+  $('counter').textContent=audioMode?time(secondsAt(position))+' / '+time(secondsAt(end)):'Bar '+(at(score().bars,position)+1)+' / '+score().bars.length;
   $('seek').value=String(Math.round(progress*100000));
   $('seek').setAttribute('aria-valuetext',$('counter').textContent);
   $('head').style.left=progress*100+'%';
   pulseLogo();
   drawSpectrum();
   syncCursor();
-  if(audioMode)for(const x of $('takes').querySelectorAll('i'))x.style.left=progress*100+'%';
+  if(audioMode)for(const x of $('takes').querySelectorAll('i'))x.style.left=secondsAt(position)/secondsAt(end)*100+'%';
 }
 function mapSong(){
   $('sections').replaceChildren();$('segments').replaceChildren();current=-1;
@@ -212,7 +227,7 @@ function seek(value){
   value=clamp(value,0,Math.max(0,end-.01));
   if(looping&&(value<bounds()[0]||value>=bounds()[1])){looping=false;updateLoop()}
   if(recorded()){
-    if(audio)audio.currentTime=value/unit;
+    if(audio)audio.currentTime=secondsAt(value);
   } else if(ready)api.tickPosition=Math.round(value);
   else pendingTick=value;
   updatePosition(value);
@@ -276,7 +291,8 @@ function toggle(){
 }
 $('play').onclick=toggle;
 function facts(){
-  const bits=[song.key,song.bpm?song.bpm+' BPM':''];
+  const bits=[kit?'Draft':song.key,song.bpm?song.bpm+' BPM':''];
+  if(kit&&song.variableTempo)bits[1]='Tempo map';
   if(song.scores.length){
     const meters=[...new Set(score().bars.map(b=>b.meter))];
     bits.push(meters.length>2?'Mixed meter':meters.join(' + '),score().bars.length+' bars');
@@ -455,7 +471,7 @@ function waveform(name) {
   box.onclick=e=>{
     e.stopPropagation();
     const rect=box.getBoundingClientRect();
-    const point=(e.clientX-rect.left)/rect.width*end;
+    const point=tickAt((e.clientX-rect.left)/rect.width*secondsAt(end));
     if(name!==version().id+'-'+stem)box.parentElement.click();
     seek(point);
   };
@@ -472,8 +488,8 @@ function renderTakes(){
     select(b,stem===id);
     return b;
   }));
-  $('mixTitle').textContent=demo?'Compare takes':'Listen and repeat';
-  $('mixNote').textContent=demo?'Switch mixes with 1–6. Compare the same part where available. Suno has one guitar stem. Artist mix is stereo only.':'Select a cue or set In and Out while listening. The loop stays on the source timeline at any speed.';
+  $('mixTitle').textContent=linked?'Compare takes':'Listen and repeat';
+  $('mixNote').textContent=kit?'Compare recordings at the same bar. Check the draft against the sound before taking it to rehearsal.':demo?'Switch mixes with 1–6. Compare the same part where available. Suno has one guitar stem. Artist mix is stereo only.':'Select a cue or set In and Out while listening. The loop stays on the source timeline at any speed.';
   $('takes').replaceChildren(...song.versions.map((v,i)=>{
     const b=button('',()=>switchTrack(i),'take');
     const copy=make('span',null,'copy');
@@ -516,7 +532,7 @@ function switchTrack(index,id,play=playing){
   audio=el;
   audio.playbackRate=rate();
   audio.preservesPitch=true;
-  audio.currentTime=pos/unit;
+  audio.currentTime=secondsAt(pos);
   refreshPlay(false);
   if(audioOnly&&!end) {
     el.onloadedmetadata=()=>{
@@ -538,8 +554,8 @@ function switchTrack(index,id,play=playing){
 }
 function frame(){
   if(recorded()&&audio&&!audio.paused&&end){
-    let x=audio.currentTime*unit;
-    if(looping&&x>=bounds()[1]){x=bounds()[0];audio.currentTime=x/unit}
+    let x=tickAt(audio.currentTime);
+    if(looping&&x>=bounds()[1]){x=bounds()[0];audio.currentTime=secondsAt(x)}
     updatePosition(x);
   }
   if(forcedAt!==-Infinity){
@@ -550,7 +566,7 @@ function frame(){
   requestAnimationFrame(frame);
 }
 function backingControls(){
-  $('backingTools').hidden=audioMode||!demo;
+  $('backingTools').hidden=audioMode||!linked;
   $('backing').value=backing?version().id:'synth';
   $('sourcePart').hidden=!backing||version().parts.length<2;
   if(backing){
@@ -561,14 +577,14 @@ function backingControls(){
   $('marks').hidden=!recorded();
   if(audioMode)$('audioTools').append($('marks'));
   else $('layout').before($('marks'));
-  if(api&&demo){
+  if(api&&linked){
     api.settings.player.enableSeekToClick=!backing;
     api.settings.player.enablePlaybackRangeSelection=!backing;
   }
   display.hidden=!recorded()||!bands;
 }
 function chooseBacking(id){
-  if(!demo||audioMode)return;
+  if(!linked||audioMode)return;
   const index=song.versions.findIndex(v=>v.id===id);
   if(index<0&&id!=='synth')return;
   const resume=playing||resumeScore;
@@ -601,7 +617,7 @@ function chooseBacking(id){
     }else resumeScore=resume;
   }
 }
-if(demo){
+if(linked){
   for(const v of song.versions)$('backing').add(new Option(v.name,v.id));
   $('backing').onchange=e=>{e.target.blur();chooseBacking(e.target.value)};
   $('sourcePart').onchange=e=>{e.target.blur();switchTrack(take,e.target.value)};
@@ -617,7 +633,7 @@ function visibleMode(){
 }
 let takeOnEntry=-1;
 function changeMode(toAudio){
-  if(audioMode===toAudio||!demo)return;
+  if(audioMode===toAudio||!linked)return;
   const resume=playing||resumeScore;
   resumeScore=false;
   const fromSynth=!recorded();
@@ -669,6 +685,10 @@ $('files').onclick=()=>{
     add('Suno MIDI draft',song.draft);
     body.append(make('p','The raw MIDI draft uses the longer, unedited timeline. The four arrangements below share the 60-bar edit.'));
   }
+  if(kit){
+    body.append(make('h3','Rehearsal MIDI'));
+    for(const f of song.downloads)add(f.name,f.url,f.file);
+  }
   for(const s of song.scores){
     body.append(make('h3',s.name+' · Guitar Pro'));
     add(s.filename.split('.').pop().toUpperCase(),'data:application/octet-stream;base64,'+s.data,s.filename);
@@ -677,7 +697,8 @@ $('files').onclick=()=>{
   for(const v of song.versions){
     body.append(make('h3',v.name+(v.midi?' · MIDI':' · Audio')));
     if(v.midi)for(const [id,url] of Object.entries(v.midi))add(partName[id],url,v.id+'-'+id+'.mid');
-    add('Listen · MP3',v.audio.band);
+    if(kit)add('Listen · WAV',v.audio.band,v.id+'.wav');
+    else add('Listen · MP3',v.audio.band);
   }
 };
 $('about').onclick=()=>{
@@ -687,6 +708,7 @@ $('about').onclick=()=>{
     'Space  /  Play or pause. Arrow keys  /  Move between sections. L  /  Loop the current section.',
     !audioOnly&&'Score  /  Choose a part to read it. Solo isolates that part in the synthesized score. Click a note to jump.',
     !scoreOnly&&'Rehearsal  /  I marks the start. O sets the end and starts the loop. Reset clears both marks.',
+    kit&&'Backing  /  Choose a listening copy to check the draft. Press 0 to return to the synth. Solo isolates the written part.',
     demo&&'Backing  /  Choose a recording or press 1–6. The notes follow the recording. Select a stem to hear just that part. Press 0 for score synthesis and Solo.',
     demo&&'Click a name or press 1–6 to change takes at the same time. Click a waveform to seek. The recorded arrangements may differ from the score.']){
     if(line)body.append(make('p',line));
@@ -722,13 +744,13 @@ document.addEventListener('keydown',e=>{
   if(k==='i'||k==='o')mark(k==='i');
   if(k==='arrowleft'||k==='arrowright')jump(current+(k==='arrowleft'?-1:1));
   if(audioMode&&Number(k))switchTrack(Number(k)-1);
-  if(demo&&!audioMode&&/^[0-6]$/.test(k))chooseBacking(k==='0'?'synth':song.versions[Number(k)-1].id);
+  if(linked&&!audioMode&&/^[0-6]$/.test(k)&&(k==='0'||song.versions[Number(k)-1]))chooseBacking(k==='0'?'synth':song.versions[Number(k)-1].id);
 });
 visibleMode();
 if(end)mapSong();
 if(audioOnly)switchTrack(0,'band',false);
 else initScore();
-if(demo&&params.get('mode')==='rehearsal')changeMode(true);
-else if(demo&&params.has('backing'))chooseBacking(params.get('backing'));
+if(linked&&params.get('mode')==='rehearsal')changeMode(true);
+else if(linked&&params.has('backing'))chooseBacking(params.get('backing'));
 else if(song.hosted&&!params.has('mode'))chooseBacking('artist');
 requestAnimationFrame(frame);

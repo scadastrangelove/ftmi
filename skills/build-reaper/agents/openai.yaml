@@ -1,0 +1,4 @@
+interface:
+  display_name: "FTMI REAPER Sessions"
+  short_description: "Build editable REAPER projects without opening the DAW"
+  default_prompt: "Use $build-reaper to make an editable REAPER project from my rehearsal kit without opening the DAW."

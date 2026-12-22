@@ -1,4 +1,4 @@
 interface:
   display_name: "FTMI Rehearsal Pack"
-  short_description: "Turn a local recording into a loopable practice page"
-  default_prompt: "Use $rehearsal-pack to make an offline practice page for this recording."
+  short_description: "Map stems and build a rehearsal kit with playable tabs"
+  default_prompt: "Use $rehearsal-pack to prepare this song for the band. Check the source parts, ask about ambiguous layers, then build and test a portable FTMI kit."

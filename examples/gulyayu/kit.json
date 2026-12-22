@@ -1,0 +1,25 @@
+{
+  "title": "Gulyayu · Opening",
+  "bpm": 80,
+  "meter": "4/4",
+  "bars": 8,
+  "grid": 16,
+  "sources": [
+    {"name": "Band", "file": "audio/suno-band.mp3"},
+    {"name": "Guitars", "file": "audio/suno-guitar.mp3"},
+    {"name": "Bass", "file": "audio/suno-bass.mp3"},
+    {"name": "Drums", "file": "audio/suno-drums.mp3"},
+    {"name": "Minus guitars", "mix": [{"source": "Bass"}, {"source": "Drums"}],
+     "decision": "Play both guitar lines live over the aligned rhythm section."}
+  ],
+  "tracks": [
+    {"name": "Upper guitar", "role": "lead", "source": "Guitars", "range": [54, 82],
+     "note": "The stem contains both guitar lines. This draft follows only the upper figure. Check attacks on repeated notes."},
+    {"role": "bass", "source": "Bass", "range": [28, 50]},
+    {"role": "drums", "source": "Drums"}
+  ],
+  "sections": [
+    {"bar": 1, "name": "Intro", "hint": "Compare the two endings of the lead figure. The drums wait four bars."},
+    {"bar": 5, "name": "Band in", "hint": "Lock in with the first kick. Check the final two notes against the recording."}
+  ]
+}

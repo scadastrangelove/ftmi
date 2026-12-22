@@ -1,5 +1,6 @@
 """Muted offline acceptance tests. Run after npm run build with Playwright and Chrome."""
 from pathlib import Path
+import json
 import subprocess
 import tempfile
 import wave
@@ -268,10 +269,65 @@ def exported_pages(browser):
             print(mode, 'portable export OK')
 
 
+def kit_page(browser):
+    with tempfile.TemporaryDirectory() as work:
+        out=Path(work)/'kit'
+        # Deliberately move the second downbeat to check variable-tempo seeking.
+        # The musical test uses the unmodified example at its actual tempo.
+        example=root/'examples/gulyayu/kit.json'
+        spec=json.loads(example.read_text())
+        spec['barSeconds']=[0,3.15,6.1,9.3,12.25,15.2,18.1,21,24]
+        for source in spec['sources']:
+            if 'file' in source:
+                source['file']=str(example.parent/source['file'])
+        plan=Path(work)/'plan.json'
+        plan.write_text(json.dumps(spec))
+        subprocess.run(['node','packages/player/cli.mjs','kit','--input',str(plan),'--out',str(out)],cwd=root,check=True)
+        page=out.joinpath('practice.html').rename(Path(work)/'band.html')
+        for width in [1280,390]:
+            p=open_page(browser,page,width)
+            wait=p.wait_for_function
+            wait('ready && api.tracks[0].name==="Upper guitar"')
+            p.select_option('#backing','take1')
+            p.locator('#sections button').last.click()
+            wait('Math.abs(audio.currentTime-12.25)<.01 && Math.abs(api.tickPosition-15360)<5')
+            assert p.evaluate('Math.abs(secondsAt(tickAt(13))-13)<.001')
+            p.select_option('#backing','synth')
+            p.locator('#sections button').first.click()
+            p.click('#solo')
+            p.click('#play')
+            wait('playing && solo && position>20')
+            p.select_option('#speed','0.75')
+            p.select_option('#backing','take2')
+            wait('backing && playing && !audio.paused && audio.readyState>1')
+            p.locator('#sections button').last.click()
+            p.click('#loop')
+            wait('current===1 && looping && audio.currentTime>=12 && audio.currentTime<23')
+            for skin in ['noir','tracker','paper','steel']:
+                p.select_option('#skin',skin)
+                wait('document.documentElement.dataset.skin==="'+skin+'" && playing && looping')
+                assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            p.click('#practice')
+            wait('audioMode && playing && position>=15360')
+            p.keyboard.press('5')
+            wait('take===4 && version().name==="Minus guitars" && !audio.paused && audio.currentTime>=12')
+            p.click('#notation')
+            wait('!audioMode && backing && playing && current===1 && rate()===.75')
+            p.keyboard.press('0')
+            wait('!backing && playing && solo')
+            p.click('#files')
+            assert p.locator('#modal a[download$=".mid"]').count()==4
+            assert p.locator('#modal a[download$=".gp"]').count()==1
+            assert p.is_hidden('#error')
+            p.context.close()
+            print('Portable band kit OK',width)
+
+
 if __name__=='__main__':
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel='chrome',headless=True,args=['--mute-audio'])
         try:
+            kit_page(browser)
             for width in [1280,390]:
                 demo(browser,width)
                 score_backing(browser,width)

@@ -5,13 +5,13 @@
   </picture>
 </a>
 
-**[▶ Play along](https://scadastrangelove.github.io/ftmi/)**　·　**[Watch on YouTube · 1:09](https://youtu.be/lAAwmjvOCDo)**　·　**[Use your own music](#use-your-own-music)**　·　**[Logic Pro MCP](integrations/logic-mcp/README.md)**
+**[▶ Play along](https://scadastrangelove.github.io/ftmi/)**　·　**[Watch on YouTube · 1:09](https://youtu.be/lAAwmjvOCDo)**　·　**[Build a rehearsal kit](#build-a-rehearsal-kit)**　·　**[REAPER](#reaper)**　·　**[Logic Pro MCP](integrations/logic-mcp/README.md)**
 
 # FTMI for musicians
 
 Take a song from a recording to band practice. Follow the tab, loop a tricky bar, isolate the drums and hear the same riff in another arrangement. The browser demo opens on *Gulyayu* with the artist mix ready to play.
 
-For your own songs, use the [Guitar Pro player](skills/practice-score/SKILL.md), [rehearsal player](skills/rehearsal-pack/SKILL.md), [MIDI take editor](skills/humanize-midi/SKILL.md) or [Logic Pro skill](skills/assist-logic/SKILL.md) with a coding agent.
+For your own songs, use the [Guitar Pro player](skills/practice-score/SKILL.md), [band rehearsal kit](skills/rehearsal-pack/SKILL.md), [REAPER project builder](skills/build-reaper/SKILL.md), [MIDI take editor](skills/humanize-midi/SKILL.md) or [Logic Pro skill](skills/assist-logic/SKILL.md) with a coding agent.
 
 ## F██K THE MUSIC INDUSTRY
 
@@ -107,13 +107,28 @@ The [raw Suno MIDI](examples/gulyayu/midi/suno-draft.mid) follows the longer sou
 
 ## Use your own music
 
-Open this folder in a coding agent that can run local commands. Place a copy of your score or recording in `input/`. Try one of these prompts.
+Open the extracted FTMI folder in a coding agent that can run local commands. Put copies of your recordings or score in `input/`. Start with the job you want the agent to do.
+
+### Build a rehearsal kit
+
+> Read AGENTS.md and use rehearsal-pack. Get these stems ready for band practice. Ask about our lineup and tuning when it affects the parts. Give us playable tabs, Guitar Pro, MIDI and an offline player. Include a backing track without guitars.
+
+Open `practice.html` and try a difficult change at **75%**. Choose **Solo** to hear the written line, switch **Backing** to the original stem, then take the part yourself over the rhythm section. The page carries the music with it. Keep the recordings and `draft.json` if you want to revise the arrangement.
+
+| When you hear… | What to ask the agent |
+| --- | --- |
+| The riff continues under a high phrase | Find the handoff, write the upper phrase and mark where the guitarist returns to rhythm. |
+| Two tracks with the same attacks | Check whether they are two players or one take through different amps before writing two parts. |
+| A note that sounds an octave too high | [Review the passage](docs/rehearsal-kit.md#check-a-passage) and compare the underlying pitch with its overtones. |
+| A part you want to play yourself | [Make a backing track](docs/rehearsal-kit.md#make-a-backing-track) from the remaining aligned stems. |
+
+The [rehearsal skill](skills/rehearsal-pack/SKILL.md) guides the musical decisions. The [kit builder](docs/rehearsal-kit.md) estimates one pitch at a time per line and suggests basic drum hits from aligned WAV or MP3 recordings. Check repeated notes, chords, octave changes, bends and fills by ear. The finished demo includes manual transcription, edits and arrangements.
+
+### Already have a score or just need a loop?
 
 > Read AGENTS.md. Make a portable practice page from input/song.gp5. Start on bass at 75%. Test the loop, then give me a link to the page.
 
 > Make an offline rehearsal player from input/rehearsal.wav. Label the intro at 0:00, verse at 0:12 and chorus at 0:36. Keep the original file untouched.
-
-The [score skill](skills/practice-score/SKILL.md) starts with existing Guitar Pro notation. The [rehearsal skill](skills/rehearsal-pack/SKILL.md) plays one recording. The example's transcription, stem edits and alternate arrangements were prepared separately.
 
 ### Build from a terminal
 
@@ -121,13 +136,43 @@ Install Node.js 20 or later. Run these commands from the repository root. Each e
 
 ```sh
 npm ci --ignore-scripts
+npm run --silent practice -- inspect --input examples/gulyayu/audio/suno-guitar.mp3
+npm run practice -- kit --input examples/gulyayu/kit.json --out output/opening
 npm run practice -- score --input examples/gulyayu/scores/original.gp5 --part "Lead Guitar" --speed 0.75 --out output/lead
 npm run practice -- rehearsal --input examples/gulyayu/audio/artist-band.mp3 --cues examples/gulyayu/cues.json --bpm 80 --out output/band
 ```
 
-Open the new `practice.html`. It includes the input media and can move by itself. A large WAV produces a larger HTML file. The accompanying `song.json` and `START_HERE.md` describe the export. For custom audio cues, use [named starts in seconds](examples/gulyayu/cues.json). Without cues the player uses four-bar blocks at a supplied 4/4 tempo or 15-second blocks without a tempo.
+Each folder contains a standalone `practice.html`. Try the four skins in the header.
+
+- **kit** builds the first eight bars of *Gulyayu* from audio in this example. Compare **Score synth** with **Backing → Guitars**. Choose **Minus guitars** for bass and drums alone. Open **Files** for GP and MIDI. The folder also includes `tabs.txt`, `START_HERE.md` and an editable `draft.json`. [Build a kit for your own band](docs/rehearsal-kit.md).
+- **score** plays the written parts with a synthesizer.
+- **rehearsal** embeds one recording. A large WAV produces a larger HTML file. For custom audio cues, use [named starts in seconds](examples/gulyayu/cues.json). Without cues the player uses four-bar blocks at a supplied 4/4 tempo or 15-second blocks without a tempo.
+
+### Check the first two bars
+
+```sh
+npm run practice -- review --input output/opening --part "Upper guitar" --from 1 --through 2 --out output/check
+```
+
+Listen to `source.wav`. The [review report](docs/rehearsal-kit.md#check-a-passage) puts the written notes, attack times and spectral peaks on the same timeline. Add `--gm` with FluidSynth installed for `compare.wav`, which plays the source followed by the written part. [Test a kit offline](docs/testing.md#rehearsal-kit-acceptance) before sending it to the band. The HTML embeds private recordings.
+
+## REAPER
+
+> Give the band an editable REAPER project too. Keep the original mix audible and the MIDI parts muted. Leave my desktop alone.
+
+Use the [REAPER skill](skills/build-reaper/SKILL.md) after the kit example above. This step works without REAPER installed.
+
+```sh
+npm run reaper -- build --kit output/opening --out output/opening-reaper
+```
+
+Open `Practice.rpp` when you're ready to play. Keep the whole folder together. **Media includes complete source files**, even for an excerpt. Switch between references with the track mutes. Assign instruments to the embedded MIDI for editing by ear. Add `--gm` at build time for a separate listening WAV if FluidSynth is installed.
+
+Already in REAPER? The skill includes optional Lua actions for inspecting the open project and adding Apple GM instruments to selected MIDI tracks. The experimental macOS native render requires explicit opt-in because plug-in scans can show windows.
 
 ## Logic Pro
+
+Working from a saved `.logicx` package? [Check the session metadata and audio files](docs/rehearsal-kit.md#optional-logic-checks) without opening Logic. An optional FFmpeg step prepares AIFF takes for listening. Check edits, vocal comping and plug-in processing against a bounce before using the raw files as the final mix.
 
 **[FTMI for Logic Pro](integrations/logic-mcp/README.md)** gives your agent 60 local MCP tools on macOS. Try a question about the open session, compare sounds with Logic closed or make a reversible change on a project copy.
 
@@ -156,7 +201,7 @@ From the repository root on a Mac with Python 3.12, Xcode Command Line Tools and
 
 Connect the [stdio server](integrations/logic-mcp/README.md#set-up) to your agent. Already connected? [Rebuild and reconnect](integrations/logic-mcp/README.md#upgrade-an-existing-connection) to pick up the new tools.
 
-The [FTMI plugin](plugin.json) includes four skills and a [server entry](mcp.json) for compatible hosts. Choose [assist-logic](skills/assist-logic/SKILL.md) for a session or [humanize-midi](skills/humanize-midi/SKILL.md) for a performance. File edits leave the source intact. Live controls can change the open project.
+The [FTMI plugin](plugin.json) includes five skills and a [server entry](mcp.json) for compatible hosts. Choose [assist-logic](skills/assist-logic/SKILL.md) for a session or [humanize-midi](skills/humanize-midi/SKILL.md) for a performance. File edits leave the source intact. Live controls can change the open project.
 
 ## Local development
 

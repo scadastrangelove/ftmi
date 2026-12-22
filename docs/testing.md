@@ -10,6 +10,16 @@ npm test
 
 The tests compare GP and GP5 bar maps, tuning and cue boundaries. They verify the demo assets, generated page, standalone export, cue escaping and refusal to overwrite existing output. Node 20 or later is required.
 
+## REAPER checks
+
+`npm test` checks session files, MIDI timing and messages, recording offsets, guide selection, render validation and the launch guard. The action tests use a mock REAPER API when Lua 5.3+ is available. Tests never launch a DAW. For a file-only smoke test run these commands with FluidSynth on PATH. Omit `--gm` to test without it.
+
+```sh
+npm run reaper -- build --midi examples/gulyayu/midi/original/band.mid --audio examples/gulyayu/audio/artist-band.mp3 --gm --out output/reaper-test
+```
+
+Expect 180 seconds, 15 regions and 3,832 note attacks across four muted MIDI parts. The artist mix starts audible. Move the folder and check relative references. For a separate, intentional live check, use [the REAPER skill](../skills/build-reaper/SKILL.md) to compare an inventory with `session.json`. Record any scan or focus change. A valid project file and a FluidSynth WAV do not establish native playback.
+
 ## Browser checks
 
 Use a Python 3.12 environment with Playwright and an installed Chrome browser. The browser check uses a fresh muted headless profile with networking disabled. It exercises desktop and narrow screens, skin changes during playback, score and recording transport, six backing choices, cursor alignment against the media clock, shared loops, stem selection, note and waveform seeking, file links and moved exports.
@@ -100,3 +110,24 @@ The [README loop](cover.gif) follows seconds 36–42 of the soundtrack at 24 fps
 Choose unused destinations. All renders need the browser setup above, the built player and FFmpeg. Preview generates stills and an MP3. The final encode uses H.264 and stereo AAC. The film uses the local Arial Black and Menlo fonts on macOS. Installed substitutes can change text spacing. Review the preview before rendering on a new machine.
 
 See [Logic MCP](../integrations/logic-mcp/README.md) for the separate macOS checks.
+
+## Rehearsal kit acceptance
+
+`npm test` builds an excerpt from the bundled stems and checks its first guitar contour and drum entry. A generated fixture covers the case where a high answer competes with a low riff. The tests also exercise group decisions, MIDI and GP readback, changing bar durations, forced fingerings, edited drafts and refusal to overwrite files. The browser suite opens a detached kit, compares source and synth, changes all four skins while looping and checks file links on desktop and phone layouts.
+
+To check an individual kit, run this from the root with the browser dependencies above. Use only a locally built FTMI page. Add `--browser chromium` if using the Chromium bundled with Playwright instead of Chrome.
+
+```sh
+.venv/bin/python skills/rehearsal-pack/scripts/check_player.py output/opening
+```
+
+The checker opens a separate copy of the HTML offline at widths 1280 and 390. It checks part and recording names, 75% playback, looping, skin changes, section positions, Live, returning from recordings to the synth, and every GP/MIDI download against the exported files. Check In/Out manually on the selected passage. In a separate listening pass, use [review](rehearsal-kit.md#check-a-passage) to compare a moving upper voice, repeated attacks and the return to rhythm. The optional FluidSynth test runs when the binary is present.
+
+For a fresh-agent test, work in a clean checkout with no previous chat history, generated output or reference transcription. Give the agent a project or a folder of original stems and a plain request such as “Prepare this song for band rehearsal, including guitar tabs.” Keep the intended lineup and reference passages separate from that request.
+
+1. Before answering any questions, record which material the agent actually inspected. Did it distinguish raw clips, processed returns, project edits and MIDI? Did it find a short high phrase independently of the track name?
+2. For an ambiguous song, check whether it identifies the competing parts with a timestamp and asks what one player should do. Supply the musician's answer. A hint from the tester counts as assisted discovery.
+3. Review the riff before the change, the entire solo and the return. Check missing attacks, fingerings and alignment against the source. Separately verify **Score**, **Rehearsal**, the four skins, playback after moving the HTML and the downloaded notes.
+4. Save the initial question, reply, evidence and verdict in private output. Log any manual correction or untested behavior. Report a partial pass if the UI works but the musical handoff is missing.
+
+Do not commit the session, private acceptance notes or test exports. The public fixture covers the behavior without distributing a band's project.
