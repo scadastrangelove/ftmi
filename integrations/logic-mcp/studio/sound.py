@@ -86,9 +86,15 @@ def rank(clips, goal, reference):
     if (goal == "reference") != bool(reference):
         raise ValueError("Supply a reference WAV only for reference matching.")
     ref = features(reference) if reference else None
+    measured = [features(clip["path"], clip.get("start", 0), clip.get("duration")) for clip in clips]
+    return rank_measured(clips, measured, goal, ref)
+
+
+def rank_measured(clips, measured, goal, ref):
+    if len(clips) != len(measured) or len(clips) < 2:
+        raise ValueError("Compare at least two measured clips.")
     ranked = []
-    for i, clip in enumerate(clips):
-        f = features(clip["path"], clip.get("start", 0), clip.get("duration"))
+    for i, (clip, f) in enumerate(zip(clips, measured)):
         v = f["bands"]
         if ref:
             loss = sum((math.sqrt(x) - math.sqrt(y)) ** 2 for x, y in zip(v, ref["bands"]))

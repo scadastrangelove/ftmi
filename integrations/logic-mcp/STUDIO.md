@@ -4,6 +4,8 @@ These commands extend the [local Logic MCP](README.md). Start with `logic_sessio
 
 For writes, preview the exact arguments with `apply=false`. Check the target and side effects, then repeat the authorized request with `apply=true` and its top-level `token`. A token checks the preview against current state. After any error inspect the project before another action. A partial batch may have moved some controls already.
 
+[Verify a region against MIDI](READBACK.md#verify-a-midi-region-against-a-file) after import. A successful drop confirms the region appeared. Compare its notes separately. For offline instrument choices, [rank sampler patches](READBACK.md) against a stem. For an optional mixer display, [connect Mackie Control](MACKIE.md).
+
 ## Build a part
 
 | Tool | Purpose |
@@ -29,7 +31,7 @@ Select one empty software instrument track with a patch loaded. Show the Inspect
 }
 ```
 
-Pass the preview token with `apply=true` only after checking the project and source. Leave the mouse and keyboard idle for two seconds before the operation and through the transfer. Logic comes forward for a short file drag. The helper uses a temporary copy, declines the recognized tempo prompt and checks the resulting region name, type, start and displayed tempo. Check `observed` if Logic snaps to another position. Read `logic_regions` before any retry. A successful region check does not compare the notes. Open the Piano Roll to verify the events with `logic_notes`.
+Pass the preview token with `apply=true` only after checking the project and source. Leave the mouse and keyboard idle for two seconds before the operation and through the transfer. Logic comes forward for a short file drag. The helper uses a temporary copy, declines the recognized tempo prompt and checks the resulting region name, type, start and displayed tempo. Check `observed` if Logic snaps to another position. Read `logic_regions` before any retry. A successful region check does not compare the notes. Use `logic_verify_region` for an exact comparison with the source file. For a notes-only import, leave `include_controls=false`.
 
 - Use a local type 0 or 1 PPQ file with notes, up to 16 MB and 250,000 selected events. File track numbers start at zero. Logic track numbers start at one.
 - Omit `track` to merge the parts into one region. For separate instruments, select each source track and import it into its own empty destination.

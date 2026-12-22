@@ -1,6 +1,6 @@
 # Explore a Logic setup with FTMI
 
-Start with the [macOS setup](README.md#set-up). Restart the MCP client connection after upgrading. The server exposes 49 tools. Only an explicit request opens a control surface or starts an HTTP listener.
+Start with the [macOS setup](README.md#set-up). Restart the MCP client connection after upgrading. The server exposes 60 tools. Only an explicit request opens a control surface or starts an HTTP listener.
 
 ## Find a sound
 
@@ -12,6 +12,9 @@ Start with `logic_session` and `logic_inventory`. If Logic is closed or Accessib
 | --- | --- |
 | Which parts of the project have we seen? | `logic_inventory()` |
 | Where does a name occur? | `logic_inventory(query="Compressor")` |
+| Which EXS and GM choices can I render? | [Offline sampler](READBACK.md) with `logic_sampler_inventory` |
+| What does the separate MCU display show? | [Mackie setup](MACKIE.md) and `logic_mackie()` on the owning connection |
+| Which effect and instrument controls can I reach on the current strip? | Select the strip and assignment with `logic_mackie_view`, then inspect [parameter pages](MACKIE.md#inspect-and-turn-a-plug-in-control) with `logic_mackie_parameters`. Entering a plug-in can briefly show its window. |
 | Which instruments are registered? | `logic_inventory(section="units", query="aumu")` |
 | Which strips have been seen? | `logic_inventory(section="tracks", offset=0, limit=40)` |
 | What did the control surface reveal? | `logic_inventory(section="routes")` for assignments, `controls` for current feedback and `pages` for observations |

@@ -18,7 +18,7 @@ from musical.tools import (
     Result,
 )
 from logicpad.layout import CONTROLS
-from . import mix, region, sound, controls, native
+from . import mix, region, sound, controls, native, events, sampler
 
 Channel = Annotated[int, Field(strict=True, ge=1, le=16)]
 Goal = Literal["reference", "warm", "bright", "punchy", "sustained"]
@@ -117,6 +117,8 @@ def sweep(pad, window, handle, plan, apply, token):
 
 def register(mcp, request, lock, surface):
     native.register(mcp, request, lock)
+    events.register(mcp, request, lock)
+    sampler.register(mcp, request, lock)
     pages = controls.Pages(surface)
 
     @mcp.tool(annotations=ACTION)

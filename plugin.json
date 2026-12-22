@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ftmi",
   "version": "0.2.0",
-  "description": "Rehearse a recording, follow Guitar Pro tabs and work with Logic Pro on macOS. Explore installed Audio Units and project tracks, inspect plug-in controls, humanize MIDI, audition instruments and record A/B takes. The local Logic MCP requires a separate build.",
+  "description": "Rehearse a recording, follow Guitar Pro tabs and work with Logic Pro on macOS. Explore installed Audio Units and project tracks, inspect plug-in controls, humanize MIDI, verify notes, match sampler patches to stems and record A/B takes. The local Logic MCP requires a separate build.",
   "author": {
     "name": "scadastrangelove"
   },
@@ -22,7 +22,7 @@
       "interface": {
         "displayName": "FTMI:// Fuck That. Make It.",
         "shortDescription": "Rehearse songs, edit MIDI and control Logic Pro",
-        "longDescription": "Follow Guitar Pro tabs over a recording or loop a difficult phrase. On macOS, connect the local Logic Pro MCP to inventory tracks and Audio Units, adjust supported controls, edit MIDI takes and compare them through your instrument. Build the bridge once on your Mac.",
+        "longDescription": "Follow Guitar Pro tabs over a recording or loop a difficult phrase. On macOS, connect the local Logic Pro MCP to inventory tracks and Audio Units, adjust controls, verify MIDI against the Event List, render sampler takes offline or use Mackie Control to adjust faders, pan, effects and instruments. Build the bridge once on your Mac.",
         "developerName": "scadastrangelove",
         "capabilities": [
           "Read",

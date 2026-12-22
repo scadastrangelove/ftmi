@@ -129,14 +129,19 @@ Open the new `practice.html`. It includes the input media and can move by itself
 
 ## Logic Pro
 
-**Ask your agent to work on a song.** The [local Logic Pro MCP](integrations/logic-mcp/README.md) gives it 49 tools on macOS. Start with a question or try a musical change on a copy.
+**[FTMI for Logic Pro](integrations/logic-mcp/README.md)** gives your agent 60 local MCP tools on macOS. Try a question about the open session, compare sounds with Logic closed or make a reversible change on a project copy.
 
 > Which tracks have a compressor? Show me the instruments installed on this Mac and flag the tracks you haven't seen. Leave my windows and selection alone.
 
-> Take the lead in bars 37–44 of Gulyayu. Keep the accents, loosen the timing a little and preview the changes. If I like them, play both takes through the same Logic instrument.
+> Play the same bass line through four installed patches. Compare each take with my bass stem and keep the closest two as WAVs.
+
+> On the selected bass track, use Mackie Control to list the first three pages of Compressor. You can briefly open its editor. Tell me the threshold and ratio without moving any knobs.
 
 | Goal | Start here |
 | --- | --- |
+| Render the bass through local sampler patches and compare with a stem | [Match a sound](integrations/logic-mcp/READBACK.md) |
+| Check pitches, timing, dynamics and controllers against the original MIDI | [Verify a region](integrations/logic-mcp/READBACK.md#verify-a-midi-region-against-a-file) |
+| Move a fader, pan a track or turn a plug-in knob with Mackie Control | [Connect Mackie](integrations/logic-mcp/MACKIE.md) · [See the Gulyayu checks](integrations/logic-mcp/MACKIE.md#what-was-checked) |
 | Create tracks, import MIDI, write volume automation and compare mixes | [Studio tools](integrations/logic-mcp/STUDIO.md) |
 | Map installed Audio Units, saved tracks and live inserts | [Explore the inventory](integrations/logic-mcp/INVENTORY.md) |
 | Find an EQ band or a synth parameter and check its value after a move | [Use LogicPad](integrations/logic-mcp/INVENTORY.md#explore-the-current-plug-in) |
@@ -149,7 +154,9 @@ From the repository root on a Mac with Python 3.12, Xcode Command Line Tools and
 (cd integrations/logic-mcp && ./setup.sh && ./check.sh)
 ```
 
-Connect the [stdio server](integrations/logic-mcp/README.md#set-up) to your agent. The [FTMI plugin](plugin.json) includes the four skills and a [server entry](mcp.json) for compatible hosts. Build the copy your host uses. Choose [assist-logic](skills/assist-logic/SKILL.md) for a session or [humanize-midi](skills/humanize-midi/SKILL.md) for a performance. File edits leave the source intact. Live controls can change the open project.
+Connect the [stdio server](integrations/logic-mcp/README.md#set-up) to your agent. Already connected? [Rebuild and reconnect](integrations/logic-mcp/README.md#upgrade-an-existing-connection) to pick up the new tools.
+
+The [FTMI plugin](plugin.json) includes four skills and a [server entry](mcp.json) for compatible hosts. Choose [assist-logic](skills/assist-logic/SKILL.md) for a session or [humanize-midi](skills/humanize-midi/SKILL.md) for a performance. File edits leave the source intact. Live controls can change the open project.
 
 ## Local development
 

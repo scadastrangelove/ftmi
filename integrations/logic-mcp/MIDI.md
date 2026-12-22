@@ -2,7 +2,7 @@
 
 > Give the guitar a little more movement in bars 37–44. Show me the note changes first. Keep my original, then let me hear both versions through the same patch.
 
-[Build the server](README.md#set-up) and use the [MIDI skill](../../skills/humanize-midi/SKILL.md). File editing works with Logic closed. The Piano Roll, Library and audio steps need an open Logic session.
+[Build the server](README.md#set-up) and use the [MIDI skill](../../skills/humanize-midi/SKILL.md). File editing works with Logic closed. The Piano Roll, Library and Logic audio capture need an open session. [Render EXS and GM takes offline or match a reference](READBACK.md) with Logic closed. Use the [Event List comparison](READBACK.md#verify-a-midi-region-against-a-file) to check actual note velocities in an open project.
 
 ## Try it on Gulyayu
 
@@ -47,7 +47,7 @@ Use Standard MIDI Files of type 0 or 1 up to 16 MB. Selection is based on note s
 2. Preview `logic_select_notes` with `live` containing the exact `window`, track `number`, track `name`, `region` description and one-based `indices`. This replaces the selection. An empty list clears it. Selection may sound notes. The editor supports regions up to 8,192 notes and selections up to 128.
 3. For each authorized operation, copy its returned token into `live.token` and repeat with `apply=true`. Reinspect the selection after each edit. A different selection, value, target or grid needs a new preview.
 4. Use `logic_quantize` with the exact selected `live.indices` and one `control` at a time. `Strength` uses `strength` and `Swing` uses `swing`. Both can retime notes immediately. The `quantize` action presses Q on the displayed grid. Choose that grid in Logic first. Compare resulting note positions separately.
-5. The live `logic_edit_notes` operation sets the Velocity slider for the selection. On Logic 10.6.2 this display could stay unchanged across selections. Per-note velocity remains unverified. For precise velocity, pitch, timing and length use a matching MIDI export.
+5. The live `logic_edit_notes` operation sets the Velocity slider for the selection. On Logic 10.6.2 this display could stay unchanged across selections. That slider alone cannot verify per-note velocity. Compare the Event List with the expected MIDI take. For precise velocity, pitch, timing and length use a matching MIDI export.
 
 ## Audition a sound
 

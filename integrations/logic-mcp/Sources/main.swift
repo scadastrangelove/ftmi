@@ -47,6 +47,27 @@ func perform(_ r:Request) throws -> Object {
     case "create_track":return try s.createTrack(r)
     case "ride":return try s.ride(r)
     case "automation_lane":return try s.automationLane(r)
+    case "event_list":return try s.eventList(r)
+    case "mackie_context":
+        try s.validateProject(r.window ?? "")
+        guard let play=s.transport("play"),state(play)==false,
+              !elements(s.root,"AXWindows",48).contains(where:{stringAttr($0,"AXSubrole")=="AXDialog"}) else {
+            throw BridgeError("Stop playback and close dialogs before MCU commands.")
+        }
+        let headers=try s.headers()
+        guard (1...256).contains(headers.count) else {throw BridgeError("Expected 1–256 visible tracks.")}
+        var stateInfo:Object=["identity":try fingerprint(s.projectIdentity()),"tracks":headers.map{s.trackInfo($0)}]
+        let group=try one(groups(in:s.panel,named:"tracks header"),"tracks header")
+        stateInfo["selected"]=elements(group,"AXSelectedChildren",257).compactMap(trackNumber)
+        if r.enabled==true {
+            let ins=try s.inspector()
+            guard let strip=(ins["inspector_strips"] as? [Object])?.first else {
+                throw BridgeError("Show the selected channel in the Inspector.")
+            }
+            stateInfo["channel"]=strip["name"]
+            stateInfo["inserts"]=strip["inserts"]
+        }
+        return stateInfo
     case "import_midi":return try s.importMIDI(r)
     case "piano","notes","select_notes","note_control":return try s.piano(r)
     case "library":return try s.library(r)

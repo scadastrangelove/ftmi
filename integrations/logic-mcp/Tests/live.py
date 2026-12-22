@@ -24,7 +24,7 @@ async def main():
                     "set_controls","parameter_scan","piano_roll","notes","select_notes","quantize",
                     "humanize","edit_notes","audition","capture_audio","preset_browser",
                     "create_track","insert_plugin","create_region","repeat_region","mix_snapshot","fader_ride","parameter_ride",
-                    "automation_lane","import_midi","rank_sounds","choose_sound","macro_ride","control_snapshot")}
+                    "automation_lane","import_midi","mackie","mackie_switch","mackie_mix","mackie_view","mackie_parameters","mackie_turn","sampler_inventory","render_offline","match_instrument","event_list","verify_region","rank_sounds","choose_sound","macro_ride","control_snapshot")}
             async def call(tool, expect_err=False, **args):
                 result=await session.call_tool("logic_"+tool, args)
                 assert result.isError == expect_err, (tool,result.content[0].text[:200])
@@ -47,6 +47,21 @@ async def main():
                         await call("automation_lane", True, strip=target, points=points, apply=True)
                     before = path.read_bytes()
                     source = dict(path=str(path), track=0)
+                    assert not (await call("mackie", action="open"))["open"]
+                    assert not (await call("mackie"))["open"]
+                    for tool, invalid in [
+                        ("mackie_mix", dict(control="pan",slot=9,value=0)),
+                        ("mackie_mix", dict(control="volume_db",slot=1,value=7)),
+                        ("mackie_view", dict(action="record")),
+                        ("mackie_turn", dict(slot=1,steps=16,page_signature="a"*64)),
+                        ("mackie_parameters", dict(pages=13)),
+                    ]:
+                        await call(tool, True, strip=target, **invalid)
+                    found = await call("sampler_inventory", query="gm:33")
+                    if found["total"]:
+                        plan = await call("render_offline", clip=source, preset="gm:33")
+                        assert not plan["applied"] and plan["passage"]["notes"] == 2
+                        await call("render_offline", True, clip=source, preset="gm:33", apply=True)
                     info = await call("notes", **source)
                     assert info["count"] == 2 and info["ppq"] == 480
                     for name, args in (

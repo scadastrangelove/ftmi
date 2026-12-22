@@ -1,6 +1,6 @@
 ---
 name: assist-logic
-description: Use the FTMI MCP on macOS to inventory Logic Pro projects, Audio Units, tracks, inserts and LogicPad control pages. Use for quiet background inspection, transport, mute, solo, EQ, compressor, Piano Roll, patch and instrument requests, or to assess an optional logic-pro-ctl installation.
+description: Use the FTMI MCP on macOS to inventory Logic Pro projects, Audio Units, tracks, inserts, LogicPad control pages, Mackie Control faders, pan and plug-in parameters, sampler patches and Event List notes. Use for quiet background inspection, transport, mute, solo, EQ, compressor, Piano Roll, patch and instrument requests, or to assess an optional logic-pro-ctl installation.
 ---
 
 # Assist a Logic session
@@ -13,6 +13,22 @@ Review [setup and supported operations](../../integrations/logic-mcp/README.md).
 2. Follow the [inventory guide](../../integrations/logic-mcp/INVENTORY.md). Use `logic_inventory` to distinguish registered Audio Units, saved tracks, observed Inspector strips, current feedback and earlier page scans. Mark pending tracks and hidden stack children unknown. For silence check mute, solo, strip output and routing. A registered unit may never have been loaded.
 3. For background work leave selection, playback, windows and devices alone. Read existing editors with `logic_plugin_displays`. If requested, use `logic_inventory_report` for a local dashboard or private export. Keep the report URL and project details private.
 4. Explain the side effects before a deeper scan. An inventory walk selects tracks and can arm instruments. A unit probe runs vendor code in a fresh instance. Opening LogicPad can prompt for device setup. Page navigation can reveal floating editors even in another Space. Check restoration after a scan.
+
+## Connect a requested Mackie Control
+
+Use the [first connection and troubleshooting guide](../../integrations/logic-mcp/MACKIE.md). The optional MCU pair is independent of LogicPad and Scripter.
+
+1. Check `tools/list` for `logic_mackie`. Build and reconnect the configured server if missing. Keep one stdio connection alive. Start live work with `logic_session`, then inspect `logic_mackie()` and `logic_pad()`. Do not start a second owner.
+2. Preview `logic_mackie(action="open")` and use `apply=true` only for a requested connection. Check feedback first. If setup is needed, get approval for the application-wide change before opening Control Surfaces. Reuse an existing FTMI assignment. Otherwise deselect devices, choose **New → Install… → Mackie Designs → Mackie Control → Add** and keep the new device on its own row. Bind **both** Input Port and Output Port to **FTMI MCU**. Preserve LogicPad. Never scan all devices or rebuild defaults.
+3. Verify both port selectors and read status again. A new process must reopen the ports. A matching device needs no new installation. A port being open does not prove Logic is responding. Compare LED and LCD observations with the actual Logic headers. Keep bank slots separate from track numbers.
+4. For `logic_mackie_switch` require a stopped project, a requested mute or solo, an exact unique name, fresh matching LED and header, and the same preview token. Check `verified`. Logic can briefly replace a name with the control label. On conflicting, stale, abbreviated or missing evidence, stop. Never retry a toggle through another route.
+5. For faders and pan, require a stopped project, Flip off and no automation writing. In `PN`, use `logic_mackie_view` for `bank_next`, `bank_previous` or `select_track`. Verify the new bank. Selection may auto-arm an instrument. Preview `logic_mackie_mix` with an exact strip, a matching physical slot, `control` and `value`. Read both returned fader or pan feedback and the Logic header. Save the original raw step for restoration.
+6. For plug-ins, read [the page workflow](../../integrations/logic-mcp/MACKIE.md#inspect-and-turn-a-plug-in-control). Use `logic_mackie_view` for `inserts` or `instruments`. Check the LCD before `open_effect` or `open_instrument`. These actions require `allow_editor=true` and may briefly open a window. Skip them when windows must stay hidden. Use `logic_mackie_parameters` to verify the full caption and read the page. Only use `logic_mackie_turn` with its current `page_signature`, an exact encoder slot and signed ticks. A changed display verifies a relative edit only.
+7. For every step use the preview token with the same arguments on apply. Stop on lost feedback or uncertain delivery. Re-read after any timeout, dialog or relaunch. Check the MCU assignment in Setup if pairing was lost. Return to the original page or bank when verified, and close only ports you opened.
+
+## Check a take
+
+Use the [sampler and Event List guide](../../integrations/logic-mcp/READBACK.md). Find installed IDs with `logic_sampler_inventory`. Preview `logic_render_offline` or `logic_match_instrument` using aligned MIDI and an isolated reference. Report failed patches, the margin and paths to the finalists. Leave the live patch unchanged. For exact region checks, use `logic_event_list` or `logic_verify_region` on the existing Event tab. Confirm scrolling before the full read. Report missing and unexpected events, the comparison scope and viewport restoration.
 
 ## Make the requested change
 
