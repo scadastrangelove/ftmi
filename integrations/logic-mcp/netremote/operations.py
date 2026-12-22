@@ -20,7 +20,7 @@ import time
 from typing import Any
 
 from studio.mix import digest
-from . import pattern
+from . import mixer, pattern
 from .mixer import FADERS, STRIP, UNITY
 from .session import RemoteError
 
@@ -61,6 +61,7 @@ class Hand:
         self.partial = False  # Logic said that not all of the notes read last are in what it told
         self.unseen = None  # the kind of the last step, if no region shows it
         self.desk: list[tuple] = []  # (track, what, before, now) on the mixer: Undo does not know of it, so it is put back by hand
+        self.recovery_issue = None
 
     # ---- reading
 
@@ -214,11 +215,15 @@ class Hand:
             raise Stopped(f"Logic does not tell the {what} of {track['name']!r}.")
         return address, float(value)
 
-    def put(self, track: Result, what: str, value: float) -> float:
+    def put(self, track: Result, what: str, value: float, *, restoring_from: float | None = None) -> None:
         """One control to a value of the kind Logic itself reports there, seen twice: on the strip, and in the list of all faders."""
         address, old = self.level(track, what)
         if abs(old - value) < NEAR:
-            return old
+            return
+        if restoring_from is None:
+            self.desk.append((track, what, old, value))
+        elif abs(old - restoring_from) >= NEAR:
+            raise Stopped(f"The {what} of {track['name']!r} changed during the operation. Left it where it is.")
         session, (_, key, scale) = self.remote.need(), DESK[what]
         listing = session.last.get("/ati") or {}
         fader = next((str(x.get("gindex")) for u, x in zip(listing.get("BgTrackInfoTrackUUIDKey", []), listing.get("n", [])) if str(u).upper() == track["track_uuid"]), None)
@@ -230,13 +235,6 @@ class Hand:
             if time.monotonic() > until:
                 raise Stopped(f"The {what} of {track['name']!r} was sent, and Logic does not show it.")
             time.sleep(0.05)
-        return old
-
-    def turn(self, track: Result, what: str, value: float) -> float:
-        """put, and remember what to put back, before anything is sent."""
-        _, old = self.level(track, what)
-        self.desk.append((track, what, old, value))
-        return self.put(track, what, value)
 
     def moved(self) -> str | None:
         """A control that does not stand where an operation left it: somebody else has touched it since."""
@@ -249,10 +247,11 @@ class Hand:
         """The mixer as it was; before the Undos, which take away the tracks made here."""
         try:
             while self.desk:
-                track, what, old, _ = self.desk[-1]
-                self.put(track, what, old)
+                track, what, old, sent = self.desk[-1]
+                self.put(track, what, old, restoring_from=sent)
                 self.desk.pop()
-        except (Stopped, ValueError, RemoteError):
+        except (Stopped, ValueError, RemoteError) as exc:
+            self.recovery_issue = str(exc)
             return False
         return True
 
@@ -501,7 +500,7 @@ class Hand:
         return said
 
     def volume(self, track: Result, db: float) -> tuple[Result, str]:
-        self.turn(track, "volume", UNITY * 10 ** (db / 40))
+        self.put(track, "volume", UNITY * 10 ** (db / 40))
 
         def right(said):
             number = re.match(r"[-+]?\d+([.,]\d+)?", said)
@@ -510,17 +509,17 @@ class Hand:
         return pick(self.tracks(), track["track_uuid"]), f"The strip reads {self._reads(track, 'level', right)}."
 
     def pan(self, track: Result, to: int) -> tuple[Result, str]:
-        self.turn(track, "pan", (to + 64) / 127)
+        self.put(track, "pan", (to + 64) / 127)
         return pick(self.tracks(), track["track_uuid"]), f"The strip reads {self._reads(track, 'panval', lambda said: re.fullmatch(r'[-+]?[0-9]+', said) and int(said) == to)}."
 
     def mute(self, track: Result, on: bool = True) -> tuple[Result, str]:
         if self.remote.need().last.get(STRIP + "soloactive"):
             raise Stopped("A track is soloed: Logic shows the others as muted then, and a mute cannot be told from that.")
-        self.turn(track, "mute", int(on))
+        self.put(track, "mute", int(on))
         return pick(self.tracks(), track["track_uuid"]), f"Logic shows the strip as {'muted' if on else 'not muted'}."
 
     def solo(self, track: Result, on: bool = True) -> tuple[Result, str]:
-        self.turn(track, "solo", int(on))
+        self.put(track, "solo", int(on))
         return pick(self.tracks(), track["track_uuid"]), f"Logic shows the strip as {'soloed' if on else 'not soloed'}."
 
 
@@ -582,10 +581,16 @@ def plan(remote, tracks: list[str], steps: list[Result]) -> tuple[Result, list]:
         raise ValueError("The project has several time signatures: bars cannot be counted from here.")
     preview = dict(tracks=[dict(track=t["track"], name=t["name"], track_uuid=t["track_uuid"], regions=len(t["regions"])) for t in chosen],
                    steps=[dict(s, compared=STEPS[s["do"]][2]) for s in steps],
-                   note="After a duplicate the steps that follow act on the copy. Every step is compared with what it should give; if one differs, all of it is taken back.")
+                   note="After a duplicate the steps that follow act on the copy. Check verified on success and restored after a failure.")
     if remote.state()["redo"] not in (None, "", "Can’t Redo"):
         preview["redo_notice"] = "Redo is lost with the first step."
-    return preview, ["operation", remote.session.peer, [t["track_uuid"] for t in chosen], steps, repr(hand.snapshot())]
+    ids = [t["track_uuid"] for t in chosen]
+    fields = {"volume_db" if s["do"] == "volume" else s["do"] for s in steps if s["do"] in DESK}
+    if fields:
+        # Use the updates already received. Never select a strip to preview an operation.
+        rows = {r["track_uuid"]: r for r in mixer.read(remote.need())["tracks"]}
+        preview["mixer_before"] = {uid: {key: rows.get(uid, {}).get(key) for key in sorted(fields)} for uid in ids}
+    return preview, ["operation", remote.session.peer, ids, steps, repr(hand.snapshot()), preview.get("mixer_before")]
 
 
 NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
@@ -665,7 +670,7 @@ def run(remote, tracks: list[str], steps: list[Result]) -> Result:
         except (Stopped, ValueError, RemoteError):
             restored = False
         return dict(applied=False, verified=False, stopped=str(exc), restored=restored, tracks=report, seconds=round(time.monotonic() - began, 1),
-                    **({} if restored else {"warning": "The project is NOT as it was. Look at Logic's Undo menu before anything else."}))
+                    **({} if restored else {"warning": hand.recovery_issue or "The project is NOT as it was. Look at Logic's Undo menu before anything else."}))
     remote.operation = (hand, start, hand.snapshot())
     proven = not any(s["proof"].startswith("NOT PROVEN") for t in report for s in t["steps"])
     return dict(applied=True, verified=proven, tracks=report, commands=hand.log, undo_steps=len(hand.past), seconds=round(time.monotonic() - began, 1))
@@ -683,4 +688,5 @@ def take_back(remote) -> Result:
         raise ValueError(f"Since the operation {moved} was changed. Nothing was taken back.")
     steps, remote.operation = len(hand.past), None
     restored = hand.clear() and hand.back() and hand.snapshot() == start
-    return dict(applied=True, verified=restored, restored=restored, undo_steps=steps)
+    return dict(applied=True, verified=restored, restored=restored, undo_steps=steps,
+                **({"warning": hand.recovery_issue} if hand.recovery_issue else {}))

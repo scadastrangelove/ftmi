@@ -19,6 +19,7 @@ import tempfile
 import threading
 import time
 from typing import Any
+import uuid
 import zlib
 
 PROBE = Path(__file__).resolve().parents[1] / "remote" / "build" / "mcprobe"
@@ -130,6 +131,7 @@ class Session:
         self.probe = installed()
         self.peer, self.lock = peer, threading.Condition()
         self.last: Result = {}
+        self.alert: tuple[int, str, Result] | None = None
         self.faders: dict[str, Result] = {}  # Logic sends the whole list once and then only what moved
         self.events: collections.deque = collections.deque(maxlen=5000)  # (number, address, argument)
         self.count, self.heard = 0, time.monotonic()
@@ -191,6 +193,11 @@ class Session:
                 with self.lock:
                     self.count += 1
                     self.last[address] = argument
+                    if address == "/showAlert":
+                        # Logic can repeat the very same question for the next region.
+                        self.alert = (self.count, uuid.uuid4().hex, argument) if isinstance(argument, dict) else None
+                    elif address == "/dismissAlert":
+                        self.alert = None
                     if address == "/gtFaderData" and isinstance(argument, dict):
                         for strip, shown in (argument.get("g") or {}).items():
                             self.faders[strip] = {**self.faders.get(strip, {}), **shown}

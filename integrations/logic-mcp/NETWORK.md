@@ -8,12 +8,12 @@ FTMI can connect to Logic the way Apple's Logic Remote does. The Logic may run o
 
 ## Connect
 
-1. Build with `./build.sh` and reconnect the MCP client. `tools/list` shows eight tools named `logic_remote…` and `logic_command…`.
+1. Build with `./build.sh` and reconnect the MCP client. `tools/list` shows ten tools named `logic_remote…` and `logic_command…`.
 2. Open a project in Logic. Call `logic_remote` to list the Logics, then connect with the exact name and `apply=true`.
 3. The first time Logic asks its user whether to let **scadasl FTMI** in. Answer on that Mac.
 4. If macOS asks about incoming connections for **mcprobe**, allow them. The helper installs itself as `~/Library/Application Support/FTMI/mcprobe` and runs from there, because the macOS firewall keeps no rule for a program inside Documents. After a rebuild the first attempt can fail. The next one follows by itself.
 
-Logic does not tell a remote which project is open. Ask the musician before the first change.
+Logic omits the project name. Use the requested Mac and project, the track list and the selection to identify the session. Ask only if the target is still unclear.
 
 ## Tools
 
@@ -26,7 +26,7 @@ Logic does not tell a remote which project is open. Ask the musician before the 
 | `logic_remote_answer` | Presses a button of a question Logic asked in this session. Preview first, then the token. What the answer let happen can be taken back with `logic_remote_undo`. Logic may put the same question twice in a row: read the result, a new question has its own token |
 | `logic_remote_undo` | Take back the last action, only if it was sent from this session |
 | `logic_remote_pattern` | Read the selected Step Sequencer pattern, or switch steps and read them back |
-| `logic_remote_operation` | [Copy, quantize, transpose, move or repeat whole tracks](OPERATIONS.md) in several steps, each compared with what it should give, all or nothing (Logic 11) |
+| `logic_remote_operation` | [Copy, quantize, transpose, move or repeat whole tracks](OPERATIONS.md) in several steps, with readback and recovery status (Logic 11) |
 | `logic_command_inventory` | Search every key command of either version, with what is known of each from use |
 | `logic_command_guide` | Rules for results, refusals, dialogs and undo, with recipes for tasks that take several commands |
 
@@ -41,7 +41,7 @@ Start with `logic_command_guide`. A command acts on what is selected and focused
 
 ## Match a saved project and check Undo
 
-For a project on another Mac start with `logic_command_guide` and `logic_remote`. Use `logic_session` for the local Logic only. Ask which project is open before changing anything. When a matching saved package is available locally, use [the saved arrangement views](SAVED.md) for the MIDI notes and audio sources.
+For a project on another Mac start with `logic_command_guide` and `logic_remote`. Use `logic_session` for the local Logic only. When a matching saved package is available locally, use [the saved arrangement views](SAVED.md) for the MIDI notes and audio sources.
 
 - `row` joins tracks and regions within an unchanged listing. Track numbers can shift. Several mixer rows may have number -1. Match a unique `track_uuid` across listings when available. A collapsed stack can report a child region on its parent.
 - `project_tick` and `duration_ticks` convert the raw overview clock to 960 ticks per quarter. Positions start at the project boundary, which can precede bar 1.

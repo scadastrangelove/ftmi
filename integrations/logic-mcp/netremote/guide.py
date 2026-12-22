@@ -14,10 +14,10 @@ RULES = [
     "effect.changed=false through the bridge covers regions, notes, events and tracks. Mixer and plug-ins are not in it. Over the network it comes only when nothing but the selection moved.",
     "Over the network effect.mixer lists what a command moved on the strips, before and after: volume, pan, mute, solo, record, automation, sends, plug-ins on or off. Mute and solo are not in the Undo menu: send the command again to take them back. logic_remote_state section=mixer shows the values now; a missing field is not told, not zero.",
     "A command on notes proves nothing by its undo name: over the network call logic_remote_notes for the track before and after it and compare. complete=false means Logic left some out.",
-    "dialog: Logic is asking. Tell the user what it says. Through the bridge logic_dialog_answer answers it, over the network logic_remote_answer, but only a question that came up in this session: an older one is not told again and the user has to answer it on that Mac. Name the choice whenever choices are offered: Logic keeps the last one. The command may go on afterwards.",
-    "Undo over the network with logic_remote_undo only: it stops at the user's own work. Through the bridge check by the effect that the undo took back what you did.",
+    "For a dialog raised in this session, use logic_remote_answer or logic_dialog_answer on the bridge. Use the exact button label when the request determines the choice. Ask for unresolved choices. Each new network question needs its own preview. Check next_question and effect.",
+    "Use logic_remote_undo for one command or logic_remote_operation with action=take_back for a sequence in this connection. Check recovery status before continuing.",
     "allow: name irreversible, destructive, dialog or record only when the user asked for what the preview warns of. Irreversible is not brought back by Undo.",
-    "Logic does not tell its remote which project is open: ask before the first change.",
+    "Logic omits the project name. Use the requested Mac, track list and selection. Ask only if the target is still unclear.",
 ]
 
 RECIPES = [

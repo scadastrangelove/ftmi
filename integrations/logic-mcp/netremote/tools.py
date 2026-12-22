@@ -60,6 +60,7 @@ class Remote:
 
     def __init__(self):
         self.session: Session | None = None
+        self.operation = None
         self.strips: list[Result] = []  # what the last command moved in the mixer
         self.asked_by: tuple | None = None  # (command, what it answered) of the question that is open: it is not over yet
         self.version, self.rows, self.base, self.own = "", [], None, []  # own: (label, command) of what was sent from here
@@ -76,7 +77,6 @@ class Remote:
     def connect(self, peer: str, approval: float) -> Result:
         self.disconnect()
         self.session = Session(peer, approval)
-        self.base, self.own, self.asked_by = None, [], None
         self.version = inventory.version_of(int(self.session.last.get("/protocolVersion", 0)))
         self.rows = self.session.table()
         known = inventory.names(self.version) if self.version in inventory.VERSIONS else {}
@@ -85,6 +85,8 @@ class Remote:
                     differs_from_table=sum(known.get(n) != name for n, name in live.items()), rules=RULES)
 
     def disconnect(self) -> None:
+        self.operation, self.asked_by, self.base = None, None, None
+        self.own, self.strips = [], []
         if self.session is not None:
             self.session.close()
         self.session = None
@@ -187,16 +189,17 @@ class Remote:
             raise ValueError(f"Logic is asking its user something, nothing was sent. logic_remote_answer presses a button of it: {asked}")
 
     def _shown(self, mark: int = 0) -> Result | None:
-        shown = None
-        for a, x in self.need().since(mark):
-            shown = x if a == "/showAlert" else None if a == "/dismissAlert" else shown
-        return shown if isinstance(shown, dict) else None
+        alert = self.need().alert
+        return alert[2] if alert and alert[0] > mark else None
 
-    def _press(self, number: int, of: int) -> bool:
+    def _press(self, number: int, of: int, alert_id: str) -> bool:
         """Logic keeps the number until a question is open and presses then: one that finds none would press a button of the
         next. So it is sent only while a question is known to be open, and one that closed nothing is replaced by a number no
         button has, which Logic throws away."""
-        mark = self.session.say(PRESS, number, unheard=True)
+        with self.session.lock:
+            if not self.session.alert or self.session.alert[1] != alert_id:
+                raise ValueError("Logic changed the question. Read the new one before answering.")
+            mark = self.session.say(PRESS, number, unheard=True)
         closed = self.session.wait(mark, lambda a, x: a == "/dismissAlert", 5)
         if not closed:
             self.session.say(PRESS, of + 99, unheard=True)
@@ -204,17 +207,19 @@ class Remote:
 
     def answer(self, button: str, token: str | None = None, apply: bool = False) -> Result:
         """Press one button of the question that is open."""
-        shown, asked = self._shown(), self.question()
-        if asked is None:
+        alert = self.need().alert
+        if not alert:
             raise ValueError("Logic has asked nothing in this session. A question that was open before is not told again: it has to be answered on that Mac.")
+        _, alert_id, shown = alert
+        asked = {k: words(v) for k, v in shown.items()}
         names = [words(b) or "" for b in shown.get("Buttons") or []]  # with the empty places: the number counts them
         if not any(names):
             raise ValueError(f"This is a notice without buttons, wait until it goes: {asked}")
         if not button or names.count(button) != 1:
             raise ValueError(f"The buttons are {[n for n in names if n]}; name one exactly. Nothing was sent.")
-        result = dict(question=asked, button=button, **confirm(["answer", self.session.peer, asked, button], token, apply))
+        result = dict(question=asked, button=button, **confirm(["answer", alert_id, asked, button], token, apply))
         if apply:
-            closed = self._press(names.index(button), len(names))
+            closed = self._press(names.index(button), len(names), alert_id)
             time.sleep(0.6)  # what the button does comes after it, and so does a second question
             result.update(applied=closed, verified=closed, next_question=self.question(), state=self.state())
             if closed and result["next_question"] is None and self.asked_by:
@@ -246,11 +251,12 @@ class Remote:
         pattern twice, the second time right after the first is closed (seen 2026-12-23)."""
         pressed = None
         for _ in range(5):
-            if not (shown := self._shown()):
+            if not (alert := self.need().alert):
                 break
+            _, alert_id, shown = alert
             names = [words(b) or "" for b in shown.get("Buttons") or []]
             button = choose(shown, names)
-            if not button or not self._press(names.index(button), len(names)):
+            if not button or not self._press(names.index(button), len(names), alert_id):
                 return None
             pressed, until = button, time.monotonic() + 0.6
             while self._shown() is None and time.monotonic() < until:
@@ -544,7 +550,7 @@ def register(mcp, lock) -> list[str]:
 
     @mcp.tool(annotations=ACTION)
     def logic_remote_operation(tracks: Annotated[list[Annotated[str, Field(max_length=64)]], Field(max_length=16)] = [], steps: Annotated[list[dict[str, Any]], Field(max_length=12)] = [], action: Literal["run", "take_back"] = "run", token: Token | None = None, apply: StrictBool = False) -> Result:
-        """Do a musical operation of several steps on tracks of the connected Logic 11, all of it or nothing. Every step is compared with what it should give, region by region and, for MIDI, note by note; if one differs, everything is undone and stopped says why. tracks: track_uuid values from logic_remote_state section=regions. steps run in order for each track: {"do":"duplicate","bars":[9,17]} copies the track with its sound to a new one (bars optional: only regions that start there), and the steps after it act on the copy; {"do":"quantize","grid":"1/16"} (1/8T for triplets, off; audio=true lets it stretch audio, which cannot be proven); {"do":"transpose","semitones":-12}; {"do":"move","bar":1,"beat":-2,"tick":10}; {"do":"lengthen","bar":-1}; {"do":"repeat","times":3}; {"do":"loop"}; {"do":"delete"}; {"do":"markers"} one marker per region; and for the track's channel strip {"do":"volume","db":-6}, {"do":"pan","to":-20} (-64 to 63), {"do":"mute"}, {"do":"solo"} ("on":false switches off). Preview first, then the same with apply=true and its token. verified=true means proven, not only sent. Takes 2-6 s a step, longer with notes. action=take_back undoes the last operation if nothing was done since. Uses up the Redo history."""
+        """Do a musical operation of several steps on tracks of the connected Logic 11, with readback. Inspect mixer_before for targeted controls. If a step fails, stopped explains why and restored reports whether recovery succeeded. tracks: track_uuid values from logic_remote_state section=regions. steps run in order for each track: {"do":"duplicate","bars":[9,17]} copies the track with its sound to a new one (bars optional: only regions that start there), and the steps after it act on the copy; {"do":"quantize","grid":"1/16"} (1/8T for triplets, off; audio=true lets it stretch audio, which cannot be proven); {"do":"transpose","semitones":-12}; {"do":"move","bar":1,"beat":-2,"tick":10}; {"do":"lengthen","bar":-1}; {"do":"repeat","times":3}; {"do":"loop"}; {"do":"delete"}; {"do":"markers"} one marker per region; and for the track's channel strip {"do":"volume","db":-6}, {"do":"pan","to":-20} (-64 to 63), {"do":"mute"}, {"do":"solo"} ("on":false switches off). Preview first, then the same with apply=true and its token. verified=true means proven, not only sent. Takes 2-6 s a step, longer with notes. action=take_back undoes the last operation if nothing was done since. Uses up the Redo history."""
         with lock:
             if action == "take_back":
                 if not apply:

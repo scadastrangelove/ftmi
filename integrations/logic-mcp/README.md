@@ -1,6 +1,6 @@
 # FTMI for Logic Pro
 
-Give a music agent access to Logic Pro on this Mac or another Mac on your network. Find out which instrument is playing, inspect its controls, try a MIDI variation and record the result. The standard server exposes **68 MCP tools** over stdio on macOS. The optional in-process bridge is off by default.
+Give a music agent access to Logic Pro on this Mac or another Mac on your network. Find out which instrument is playing, inspect its controls, try a MIDI variation and record the result. The standard server exposes **70 MCP tools** over stdio on macOS. The optional in-process bridge is off by default.
 
 [Set up](#set-up) · [Upgrade](#upgrade-an-existing-connection) · [Pair Mackie Control](MACKIE.md) · [Connect over the network](NETWORK.md) · [See what was tested](#checks-and-limitations)
 
@@ -16,7 +16,7 @@ With Logic closed, you can inspect a saved project, edit MIDI files and render s
 | [Check a MIDI import](READBACK.md#verify-a-midi-region-against-a-file) | Read the Event List and compare notes, CC and program changes with the source file. |
 | [Connect Mackie Control](MACKIE.md) | Pair the virtual surface, move faders and pan, then browse and turn effect and instrument controls. |
 | [Instrument A/B](MIDI.md#record-an-ab) | Browse the Library, audition a chord or phrase and capture Logic output to WAV. |
-| [Logic on the network](NETWORK.md) | Browse and preview key commands. On Logic 11, inspect the arrangement and edit Step Sequencer patterns with read-back. |
+| [Logic on the network](NETWORK.md) | Browse and preview key commands. On Logic 11, inspect the mixer, check notes, answer dialogs and [run multi-step operations](OPERATIONS.md). |
 | [Inside Logic 10.6.2](BRIDGE.md) | Optional. Send key commands without taking the focus and see what they changed. |
 
 The [FTMI plugin](../../plugin.json) packages [assist-logic](../../skills/assist-logic/SKILL.md) and [humanize-midi](../../skills/humanize-midi/SKILL.md) alongside the two rehearsal skills. The player runs independently.
@@ -33,7 +33,9 @@ The server reads Logic's own command list when it connects. It sends a command n
 | Move a selected region by one beat | Read the arrangement before and after. Compare positions, lengths and selection. A folded stack can show a child region on its parent. |
 | Switch a Step Sequencer step | Use `logic_remote_pattern` to read, change and check the steps. Restore the original steps explicitly. |
 | Quantize a normal MIDI performance | The command can be accepted without exposing the changed notes. In a connected Logic 11 compare [`logic_remote_notes`](NETWORK.md) before and after. Otherwise verify through the local [Event List](READBACK.md) or inspect a matching [saved arrangement](SAVED.md) after saving. |
-| Set a fader or compressor threshold to a specific value | Use [Mackie](MACKIE.md) or [LogicPad](INVENTORY.md) on the Mac running Logic. Confirm that the surface exposes the control and check its feedback. |
+| Try a mix on Logic 11 | Read `logic_remote_state` with `section="mixer"`. Use [operations](OPERATIONS.md) to set volume, pan, mute or solo. Undo that pass with `action="take_back"` in the same connection. |
+| Respond to a dialog | Use `logic_remote_answer` with the exact button label. Read the resulting effect and any follow-up question. |
+| Set a compressor threshold on this Mac | Use [Mackie](MACKIE.md) or [LogicPad](INVENTORY.md) on the Mac running Logic. Confirm that the surface exposes the control and check its feedback. |
 
 Our network tests found **2,003 distinct key commands on Logic 11.1.2** and **1,838 on Logic 10.6.2**. The older version's offline catalog also includes internal commands absent from its network list. The connected session determines which commands are available. FTMI blocks Close Window, Close Project, Close Project without Saving and Quit. Undo has its own guarded tool.
 

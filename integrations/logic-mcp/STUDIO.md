@@ -98,6 +98,8 @@ Fader and macro rides accept `during_playback=true` when already playing. No too
 2. After an edit, call `diff` with `snapshot` set to the ID. Preview `restore`. Recall requires a saved project path and matching track identities. It saves an `undo_id` first. Check `remaining` and `verified`. Recall is sequential and can partially succeed.
 3. For EQ, FX or instrument settings, use `logic_control_snapshot` on the current LogicPad page. Save `label` and chosen `handles`, then use `diff` or `restore` on the same page with the returned `snapshot` ID. These snapshots expire on surface disconnect.
 
+Local track headers identify a strip by its visible number and name. Each target name must be unique among all visible headers, including tracks outside the scope. With two tracks named Guitar, a snapshot of Kick and Bass still works. Give the doubles distinct names before including them. This check cannot identify a replacement with the same name and number or see a hidden child. Take a new snapshot after structural changes.
+
 The disk snapshot includes exposed volume, pan, mute and solo. Hidden stack children, routing, sends, plug-in internals and automation lanes are outside its scope. A control snapshot covers only the requested exposed parameters. Keep a project backup for full recovery.
 
 ## Pick an instrument by sound

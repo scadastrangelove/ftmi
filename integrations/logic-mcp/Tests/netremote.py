@@ -560,6 +560,8 @@ class RemoteTests(unittest.TestCase):
         self.apply(self.remote.command, "Delete", allow=["destructive"])
         once = self.apply(self.remote.answer, "Delete")
         self.assertEqual((once["verified"], once["next_question"]["AlertText"], "effect" in once), (True, "There are regions.", False))
+        with self.assertRaisesRegex(ValueError, "stale"):
+            self.remote.answer("Delete", once["token"], True)
         twice = self.apply(self.remote.answer, "Delete")
         self.assertEqual((twice["next_question"], twice["effect"]["changed"], twice["effect"]["undo"][1]), (None, True, "Undo Delete"))
         self.assertTrue(self.remote.undo(apply=True)["verified"])
@@ -589,9 +591,12 @@ class RemoteTests(unittest.TestCase):
 
     def test_5b_a_remote_that_died_does_not_shut_the_next_one_out(self):
         # Logic goes on counting it as connected for eleven seconds, and to the same device it does not answer meanwhile
+        self.remote.operation = object()
         self.remote.session.process.kill()
         began = time.monotonic()
         self.assertEqual(self.remote.connect(NAME, 8)["attempts"], 1)
+        with self.assertRaisesRegex(ValueError, "No operation"):
+            tools.operations.take_back(self.remote)
         self.assertLess(time.monotonic() - began, 6)
         self.assertTrue(self.remote.command("Stop", apply=True)["taken"])
 

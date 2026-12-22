@@ -33,7 +33,7 @@ class Fake:
         if op == "status":
             return dict(pid=97)
         if op == "tracks":
-            return dict(window=W, total=2, tracks=self.rows)
+            return dict(window=W, total=len(self.rows), tracks=self.rows)
         if op == "inspector":
             return dict(
                 window=W,
@@ -96,6 +96,31 @@ class Tests(unittest.TestCase):
         self.fake.rows[1]["name"] = "Renamed"
         with self.assertRaises(ValueError):
             self.recall(key)
+
+    def test_scoped_kick_bass_with_two_guitar_takes(self):
+        names = ["Kick", "Bass", "Guitar", "Guitar"]
+        self.fake.rows = [dict(self.fake.rows[0], number=n, name=name) for n, name in enumerate(names, 1)]
+        with self.assertRaisesRegex(ValueError, "Duplicate visible"):
+            mix.mix(self.fake, "save", W, numbers=[3], label="Double")
+        opts = dict(numbers=[1, 2], label="Before chorus")
+        plan = mix.mix(self.fake, "save", W, **opts)
+        snapshot = mix.mix(self.fake, "save", W, **opts, apply=True, token=plan["token"])
+        self.fake.rows[0]["volume_raw"] = 150
+        self.fake.rows[1]["volume_raw"] = 130
+        self.fake.rows[3]["volume_raw"] = 90
+        self.assertTrue(self.recall(snapshot["id"])["verified"])
+        self.assertEqual([r["volume_raw"] for r in self.fake.rows], [140, 140, 140, 90])
+
+    def test_name_duplicated_outside_scope_after_preview(self):
+        plan = mix.mix(self.fake, "save", W, numbers=[1], label="Kick")
+        key = mix.mix(self.fake, "save", W, numbers=[1], label="Kick", apply=True, token=plan["token"])["id"]
+        self.fake.rows[0]["volume_raw"] = 100
+        preview = mix.mix(self.fake, "restore", W, snapshot=key)
+        self.fake.rows[1]["name"] = self.fake.rows[0]["name"]
+        with self.assertRaisesRegex(ValueError, "Duplicate visible"):
+            mix.mix(self.fake, "restore", W, snapshot=key, apply=True, token=preview["token"])
+        self.assertEqual(self.fake.rows[0]["volume_raw"], 100)
+        self.assertEqual(len(list(self.root.iterdir())), 1)
 
     def test_partial(self):
         key = self.snap()

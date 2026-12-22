@@ -1,6 +1,6 @@
 # Operations that prove themselves
 
-`logic_remote_operation` does a musical job of several steps in Logic 11 over the [network](NETWORK.md). It says beforehand what the arrangement will look like and compares it with what Logic shows after every step: region by region, track by track and, for MIDI, note by note. If one step differs, all of it is undone.
+`logic_remote_operation` does a musical job of several steps in Logic 11 over the [network](NETWORK.md). It says beforehand what the arrangement will look like and compares it with what Logic shows after every step: region by region, track by track and, for MIDI, note by note. If a step differs, the tool attempts to undo its own changes. Check `restored` if it stops.
 
 ## A first request for the agent
 
@@ -38,9 +38,21 @@ Logic tells its remote the contents of pattern regions only. To read a MIDI regi
 
 Notes that overlap can be merged by the conversion, or Logic asks because some of them do not fit into a pattern. An operation answers that question with Cancel, again if Logic 11 puts the same one a second time, takes back what Logic did all the same, and says the notes could not be read: a proof needs all of them. `logic_remote_notes`, which reads the notes of a track without changing anything, goes on instead and marks the list with `complete=false`.
 
+## Try a mix
+
+> Turn the bass down 2 dB from its current level. Leave the rest of the mix alone.
+
+Read `logic_remote_state` with `section="mixer"`. Use the track UUID and an absolute fader level. For a bass at −4 dB the request is
+
+```json
+{"tracks": ["…"], "steps": [{"do": "volume", "db": -6}]}
+```
+
+The preview includes `mixer_before` for the requested controls. A null means that Logic has no current reading for that control. Previewing leaves the selection alone. Moving a reported target invalidates the preview. Use a fresh preview if the musician moves it. The agent can handle preview and apply within one request.
+
 ## How the mixer is put back
 
-Logic shows its remote eleven strips at a time, and they follow the selected track. A step selects the track, finds its strip by the track number and sets the control. These changes made no entry in the Undo menu, so the tool remembers the old value and sets it again when the operation is taken back. If somebody has moved the control since, nothing is taken back. Points of track automation can move a fader again during playback.
+Logic shows its remote eleven strips at a time, and they follow the selected track. A step selects the track, finds its strip by the track number and sets the control. These changes made no entry in the Undo menu, so the tool remembers the old value and sets it again when the operation is taken back. Explicit take-back checks for intervening moves before it starts. Automatic recovery stops if it encounters a different manual setting. Check `warning` and `restored` for a partially recovered pass. Disconnecting ends the opportunity to take back that operation. Points of track automation can move a fader again during playback.
 
 ## What Logic does behind a key command
 

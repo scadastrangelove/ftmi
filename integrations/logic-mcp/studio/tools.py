@@ -257,7 +257,7 @@ def register(mcp, request, lock, surface):
         token: Signature | None = None,
         apply: StrictBool = False,
     ) -> Result:
-        """Save, list, diff or recall visible track volume, pan, mute and solo. No plug-ins or routing. Save requires label. Diff and restore use snapshot ID. Preview save/restore first. Recall saves an undo snapshot and can partially apply. Stop playback and disable automation writing."""
+        """Save, list, diff or recall visible track volume, pan, mute and solo. No plug-ins or routing. Save requires a label. Each target name must be unique among visible tracks. Diff and restore use snapshot ID. Preview save/restore first. Recall saves an undo snapshot and can partially apply. Stop playback and disable automation writing."""
         with lock:
             return mix.mix(request, action, window, numbers, label, snapshot, token, apply)
 

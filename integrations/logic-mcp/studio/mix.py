@@ -1,5 +1,6 @@
 """Small, project-bound track snapshots with dry runs and independent readback."""
 
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -27,7 +28,7 @@ def session(request, window, playing=False):
     return dict(window=window, path=live.get("project_path"), pid=request("status")["pid"])
 
 
-def read(request, window, numbers=None):
+def read(request, window, numbers=None, *, snapshot_scope=False):
     rows = []
     for offset in range(0, 2000, 100):
         page = request("tracks", offset=offset, limit=100)
@@ -38,6 +39,9 @@ def read(request, window, numbers=None):
             break
     if len(rows) != page["total"] or len(set(r["number"] for r in rows)) != len(rows):
         raise ValueError("Track list changed or ambiguous.")
+    # Local track headers expose names and numbers, not stable track IDs.
+    # A same-name double outside the requested scope can trade places with a target.
+    counts = Counter(r.get("name") for r in rows) if snapshot_scope else None
     if numbers is not None:
         rows = [r for r in rows if r["number"] in numbers]
         if len(rows) != len(numbers):
@@ -48,6 +52,8 @@ def read(request, window, numbers=None):
     for r in rows:
         if not r.get("name") or len(r["name"]) >= 180:
             raise ValueError("Check track names.")
+        if counts is not None and counts[r["name"]] > 1:
+            raise ValueError(f'Duplicate visible track name "{r["name"]}". Choose uniquely named tracks for a snapshot.')
         result.append({k: r[k] for k in ("number", "name", *KEYS) if k in r})
     return result
 
@@ -116,12 +122,12 @@ def mix(request, action, window, numbers=None, label=None, snapshot=None, token=
     if action == "save":
         if not label or snapshot:
             raise ValueError("Supply a label for a new snapshot.")
-        rows = read(request, window, numbers)
+        rows = read(request, window, numbers, snapshot_scope=True)
         res = confirm([action, identity, label, rows], token, apply)
         res.update(
             tracks=rows,
             label=label,
-            scope="Visible track faders, pans, mute and solo only. Hidden children, plug-ins, sends and routing excluded.",
+            scope="Uniquely named visible track faders, pans, mute and solo only. Hidden children, plug-ins, sends and routing excluded.",
         )
         if apply:
             ident = save(identity, rows, label)
@@ -132,7 +138,7 @@ def mix(request, action, window, numbers=None, label=None, snapshot=None, token=
     data = load(identity, snapshot)
     wanted = data["tracks"]
     numbers = [r["number"] for r in wanted]
-    before = read(request, window, numbers)
+    before = read(request, window, numbers, snapshot_scope=True)
     changes = check_state(wanted, before)
     if action == "diff":
         return dict(changes=changes)
@@ -151,7 +157,9 @@ def mix(request, action, window, numbers=None, label=None, snapshot=None, token=
     expected = [dict(row) for row in before]
     for move in changes:
         try:
-            if session(request, window) != identity or check_state(expected, read(request, window, numbers)):
+            if session(request, window) != identity or check_state(
+                expected, read(request, window, numbers, snapshot_scope=True)
+            ):
                 raise ValueError("Project, controls or transport changed.")
             row = next(x for x in expected if x["number"] == move["number"])
             target = dict(
@@ -174,7 +182,7 @@ def mix(request, action, window, numbers=None, label=None, snapshot=None, token=
             res["problem"] = str(exc)
             break
     try:
-        res["remaining"] = check_state(wanted, read(request, window, numbers))
+        res["remaining"] = check_state(wanted, read(request, window, numbers, snapshot_scope=True))
         res["verified"] = (
             "problem" not in res and not res["remaining"] and session(request, window) == identity
         )

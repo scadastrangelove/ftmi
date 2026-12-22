@@ -21,10 +21,16 @@ class Session:
         self.logic, self.events = logic, []
 
     @property
+    def faders(self):
+        return {str(100 + i): dict(vL=t["volume"] * (127 << 24), m=t["mute"], s=t["solo"])
+                for i, t in enumerate(self.logic.tracks)}
+
+    @property
     def last(self):
         l = self.logic
         return {"/undoLabel": l.label, "/signatureList": [{"barLen": BAR * op.TICK}], "/logicClock/songLength": {"startClock": 9 * BAR * op.TICK, "endClock": 200 * BAR * op.TICK},
                 "/markerList": l.markers, "/ati": {"BgTrackInfoTrackUUIDKey": [t["id"].lower() for t in l.tracks], "BgTrackInfoTrackIDKey": list(range(1, len(l.tracks) + 1)),
+                                                   "tn": list(range(1, len(l.tracks) + 1)),
                                                    "n": [{"name": t["name"], "gindex": 100 + i} for i, t in enumerate(l.tracks)]}, **l.bank()}
 
     def say(self, address, x):
@@ -404,6 +410,30 @@ class Operations(unittest.TestCase):
         self.assertIn("does not show it", done["stopped"])
         self.assertTrue(done["restored"])
         self.as_before()
+
+    def test_preview_follows_only_the_requested_controls_without_selecting(self):
+        def proof():
+            return op.plan(self.logic, ["B"], [dict(do="volume", db=-6)])[1]
+        start = proof()
+        self.logic.tracks[0]["volume"] = 0.3
+        self.logic.tracks[1]["pan"] = 0.3
+        self.assertEqual(proof(), start)
+        self.logic.tracks[1]["volume"] = 0.2
+        self.assertNotEqual(proof(), start)
+        self.assertEqual((self.logic.sent, self.logic.at), ([], 0))
+
+    def test_failed_mute_preserves_a_manual_fader_change(self):
+        original = self.logic.touch
+        def touch(address, value):
+            if "/mute/" in address:
+                self.logic.tracks[0]["volume"] = 0.21
+                return
+            original(address, value)
+        with patch.object(self.logic, "touch", touch):
+            done = self.run_("A", dict(do="volume", db=-6), dict(do="mute"))
+        self.assertFalse(done["restored"])
+        self.assertIn("volume", done["warning"])
+        self.assertEqual(self.logic.tracks[0]["volume"], 0.21)
 
     def test_a_mute_is_not_judged_while_something_is_soloed(self):
         self.logic.tracks[2]["solo"] = 1
