@@ -130,6 +130,7 @@ class Session:
         self.probe = installed()
         self.peer, self.lock = peer, threading.Condition()
         self.last: Result = {}
+        self.faders: dict[str, Result] = {}  # Logic sends the whole list once and then only what moved
         self.events: collections.deque = collections.deque(maxlen=5000)  # (number, address, argument)
         self.count, self.heard = 0, time.monotonic()
         self.log: collections.deque = collections.deque(maxlen=60)
@@ -190,6 +191,9 @@ class Session:
                 with self.lock:
                     self.count += 1
                     self.last[address] = argument
+                    if address == "/gtFaderData" and isinstance(argument, dict):
+                        for strip, shown in (argument.get("g") or {}).items():
+                            self.faders[strip] = {**self.faders.get(strip, {}), **shown}
                     self.events.append((self.count, address, argument))
                     self.lock.notify_all()
 
@@ -207,11 +211,12 @@ class Session:
         after a while, and until then a command would seem to have been taken."""
         return time.monotonic() - self.heard > 4
 
-    def say(self, address: str, argument: Any) -> int:
-        """Send one message; answers the number of the last event before it."""
+    def say(self, address: str, argument: Any, unheard: bool = False) -> int:
+        """Send one message; answers the number of the last event before it. unheard: also to a Logic that says nothing, as it
+        does while a question of its own is open."""
         if not self.alive:
             raise RemoteError(f"The session with {self.peer} has ended. Connect again and read the state before anything else.")
-        if self.silent:
+        if self.silent and not unheard:
             raise RemoteError(f"{self.peer} has gone silent. Nothing was sent.")
         with self.lock:
             mark = self.count

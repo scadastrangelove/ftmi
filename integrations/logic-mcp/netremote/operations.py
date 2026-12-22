@@ -15,22 +15,28 @@ Only messages Logic was seen to understand are sent: a value of another type can
 
 from __future__ import annotations
 
+import re
 import time
 from typing import Any
 
 from studio.mix import digest
 from . import pattern
+from .mixer import FADERS, STRIP, UNITY
 from .session import RemoteError
 
 Result = dict[str, Any]
 SELECT_TRACK = "/selectTrackWithTrackID"
 TURN, UNDO, DESELECT, NEXT_REGION, ALL_OF_TRACK, TO_PATTERN = 2315, 761, 347, 83, 1393, 2566
 TICK = 1 << 32  # of the arrangement's own unit; 960 to the quarter
+PATTERNS, NOT_ALL = "Undo Convert to Pattern", "Not all MIDI Region events"
 GRIDS = {"off": 2783, "1/1": 2750, "1/2": 2751, "1/4": 2752, "1/8": 2753, "1/16": 2754, "1/32": 2755, "1/64": 2756,
          "1/4T": 2758, "1/8T": 2759, "1/16T": 2760, "1/32T": 2761}
 NUDGE = {("bar", 1): 373, ("bar", -1): 374, ("beat", 1): 371, ("beat", -1): 372, ("tick", 1): 367, ("tick", -1): 368}
 LENGTH = {("bar", 1): 1504, ("bar", -1): 1505, ("beat", 1): 1502, ("beat", -1): 1503, ("tick", 1): 385, ("tick", -1): 386}
 TRANSPOSE = {1: 391, -1: 392, 12: 1520, -12: 1521}
+DESK = {"volume": ("volume/volume", "vL", 127 << 24), "pan": ("volume/pan", None, 1), "mute": ("mute/", "m", 1), "solo": ("solo/", "s", 1)}
+NEAR = 0.002  # a 127th is 0.008
+DRIFT = 0.01  # audio lasts as long as it lasts: where the tempo changes, a moved region has another length in ticks
 
 
 class Stopped(Exception):
@@ -52,7 +58,9 @@ class Hand:
 
     def __init__(self, remote):
         self.remote, self.past, self.log = remote, [], []  # past: what Logic showed before each step that landed
+        self.partial = False  # Logic said that not all of the notes read last are in what it told
         self.unseen = None  # the kind of the last step, if no region shows it
+        self.desk: list[tuple] = []  # (track, what, before, now) on the mixer: Undo does not know of it, so it is put back by hand
 
     # ---- reading
 
@@ -127,19 +135,26 @@ class Hand:
             for way in (1, -1):
                 self.select(track)
                 self.land(NUDGE["tick", way], "A tick there and back, to tell the next step from the last",
-                          self._with(track, [(p[0] + way * TICK, *p[1:]) for p in self._own(track)]))
+                          self._with(track, [(p[0] + way * TICK, *p[1:]) for p in self._own(track)], DRIFT))
         self.unseen = kind
 
-    def land(self, number: int, title: str, right, patience: float = 4.0, final: str | None = None) -> None:
+    def land(self, number: int, title: str, right, patience: float = 4.0, final: str | None = None, agree: str | None = None) -> None:
         """One command that changes the project. right(lanes) says whether the arrangement is as it should be then; the undo
         name has to change as well, or the arrangement: else the focus was elsewhere, and the next area gets it. A refusal
-        that has the words of final in it is not about the focus."""
+        that has the words of final in it is not about the focus. A question with the words of agree in it gets its default
+        button, any other is declined and ends the step."""
         said, self.unseen = "taken, and nothing changed", None
         for turn in range(self.turns):
             before = self.snapshot()
             result = self.remote.send(number, patience if turn else min(patience, 1.6))
-            if "dialog" in result:
-                raise Stopped(f"{title}: Logic is asking its user: {result['dialog']}")
+            if "dialog" in result and agree and agree in str(result["dialog"]) and self.remote.agree():
+                self.partial, until = True, time.monotonic() + patience
+                while self.snapshot() == before and time.monotonic() < until:
+                    time.sleep(0.1)
+            elif "dialog" in result:  # to be answered here: Logic does nothing else while it is open, taking back included
+                pressed = self.remote.decline()
+                self.past += [before] if pressed and self.snapshot() != before else []
+                raise Stopped(f"{title}: Logic is asking its user: {result['dialog']}" + (f" It was answered with {pressed!r}." if pressed else " It is still open."))
             after = self.snapshot()
             if after != before:
                 self.past.append(before)
@@ -176,32 +191,99 @@ class Hand:
                 pass
         return True
 
+    # ---- the mixer
+
+    def strip(self, track: Result) -> str:
+        """The place of a track among the strips Logic shows its remote: eleven of them, and they follow the selection."""
+        self.select(track)
+        session, number = self.remote.need(), str(pick(self.tracks(), track["track_uuid"])["track"])
+        until = time.monotonic() + 3
+        while True:
+            last = session.last.copy()
+            on = [a.rsplit("/", 1)[1] for a, x in last.items() if a.startswith(STRIP + "select/") and x]
+            if len(on) == 1 and str(last.get(f"{STRIP}track#{on[0]}")) == number:
+                return on[0]
+            if time.monotonic() > until:
+                raise Stopped(f"The channel strip of {track['name']!r} is not among those Logic shows.")
+            time.sleep(0.1)
+
+    def level(self, track: Result, what: str) -> tuple[str, float]:
+        address = STRIP + DESK[what][0] + self.strip(track)
+        value = self.remote.need().last.get(address)
+        if type(value) not in (int, float, bool):
+            raise Stopped(f"Logic does not tell the {what} of {track['name']!r}.")
+        return address, float(value)
+
+    def put(self, track: Result, what: str, value: float) -> float:
+        """One control to a value of the kind Logic itself reports there, seen twice: on the strip, and in the list of all faders."""
+        address, old = self.level(track, what)
+        if abs(old - value) < NEAR:
+            return old
+        session, (_, key, scale) = self.remote.need(), DESK[what]
+        listing = session.last.get("/ati") or {}
+        fader = next((str(x.get("gindex")) for u, x in zip(listing.get("BgTrackInfoTrackUUIDKey", []), listing.get("n", [])) if str(u).upper() == track["track_uuid"]), None)
+        mark = session.say(address, int(value) if what in ("mute", "solo") else value)
+        near = lambda x: type(x) in (int, float, bool) and abs(x - value) < NEAR
+        listed = lambda: key is None or any(near(x["g"][fader][key] / scale) for a, x in session.since(mark) if a == FADERS and key in x.get("g", {}).get(fader, {}))
+        until = time.monotonic() + 3
+        while not (near(session.last.get(address)) and listed()):
+            if time.monotonic() > until:
+                raise Stopped(f"The {what} of {track['name']!r} was sent, and Logic does not show it.")
+            time.sleep(0.05)
+        return old
+
+    def turn(self, track: Result, what: str, value: float) -> float:
+        """put, and remember what to put back, before anything is sent."""
+        _, old = self.level(track, what)
+        self.desk.append((track, what, old, value))
+        return self.put(track, what, value)
+
+    def moved(self) -> str | None:
+        """A control that does not stand where an operation left it: somebody else has touched it since."""
+        for track, what, value in {(t["track_uuid"], w): (t, w, now) for t, w, _, now in self.desk}.values():
+            if abs(self.level(track, what)[1] - value) >= NEAR:
+                return f"the {what} of {track['name']!r}"
+        return None
+
+    def clear(self) -> bool:
+        """The mixer as it was; before the Undos, which take away the tracks made here."""
+        try:
+            while self.desk:
+                track, what, old, _ = self.desk[-1]
+                self.put(track, what, old)
+                self.desk.pop()
+        except (Stopped, ValueError, RemoteError):
+            return False
+        return True
+
     # ---- notes
 
-    def notes(self, track: Result) -> list[tuple] | None:
-        """The notes of a track's MIDI regions: (time in ticks from the start of the project, pitch, velocity). Logic 11 tells a remote
-        the contents of patterns only, so the regions are made patterns, read, and that is undone. None: no MIDI there."""
-        if not self.past:
+    def notes(self, track: Result, lengths: bool = False) -> list[tuple] | None:
+        """The notes of a track's MIDI regions: (time in ticks from the start of the project, pitch, velocity), and the length in
+        ticks if asked for. Logic 11 tells a remote the contents of patterns only, so the regions are made patterns, read, and
+        that is undone. None: no MIDI there."""
+        if (self.label() or "").startswith(PATTERNS):  # the user's own last step: ours would not show in the Undo menu
             self.apart(track, "notes")
         kind = self.unseen  # it stays what it was: the conversion is undone
         self.select(track)
+        self.partial = False
         depth, whole = len(self.past), sum(r["length"] for r in track["regions"])
         others = {u: p for u, p in self.places(self.tracks()).items() if u != track["track_uuid"]}
         mine = lambda lanes: pick(lanes, track["track_uuid"])["regions"]
         same = lambda lanes: {u: p for u, p in self.places(lanes).items() if u != track["track_uuid"]} == others and sum(r["length"] for r in mine(lanes)) >= whole
-        if (refused := self._try_pattern(same)) is not None:
+        if (refused := self._try_pattern(same, NOT_ALL if lengths else None)) is not None:
             if "no MIDI regions" in refused:
                 return None
             raise Stopped(f"The notes cannot be read: {refused}")
         found = []
         try:
             session = self.remote.need()
-            self.key(DESELECT)
-            for _ in mine(self.tracks()):
-                self.key(NEXT_REGION)
-                chosen = [r for r in mine(self.tracks()) if r["selected"]]
-                if len(chosen) != 1:
-                    raise Stopped("The notes cannot be read: the pieces cannot be selected one by one.")
+            for i, _ in enumerate(mine(self.tracks())):
+                if i:
+                    self.key(NEXT_REGION)
+                if not i or self._on() != [(track["track_uuid"], i)]:
+                    self._only(track, i)
+                chosen = [mine(self.tracks())[i]]
                 message, _ = pattern.fetch(session)
                 rows = message[pattern.DATA][pattern.P + "RowsKey"]
                 steps = {len(row[pattern.P + "StepsKey"]) for row in rows}
@@ -211,20 +293,26 @@ class Hand:
                 for row in rows:
                     if pattern._pitch(row) is None:
                         continue  # the row plays no note
-                    for i, cell in enumerate(row[pattern.P + "StepsKey"]):
+                    cells = row[pattern.P + "StepsKey"]
+                    for at, cell in enumerate(cells):
                         if cell.get(pattern.P + "StepEnabledKey"):
                             node = cell.get("propertyNodeKey", {})
                             late = node.get(pattern.P + "StartOffsetKey") or 0  # in steps: a triplet is a third of one away
-                            found.append((round((chosen[0]["start"] + (i + late) * step) / TICK, 1), pattern._pitch(row), node.get(pattern.P + "VelocityKey")))
+                            ties = 0  # a long note is tied from step to step; the part in its last step is told with the first
+                            while at + ties < len(cells) and cells[at + ties].get(pattern.P + "TieEnabledKey") and not (ties and cells[at + ties].get(pattern.P + "StepEnabledKey")):
+                                ties += 1
+                            found.append((round((chosen[0]["start"] + (at + late) * step) / TICK, 1), pattern._pitch(row), node.get(pattern.P + "VelocityKey"),
+                                          round((ties + (node.get(pattern.P + "NoteLengthKey") or 0)) * step / TICK)))
         finally:
             self.unseen = kind
             if not self.back(depth):
                 raise RemoteError("Reading the notes left the regions as patterns: Undo did not bring them back. Look at Logic before anything else.")
-        return sorted(found)
+        return sorted(found if lengths else (note[:3] for note in found))
 
-    def _try_pattern(self, same) -> str | None:
+    def _try_pattern(self, same, agree: str | None = None) -> str | None:
+        """Notes that are to prove something must all be there: then a question about some that do not fit is a refusal."""
         try:
-            self.land(TO_PATTERN, "Convert to Pattern", same, final="no MIDI regions")
+            self.land(TO_PATTERN, "Convert to Pattern", same, final="no MIDI regions", agree=agree)
         except Stopped as exc:
             return str(exc)
         self.log.pop()  # it is undone at once and is no step of the user's
@@ -236,22 +324,37 @@ class Hand:
         """One region of a track, by its place in it. One at a time: the command that adds the next one to the selection goes
         through the regions of all tracks."""
         self.select(track)
-        self.key(DESELECT)
-        for _ in range(wanted + 1):
-            self.key(NEXT_REGION)
-        until = time.monotonic() + 1.5
-        while True:
-            on = [(t["track_uuid"], i) for t in self.tracks() for i, r in enumerate(t["regions"]) if r["selected"]]
-            if on == [(track["track_uuid"], wanted)]:
-                return
-            if time.monotonic() > until:
-                raise Stopped(f"Region {wanted + 1} of {track['name']!r} could not be selected alone.")
-            time.sleep(0.1)
+        self._only(track, wanted)
 
-    def _with(self, track: Result, regions: list[tuple]):
-        """The arrangement as it is, only this track otherwise."""
-        wanted = dict(self.places(self.tracks()), **{track["track_uuid"]: sorted(regions)})
-        return lambda lanes: self.places(lanes) == wanted
+    def _on(self) -> list[tuple]:
+        return [(t["track_uuid"], i) for t in self.tracks() for i, r in enumerate(t["regions"]) if r["selected"]]
+
+    def _only(self, track: Result, wanted: int) -> None:
+        """An open editor that has the focus takes these commands for its notes: then the next area gets them."""
+        for _ in range(self.turns):
+            self.key(DESELECT)
+            for _ in range(wanted + 1):
+                self.key(NEXT_REGION)
+            until = time.monotonic() + 0.8
+            while time.monotonic() < until:
+                if self._on() == [(track["track_uuid"], wanted)]:
+                    return
+                time.sleep(0.1)
+            self.key(TURN)
+        raise Stopped(f"Region {wanted + 1} of {track['name']!r} could not be selected alone.")
+
+    def _with(self, track: Result, regions: list[tuple], drift: float = 0):
+        """The arrangement as it is, only this track otherwise; its regions may be longer or shorter by that part of them."""
+        uuid, wanted, regions = track["track_uuid"], self.places(self.tracks()), sorted(regions)
+        wanted.pop(uuid, None)
+
+        def right(lanes):
+            now = self.places(lanes)
+            mine = now.pop(uuid, [])
+            return now == wanted and len(mine) == len(regions) and all(
+                p[0] == q[0] and p[2] == q[2] and abs(p[1] - q[1]) <= drift * q[1] for p, q in zip(mine, regions))
+
+        return right
 
     def _own(self, track: Result) -> list[tuple]:
         return self.places(self.tracks())[track["track_uuid"]]
@@ -325,16 +428,19 @@ class Hand:
             raise Stopped(f"Transpose {semitones:+d}: the {len(before)} notes did not all move by that. Tracks of drums may be set to No Transpose.")
         return pick(self.tracks(), track["track_uuid"]), f"All {len(after)} notes are {semitones:+d}, their places and velocities the same."
 
-    def _by_units(self, track, table, title, amounts, change) -> tuple[Result, str]:
+    def _by_units(self, track, table, title, amounts, change, drift=0) -> tuple[Result, str]:
+        lengths = [p[1] for p in self._own(track)]
         for unit, count in amounts.items():
             for _ in range(abs(count)):
                 size = {"bar": self.remote.need().last["/signatureList"][0]["barLen"], "beat": 960 * TICK, "tick": TICK}[unit] * (1 if count > 0 else -1)
                 self.select(track)
-                self.land(table[unit, 1 if count > 0 else -1], f"{title} {'+' if count > 0 else '-'}1 {unit}", self._with(track, [change(p, size) for p in self._own(track)]))
-        return pick(self.tracks(), track["track_uuid"]), "Every region of the track moved by exactly that; every other track is as it was."
+                self.land(table[unit, 1 if count > 0 else -1], f"{title} {'+' if count > 0 else '-'}1 {unit}", self._with(track, [change(p, size) for p in self._own(track)], drift))
+        other = drift and [p[1] for p in self._own(track)] != lengths
+        return pick(self.tracks(), track["track_uuid"]), "Every region of the track moved by exactly that; every other track is as it was." + (
+            " Lengths in ticks changed by less than a hundredth: audio keeps its length in seconds where the tempo changes." if other else "")
 
     def move(self, track, bar=0, beat=0, tick=0):
-        return self._by_units(track, NUDGE, "Move", dict(bar=bar, beat=beat, tick=tick), lambda p, by: (p[0] + by, p[1], p[2]))
+        return self._by_units(track, NUDGE, "Move", dict(bar=bar, beat=beat, tick=tick), lambda p, by: (p[0] + by, p[1], p[2]), DRIFT)
 
     def lengthen(self, track, bar=0, beat=0, tick=0):
         return self._by_units(track, LENGTH, "Length", dict(bar=bar, beat=beat, tick=tick), lambda p, by: (p[0], p[1] + by, p[2]))
@@ -346,7 +452,7 @@ class Hand:
             own = self._own(track)
             self.choose(track, len(own) - 1)
             start, length, loop = own[-1]
-            self.land(2276, "Repeat", self._with(track, own + [(start + length, length, loop)]))
+            self.land(2276, "Repeat", self._with(track, own + [(start + length, length, loop)], DRIFT))
         return pick(self.tracks(), track["track_uuid"]), f"{times + 1} regions one after the other, all of one length."
 
     def loop(self, track: Result) -> tuple[Result, str]:
@@ -385,6 +491,38 @@ class Hand:
             raise Stopped("The markers are not where the regions are.")
         return track, f"{len(session.last['/markerList']) - len(old)} new markers, each from the start of its region to its end."
 
+    def _reads(self, track: Result, label: str, right) -> str:
+        """The number Logic writes beside the control, once it is the right one."""
+        address, until = STRIP + label + self.strip(track), time.monotonic() + 2
+        while not right(said := str(self.remote.need().last.get(address))):
+            if time.monotonic() > until:
+                raise Stopped(f"The strip of {track['name']!r} reads {said!r} now.")
+            time.sleep(0.05)
+        return said
+
+    def volume(self, track: Result, db: float) -> tuple[Result, str]:
+        self.turn(track, "volume", UNITY * 10 ** (db / 40))
+
+        def right(said):
+            number = re.match(r"[-+]?\d+([.,]\d+)?", said)
+            return bool(number) and abs(float(number[0].replace(",", ".")) - db) < 0.2
+
+        return pick(self.tracks(), track["track_uuid"]), f"The strip reads {self._reads(track, 'level', right)}."
+
+    def pan(self, track: Result, to: int) -> tuple[Result, str]:
+        self.turn(track, "pan", (to + 64) / 127)
+        return pick(self.tracks(), track["track_uuid"]), f"The strip reads {self._reads(track, 'panval', lambda said: re.fullmatch(r'[-+]?[0-9]+', said) and int(said) == to)}."
+
+    def mute(self, track: Result, on: bool = True) -> tuple[Result, str]:
+        if self.remote.need().last.get(STRIP + "soloactive"):
+            raise Stopped("A track is soloed: Logic shows the others as muted then, and a mute cannot be told from that.")
+        self.turn(track, "mute", int(on))
+        return pick(self.tracks(), track["track_uuid"]), f"Logic shows the strip as {'muted' if on else 'not muted'}."
+
+    def solo(self, track: Result, on: bool = True) -> tuple[Result, str]:
+        self.turn(track, "solo", int(on))
+        return pick(self.tracks(), track["track_uuid"]), f"Logic shows the strip as {'soloed' if on else 'not soloed'}."
+
 
 APPLY = 101
 # name of a step: (the arguments it takes, the test they have to pass, what will be compared)
@@ -398,6 +536,10 @@ STEPS = {
     "loop": (set(), lambda: True, "regions and their loop"),
     "delete": (set(), lambda: True, "regions"),
     "markers": (set(), lambda: True, "regions and the marker list"),
+    "volume": ({"db"}, lambda db: type(db) in (int, float) and -40 <= db <= 6, "the fader and what the strip reads"),
+    "pan": ({"to"}, lambda to: type(to) is int and -64 <= to <= 63, "the control and what the strip reads"),
+    "mute": ({"on"}, lambda on=True: isinstance(on, bool), "the strip and the list of all faders"),
+    "solo": ({"on"}, lambda on=True: isinstance(on, bool), "the strip and the list of all faders"),
 }
 
 
@@ -434,7 +576,7 @@ def plan(remote, tracks: list[str], steps: list[Result]) -> tuple[Result, list]:
     chosen = [pick(lanes, who) for who in tracks]
     if not chosen or len({t["track_uuid"] for t in chosen}) != len(chosen):
         raise ValueError("Name one track or several, each once.")
-    if any(not t["regions"] for t in chosen):
+    if any(not t["regions"] for t in chosen) and any(s["do"] not in DESK for s in steps):
         raise ValueError(f"No regions on {[t['name'] for t in chosen if not t['regions']]}.")
     if any("bar" not in r for t in chosen for r in t["regions"]) and any("bars" in s for s in steps):
         raise ValueError("The project has several time signatures: bars cannot be counted from here.")
@@ -444,6 +586,63 @@ def plan(remote, tracks: list[str], steps: list[Result]) -> tuple[Result, list]:
     if remote.state()["redo"] not in (None, "", "Can’t Redo"):
         preview["redo_notice"] = "Redo is lost with the first step."
     return preview, ["operation", remote.session.peer, [t["track_uuid"] for t in chosen], steps, repr(hand.snapshot())]
+
+
+NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+COLUMNS = ["bar", "beat", "tick", "project_tick", "pitch", "name", "velocity", "length_ticks"]
+
+
+def look(remote, who: str, bars: list | None = None) -> tuple[Result, list]:
+    """What reading the notes of a track would touch. Reads only."""
+    ready(remote)
+    if bars is not None and bars[0] >= bars[1]:
+        raise ValueError("bars: the first, and the one after the last.")
+    if bars is not None and len(remote.need().last.get("/signatureList") or []) != 1:
+        raise ValueError("The time signature changes in this project: bars cannot be counted from here. Read without bars.")
+    hand = Hand(remote)
+    track = pick(hand.tracks(), who)
+    if not track["regions"]:
+        raise ValueError(f"No regions on {track['name']!r}.")
+    preview = dict(track=track["track"], name=track["name"], track_uuid=track["track_uuid"], regions=len(track["regions"]),
+                   note="Logic shows its remote the notes of patterns only: the regions are made patterns, read, and that is undone. The track gets selected.")
+    if remote.state()["redo"] not in (None, "", "Can’t Redo"):
+        preview["redo_notice"] = "Redo is lost with it."
+    return preview, ["notes", remote.session.peer, track["track_uuid"], repr(hand.snapshot())]
+
+
+def read_notes(remote, who: str, bars: list | None = None, offset: int = 0, limit: int = 500) -> Result:
+    """The notes of one track, and the project as it was."""
+    ready(remote)
+    hand = Hand(remote)
+    start, track, stopped, found = hand.snapshot(), pick(hand.tracks(), who), None, None
+    try:
+        found = hand.notes(track, lengths=True)
+        stopped = "This track holds audio, no notes." if found is None else None
+    except (Stopped, ValueError, RemoteError) as exc:
+        stopped = str(exc)
+    try:
+        restored = hand.back() and hand.snapshot() == start
+    except (Stopped, ValueError, RemoteError):
+        restored = False
+    result = dict(read=found is not None, restored=restored)
+    if not restored:
+        result["warning"] = "The project is NOT as it was. Look at Logic's Undo menu before anything else."
+    if found is None:
+        return dict(result, stopped=stopped)
+    meter, first = (remote.need().last.get("/signatureList") or [{}]), track["regions"][0]
+    single = len(meter) == 1 and "bar" in first
+    bar = meter[0]["barLen"] / TICK if single else None
+    beat = 3840 / meter[0].get("denom", 4) if single else None
+    origin = first["bar"] - first["start"] / TICK / bar if single else None
+    origin = round(origin) if single else None  # the bar the project starts with: a whole one
+    rows = []
+    for at, pitch, velocity, length in found:
+        place = [origin + int(at // bar), int(at % bar // beat) + 1, round(at % bar % beat, 1)] if single else [None] * 3
+        if bars is None or single and bars[0] <= place[0] < bars[1]:
+            rows.append([*place, at, pitch, f"{NAMES[pitch % 12]}{pitch // 12 - 2}", velocity, length])
+    if hand.partial:
+        result["missing"] = "Logic said that not all events of these regions fit into a pattern: notes of one pitch on the same step, or controllers. Do not take a note that is not listed for one that is not there."
+    return dict(result, complete=not hand.partial, total=len(rows), offset=offset, columns=COLUMNS, notes=rows[offset:offset + limit])
 
 
 def run(remote, tracks: list[str], steps: list[Result]) -> Result:
@@ -461,7 +660,10 @@ def run(remote, tracks: list[str], steps: list[Result]) -> Result:
                 done.append(dict(step, proof=proof))
             entry["result"] = dict(track=track["track"], name=track["name"], track_uuid=track["track_uuid"], regions=len(track["regions"]))
     except (Stopped, ValueError, RemoteError) as exc:
-        restored = remote.session is not None and remote.session.alive and hand.back() and hand.snapshot() == start
+        try:
+            restored = remote.session is not None and remote.session.alive and hand.clear() and hand.back() and hand.snapshot() == start
+        except (Stopped, ValueError, RemoteError):
+            restored = False
         return dict(applied=False, verified=False, stopped=str(exc), restored=restored, tracks=report, seconds=round(time.monotonic() - began, 1),
                     **({} if restored else {"warning": "The project is NOT as it was. Look at Logic's Undo menu before anything else."}))
     remote.operation = (hand, start, hand.snapshot())
@@ -477,6 +679,8 @@ def take_back(remote) -> Result:
     ready(remote)
     if hand.snapshot() != end:
         raise ValueError("The project has changed since the operation. Nothing was sent: use Undo in Logic.")
+    if (moved := hand.moved()) is not None:
+        raise ValueError(f"Since the operation {moved} was changed. Nothing was taken back.")
     steps, remote.operation = len(hand.past), None
-    restored = hand.back() and hand.snapshot() == start
+    restored = hand.clear() and hand.back() and hand.snapshot() == start
     return dict(applied=True, verified=restored, restored=restored, undo_steps=steps)

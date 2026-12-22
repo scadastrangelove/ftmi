@@ -20,8 +20,10 @@ Logic does not tell a remote which project is open. Ask the musician before the 
 | Tool | What it does |
 | --- | --- |
 | `logic_remote` | List the Logics on the network, connect to one or disconnect |
-| `logic_remote_state` | Transport, undo names and selected track. Sections add tracks, regions with bars and selection (Logic 11) or mixer strips with plug-ins |
+| `logic_remote_state` | Transport, undo names and selected track. Sections add tracks, regions with bars and selection (Logic 11), the mixer (Logic 11), or inputs, outputs and plug-ins |
+| `logic_remote_notes` | The notes of one track's MIDI regions (Logic 11): bar, beat, pitch, velocity and length |
 | `logic_remote_command` | Preview or send one key command by number or exact name. A refusal comes with Logic's own reason |
+| `logic_remote_answer` | Presses a button of a question Logic asked in this session. Preview first, then the token |
 | `logic_remote_undo` | Take back the last action, only if it was sent from this session |
 | `logic_remote_pattern` | Read the selected Step Sequencer pattern, or switch steps and read them back |
 | `logic_remote_operation` | [Copy, quantize, transpose, move or repeat whole tracks](OPERATIONS.md) in several steps, each compared with what it should give, all or nothing (Logic 11) |
@@ -45,11 +47,14 @@ For a project on another Mac start with `logic_command_guide` and `logic_remote`
 - `project_tick` and `duration_ticks` convert the raw overview clock to 960 ticks per quarter. Positions start at the project boundary, which can precede bar 1.
 - Check `redo_notice`. An edit followed by Undo may replace an existing Redo branch. The label alone cannot identify its content.
 - Inspect `track_change` for added, removed and renumbered rows. A track creation can verify a single new arrangement UUID. For other commands `verified=false` may mean there is no specific check. Read `verification_scope` and check the actual result.
-- With a full overview, `logic_remote_undo` compares the visible track list, region positions and selection, transport and Undo label against the pre-command state. Check `restore_checks`. This cannot verify internal notes, mixer parameters or history. Read the relevant sections again before the next change.
+- With a full overview, `logic_remote_undo` compares the visible track list, region positions and selection, transport and Undo label against the pre-command state. Check `restore_checks`. If the command moved something in the mixer, that is compared too. This cannot verify notes, plug-in parameters or history. Read the relevant sections again before the next change.
 
 ## Limits
 
-- Notes of ordinary MIDI regions are read only inside [operations](OPERATIONS.md). Fader moves, plug-in parameters and answers to Logic's dialogs are not available on this route. Use the [Mackie](MACKIE.md), [LogicPad](INVENTORY.md) and [Event List](READBACK.md) tools on the local Mac.
+- `effect.mixer` in the answer to a command lists what moved on which track: volume, pan, mute, solo, record enable, automation mode, sends, output or plug-ins switched on and off, each with the value before and after. Mute and solo made no entry in the Undo menu: send the command again to take them back. Soloing a track also shows the auxes it feeds as soloed.
+- `logic_remote_state` with `section="mixer"` has volume, mute, solo, output and plug-ins of every track. Pan, record enable, automation mode and sends come for the eleven strips around the selected track only. A field that is missing was not told. It is not zero.
+- To check a command on notes, call `logic_remote_notes` before and after it. Logic tells its remote the contents of patterns only, so the tool turns the regions into patterns, reads them and undoes that. It selects the track and uses up the Redo history. `complete=false` means that Logic left some events out. MIDI channel and articulation are not told, and a note entered as a quarter reads 958 ticks instead of 960.
+- Setting volume and pan to a value is a step of an [operation](OPERATIONS.md), and so are mute and solo. Plug-in parameters and file dialogs are not available on this route. Use the [Mackie](MACKIE.md), [LogicPad](INVENTORY.md) and [Event List](READBACK.md) tools on the local Mac.
 - Logic 10.6.2 comes to the front on every network command and does not report regions. On that version prefer the [bridge](BRIDGE.md).
 - A locked screen on the other Mac makes Logic refuse most commands with "no key focus window".
 - If the server was killed while connected, the next connection takes about 11 seconds.

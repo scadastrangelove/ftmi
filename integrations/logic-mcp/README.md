@@ -32,7 +32,7 @@ The server reads Logic's own command list when it connects. It sends a command n
 | Create a track on Logic 11 | Compare track UUIDs before and after the command. A new row and renumbered rows are reported separately. |
 | Move a selected region by one beat | Read the arrangement before and after. Compare positions, lengths and selection. A folded stack can show a child region on its parent. |
 | Switch a Step Sequencer step | Use `logic_remote_pattern` to read, change and check the steps. Restore the original steps explicitly. |
-| Quantize a normal MIDI performance | The command can be accepted without exposing the changed notes. Verify through the local [Event List](READBACK.md) or inspect a matching [saved arrangement](SAVED.md) after saving. |
+| Quantize a normal MIDI performance | The command can be accepted without exposing the changed notes. In a connected Logic 11 compare [`logic_remote_notes`](NETWORK.md) before and after. Otherwise verify through the local [Event List](READBACK.md) or inspect a matching [saved arrangement](SAVED.md) after saving. |
 | Set a fader or compressor threshold to a specific value | Use [Mackie](MACKIE.md) or [LogicPad](INVENTORY.md) on the Mac running Logic. Confirm that the surface exposes the control and check its feedback. |
 
 Our network tests found **2,003 distinct key commands on Logic 11.1.2** and **1,838 on Logic 10.6.2**. The older version's offline catalog also includes internal commands absent from its network list. The connected session determines which commands are available. FTMI blocks Close Window, Close Project, Close Project without Saving and Quit. Undo has its own guarded tool.
@@ -77,7 +77,7 @@ Update the copy your client launches. From that repository's root, run `integrat
 
 If your Codex workspace already has a server named `logic`, run `codex mcp get logic` from that workspace. Keep the existing registration and change its command to the absolute path of `FTMI/integrations/logic-mcp/run.sh`. Avoid running two copies against the same control surfaces. Reconnect the client and check `tools/list`. Look for `logic_remote` and the `view` argument on `logic_project`. An older session can keep its cached list until you start a new one.
 
-The update from 60 to 68 tools adds the [network route](NETWORK.md): `logic_remote`, `logic_remote_state`, `logic_remote_command`, `logic_remote_undo`, `logic_remote_pattern`, `logic_remote_operation`, `logic_command_inventory` and `logic_command_guide`. Five more tools appear with the optional [bridge](BRIDGE.md) for Logic 10.6.2.
+The update from 60 to 70 tools adds the [network route](NETWORK.md): `logic_remote`, `logic_remote_state`, `logic_remote_command`, `logic_remote_answer`, `logic_remote_undo`, `logic_remote_pattern`, `logic_remote_notes`, `logic_remote_operation`, `logic_command_inventory` and `logic_command_guide`. Five more tools appear with the optional [bridge](BRIDGE.md) for Logic 10.6.2.
 
 The update from 49 to 60 tools added three workflows.
 

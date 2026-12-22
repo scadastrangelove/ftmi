@@ -16,6 +16,7 @@ import sys
 import tempfile
 import threading
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -23,11 +24,11 @@ from mcp.server.fastmcp import FastMCP
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from inproc import key_commands as kc
-from netremote import guide, inventory, pattern, session, tools
+from netremote import guide, inventory, mixer, pattern, session, tools
 
 NAME = "scadasl FTMI (acceptor)"
 TABLE = {
-    "Global Commands": [[3, "Play"], [5, "Stop"], [760, "Quit"], [536, "Close Project without Saving"]],
+    "Global Commands": [[3, "Play"], [5, "Stop"], [760, "Quit"], [536, "Close Project without Saving"], [1231, "Toggle Channel Strip Mute"], [1248, "Bypass All Effect Plug-ins"]],
     "Tracks": [[1796, "New Software Instrument Track"], [151, "Create Pattern Region/Cell"], [90, "Join Regions/Notes"], [2968, "Toggle Selected Step"], [2315, "Cycle Through Window Views"], [371, "Nudge Region/Event Position Right by Beat"], [1861, "New Bass Player SI Track"]],
     "Various Windows": [[761, "Undo"], [766, "Select All"], [765, "Delete"]],
 }
@@ -54,6 +55,8 @@ class FakeLogic:
         self.received, self.undo, self.tracks, self.writing = [], ["Undo Renaming"], 27, threading.Lock()
         self.lanes, self.past = [[region(1), region(9, 8)], []], []  # two tracks with a lane, of the three below
         self.editor, self.pattern = False, None
+        self.asking, self.pressed = False, []
+        self.muted, self.bypassed = 0, False  # of the selected track, the second one
         self.process = subprocess.Popen([str(session.PROBE), "accept", "50", "-"], env=dict(os.environ, FTMI_PROTOCOL="9"),
                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         threading.Thread(target=self.listen, daemon=True).start()
@@ -91,10 +94,11 @@ class FakeLogic:
     def answer(self, address, x):
         if address == "/jsonSupport":
             for a, v in (("/undoLabel", self.undo[-1]), ("/trackCount", 27), ("/cs/transport/play", 0), ("/cs/transport/record", 0), ("/sti", {"tn": 21, "n": "Vocal"}),
-                         ("/ati", {"tn": [1, 2, 3], "n": [{"name": "Audio 1"}, {"name": "Vocal"}, {"name": "Stereo Out"}], "BgTrackInfoArrangeHiddenKey": [False, True, False], "BgTrackInfoHasArrangeKey": [True, True, False]}),
+                         ("/ati", {"tn": [1, 2, 3], "n": [{"name": "Audio 1", "gindex": 100}, {"name": "Vocal", "gindex": 101}, {"name": "Stereo Out"}], "BgTrackInfoTrackUUIDKey": ["a-1", "b-2", ""], "BgTrackInfoArrangeHiddenKey": [False, True, False], "BgTrackInfoHasArrangeKey": [True, True, False]}),
                          ("/signatureList", [{"barLen": BAR, "barNo": -10, "clock": 0}]), ("/logicClock/songLength", {"startClock": 10 * BAR}),
-                         ("/mixer/plugins/audio/2", [{"pluginSlot": 0, "pluginLongName": "Compressor", "bypassed": False, "isInstrument": False}])):
+                         ("/gtFaderData", {"t": 1, "g": {"100": {"vL": 90 << 24, "m": 0, "s": 0}, "101": {"vL": 0, "m": 0, "s": 0}}})):
                 self.push(a, v)
+            self.plugins()
         elif address == "/keyCommand/groupsQuery":
             self.push("/keyCommand/groupsResponse", [dict(groupName=g, commandCount=len(c)) for g, c in TABLE.items()])
         elif address == "/keyCommand/commandsQuery":
@@ -112,6 +116,16 @@ class FakeLogic:
         elif address == "/keyCommand/actionNum":
             self.received.append(x)
             self.act(x)
+        elif address == "/alert/buttonIndex":
+            self.pressed.append(x)
+            if x < 3 and self.asking:
+                self.asking = False
+                self.push("/dismissAlert", 0)
+                if x == 0:
+                    self.do("Undo Delete")
+
+    def plugins(self):
+        self.push("/mixer/plugins/audio/2", [{"pluginSlot": 0, "pluginLongName": "Compressor", "bypassed": self.bypassed, "isInstrument": False}])
 
     def edit(self, x):
         if self.editor and self.pattern:  # closed meanwhile: the edit is dropped without a word
@@ -128,6 +142,14 @@ class FakeLogic:
     def act(self, number):
         if number in (3, 5):
             self.push("/cs/transport/play", int(number == 3))
+        elif number == 1231:  # only what moved is told, and the Undo menu knows nothing of it
+            self.muted ^= 1
+            self.push("/gtFaderData", {"t": 0, "g": {"101": {"m": self.muted}}})
+        elif number == 1248:
+            self.bypassed = True
+            self.plugins()
+            time.sleep(0.6)
+            self.do("Undo Bypass All Effect Plug-ins")
         elif number == 1796:  # as the newer Logic does it: old news at once, the count, and the name well after that
             self.push("/cs/transport/play", 0)
             self.push("/undoLabel", self.undo[-1])
@@ -142,7 +164,8 @@ class FakeLogic:
             time.sleep(0.9)
             self.do("Undo Create Track", 2)
         elif number == 765:  # a question that waits for its answer
-            self.push("/showAlert", {"AlertTitle": "Delete?", "AlertText": "There are regions.", "Buttons": ["Delete", "Cancel"]})
+            self.push("/showAlert", {"AlertTitle": "Delete?", "AlertText": "There are regions.", "Buttons": ["Delete", "", "Cancel"], "CancelButton": "Cancel"})
+            self.asking = True
         elif number == 151:
             self.do("Undo Insert")
             self.lanes[1].append(region(5, select=True))
@@ -162,6 +185,9 @@ class FakeLogic:
             self.do("Undo Join", -2)
         elif number == 761:
             gone = self.undo.pop()
+            if "Bypass" in gone:
+                self.bypassed = False
+                threading.Timer(0.7, self.plugins).start()  # a little after the name
             self.lanes = self.past.pop()
             if gone != self.undo[-1]:
                 self.push("/undoLabel", self.undo[-1])
@@ -292,6 +318,33 @@ class WordsTests(unittest.TestCase):
         self.assertIsNone(session.words({"NSAttributes": {}}))
 
 
+class MixerTests(unittest.TestCase):
+    """What Logic 11.1.2 told on 2026-12-23, cut down to four rows of which two have one number."""
+
+    def desk(self, **more):
+        last = {"/ati": {"tn": [1, 2, 7, 7], "n": [{"name": n, "gindex": 5 + i} for i, n in enumerate("ABCD")], "BgTrackInfoTrackUUIDKey": ["a", "b", "c", "d"]},
+                "/cs/mixer/track#1": "2", "/cs/mixer/volume/pan1": 41 / 127, "/cs/mixer/record/1": 1, "/cs/mixer/automation/1": 1, "/cs/mixer/sends/sendname21": "Bus 3", "/cs/mixer/sends/sendval21": "-16,3 dB",
+                "/cs/mixer/sends/sendname11": "--", "/cs/mixer/track#2": "7", "/cs/mixer/volume/pan2": 0.0, "/cs/mixer/track#11": "", "/mixer/io/outputname/1": {"outputName": "Bus 1"}, **more}
+        faders = {"5": dict(vL=90 << 24, m=1, s=0), "6": dict(vL=127 << 24, m=0, s=1)}
+        return mixer.read(SimpleNamespace(last=last, faders=faders))
+
+    def test_values_and_what_is_not_told(self):
+        a, b, c, d = self.desk()["tracks"]
+        self.assertEqual((a["volume_db"], a["mute"], a["output"], "pan" in a), (0.0, True, "Bus 1", False))
+        self.assertEqual((b["volume_db"], b["pan"], b["record"], b["automation"], b["sends"]), (6.0, -23, True, "read", [dict(slot=2, to="Bus 3", level="-16,3 dB", bypassed=False)]))
+        self.assertFalse(any(k in row for row in (c, d) for k in ("pan", "volume_db", "mute")))  # 7 is two tracks: whose strip it is cannot be said
+
+    def test_a_mute_beside_a_solo_is_not_known(self):
+        desk = self.desk(**{"/cs/mixer/soloactive": 1})
+        self.assertEqual([row.get("mute") for row in desk["tracks"][:2]], [None, False])
+        self.assertEqual(mixer.changes(self.desk(), desk), [])
+
+    def test_a_strip_that_comes_into_sight_is_no_change(self):
+        near = self.desk()
+        self.assertEqual(mixer.changes(self.desk(**{"/cs/mixer/track#1": "1"}), near), [])
+        self.assertEqual([(m["name"], m["what"], m["after"]) for m in mixer.changes(self.desk(**{"/cs/mixer/volume/pan1": 0.0}), near)], [("B", "pan", -23)])
+
+
 class RemoteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -316,11 +369,11 @@ class RemoteTests(unittest.TestCase):
         self.logic.received.clear()
 
     def apply(self, call, *args, allow=()):
-        rest = (allow,) if call.__name__ != "undo" else ()
+        rest = (allow,) if call.__name__ not in ("undo", "answer") else ()
         return call(*args, *rest, token=call(*args, *rest)["token"], apply=True)
 
     def test_1_connected_and_read(self):
-        self.assertEqual((self.connected["version"], self.connected["commands"]), ("protocol-9", 14))
+        self.assertEqual((self.connected["version"], self.connected["commands"]), ("protocol-9", 16))
         self.assertEqual(self.connected["differs_from_table"], 0)
         state = self.remote.state()
         self.assertEqual((state["undo"], state["tracks"], state["selected"], state["playing"]), ("Undo Renaming", 27, {"number": 21, "name": "Vocal"}, False))
@@ -333,7 +386,7 @@ class RemoteTests(unittest.TestCase):
             with patch.dict(self.remote.session.last, {"/allTrackCount": 3, "/mixer/plugins/audio/4": []}):
                 strips = asyncio.run(server.call_tool("logic_remote_state", {"section": "strips"}))[1]["strips"]
                 self.assertEqual([s["strip"] for s in strips], [2])
-        self.assertEqual(tracks[1], {"row": 2, "number": 2, "name": "Vocal", "hidden": True, "has_arrange": True, "track_uuid": None})
+        self.assertEqual(tracks[1], {"row": 2, "number": 2, "name": "Vocal", "hidden": True, "has_arrange": True, "track_uuid": "B-2"})
         self.assertEqual(lanes["tracks"][0]["row"], tracks[0]["row"])
         self.assertEqual((lanes["regions"], lanes["selected"], lanes["tracks"][0]["name"]), (2, 0, "Audio 1"))
         self.assertEqual([(r["bar"], r["bars"]) for r in lanes["tracks"][0]["regions"]], [(1.0, 4.0), (9.0, 8.0)])
@@ -374,7 +427,7 @@ class RemoteTests(unittest.TestCase):
         self.assertEqual((quiet["taken"], quiet["effect"]), (True, dict(changed=False, source="selection", selected=[0, 2])))
         again = self.apply(self.remote.command, "Select All")
         self.assertEqual((again["effect"]["changed"], again["selection"]), (None, dict(regions=2, tracks=["Audio 1"])))
-        self.assertIn("notes, mixer and plug-ins are not seen", again["effect"]["why"])
+        self.assertIn("logic_remote_notes reads them", again["effect"]["why"])
         self.assertEqual(self.logic.received, [3, 5, 2315, 766, 766])
         look = self.remote.command("Join Regions/Notes")
         self.logic.lanes[0][0]["select"] = False  # the user clicks elsewhere meanwhile
@@ -414,6 +467,20 @@ class RemoteTests(unittest.TestCase):
         self.assertFalse(self.logic.editor)  # left as it was found
         self.apply(self.remote.undo)
         self.logic.pattern = None
+
+    def test_3b_what_moves_in_the_mixer(self):
+        desk = mixer.read(self.remote.session)
+        self.assertEqual([(t.get("volume_db"), t.get("mute"), t["track_uuid"]) for t in desk["tracks"]], [(0.0, False, "A-1"), ("-inf", False, "B-2"), (None, None, None)])
+        for before in (False, True):
+            done = self.remote.command("1231", apply=True)
+            self.assertEqual((done["effect"]["changed"], done["effect"]["source"]), (True, "mixer"))
+            self.assertEqual(done["effect"]["mixer"], [dict(track=2, name="Vocal", track_uuid="B-2", what="mute", before=before, after=not before)])
+            self.assertFalse(self.remote.undo()["possible"])  # the Undo menu has the user's own action still
+        self.assertEqual(mixer.read(self.remote.session), desk)  # one that told the mute only has not lost the fader
+        done = self.remote.command("1248", apply=True)
+        self.assertEqual((done["effect"]["source"], [m["what"] for m in done["effect"]["mixer"]]), ("undo_label", ["plugins"]))
+        undone = self.remote.undo(apply=True)
+        self.assertTrue(undone["verified"] and undone["restore_checks"]["mixer"], undone)
 
     def test_4_undo_takes_back_ours_and_stops_there(self):
         self.assertFalse(self.remote.undo()["possible"])
@@ -465,9 +532,32 @@ class RemoteTests(unittest.TestCase):
             self.remote.command("Play", apply=True)
         self.assertIn("asking its user", str(waiting.exception))
         self.assertEqual(self.logic.received, [])
+        with self.assertRaisesRegex(ValueError, r"\['Delete', 'Cancel'\]"):
+            self.remote.answer("Yes")
+        with patch.object(session.Session, "silent", True), self.assertRaisesRegex(ValueError, "logic_remote_answer"):
+            self.remote.command("Play")  # silence with a question open is no Logic that has gone
+        preview = self.remote.answer("Cancel")
+        with self.assertRaises(ValueError):
+            self.remote.answer("Delete", preview["token"], True)  # looked at one button, pressed another
+        self.assertEqual(self.logic.pressed, [])
+        done = self.remote.answer("Cancel", preview["token"], True)
+        self.assertEqual((done["verified"], done["next_question"], self.logic.pressed), (True, None, [2]))  # the empty place counts
+        self.assertTrue(self.remote.command("Stop", apply=True)["taken"])
+        with self.assertRaisesRegex(ValueError, "asked nothing"):  # Logic would keep the number for its next question
+            self.remote.answer("Cancel")
+
+    def test_5c_an_answer_that_closed_nothing_is_not_left_lying(self):
+        self.apply(self.remote.command, "Delete", allow=["destructive"])
+        self.logic.asking, self.logic.pressed = False, []  # closed on that Mac, and the word of it was lost
+        with patch.object(self.remote.session, "wait", return_value=False):
+            done = self.apply(self.remote.answer, "Cancel")
+        time.sleep(0.4)
+        self.assertEqual((done["verified"], self.logic.pressed[0], self.logic.pressed[1] > 50), (False, 2, True))
         self.logic.push("/dismissAlert", 0)
         time.sleep(0.4)
-        self.assertTrue(self.remote.command("Stop", apply=True)["taken"])
+        self.logic.asking = True
+        self.apply(self.remote.command, "Delete", allow=["destructive"])
+        self.assertEqual((self.remote.decline(), self.logic.pressed[-1]), ("Cancel", 2))
 
     def test_5b_a_remote_that_died_does_not_shut_the_next_one_out(self):
         # Logic goes on counting it as connected for eleven seconds, and to the same device it does not answer meanwhile

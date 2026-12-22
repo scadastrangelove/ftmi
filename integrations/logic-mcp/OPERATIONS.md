@@ -26,12 +26,21 @@ The first call is a preview with a token. The same call with `apply=true` and th
 | `loop` | Loops the regions | Regions and their loop |
 | `delete` | Empties the track | Regions |
 | `markers` | A marker from the start to the end of each region | The marker list |
+| `volume`, `db` | The track's fader, from -40 to 6 dB | The fader, the list of all faders and the number the strip reads |
+| `pan`, `to` | -64 to 63 | The control and the number the strip reads |
+| `mute`, `solo`, optional `on: false` | Switches the strip | The strip and the list of all faders |
 
 `verified=true` means compared and found right. `stopped` says why an operation ended, and `restored` whether the project is as it was.
 
 ## How notes are read
 
 Logic tells its remote the contents of pattern regions only. To read a MIDI region the tool converts it to a pattern, reads every step with its pitch, velocity and offset from the grid, and undoes the conversion. Eight bars take two to three seconds. Two notes of one pitch within the same sixteenth could be told as one.
+
+Notes that overlap can be merged by the conversion, or Logic asks because some of them do not fit into a pattern. An operation answers that question with Cancel, takes back what Logic did all the same, and says the notes could not be read: a proof needs all of them. `logic_remote_notes`, which reads the notes of a track without changing anything, goes on instead and marks the list with `complete=false`.
+
+## How the mixer is put back
+
+Logic shows its remote eleven strips at a time, and they follow the selected track. A step selects the track, finds its strip by the track number and sets the control. These changes made no entry in the Undo menu, so the tool remembers the old value and sets it again when the operation is taken back. If somebody has moved the control since, nothing is taken back. Points of track automation can move a fader again during playback.
 
 ## What Logic does behind a key command
 
@@ -43,6 +52,11 @@ Seen live on Logic Pro 11.1.2, and the reason for the rules above:
 - Quantize made an audio region of 87 bars three bars longer. Audio is refused unless `audio=true`, and the result is then reported as not proven.
 - Transpose sets a region parameter. The notes show it only after the parameters are applied, so the tool applies them, compares and undoes that.
 - Two nudges in a row are one step to Undo.
+- Audio keeps its length in seconds. In a project with tempo changes a region that was moved has a slightly different length in ticks, so a move allows it a hundredth.
+- Select All selects every region of the project while the tracks have the focus, and the next command acts on all of them. For notes make sure first that the piano roll has it.
+- While Logic asks something it does nothing else, Undo included, and it may take no new connection.
+- Cancel can mean something else than nothing: regions were converted to patterns after it.
+- Some questions have no Cancel, "Shorten, Delete, Keep" for one. The tool does not choose there: the question stays open for `logic_remote_answer`.
 
 ## How far this goes
 
@@ -52,8 +66,10 @@ A sorting of the 2003 commands of Logic 11.1.2 by name and group, a forecast and
 | --- | --- |
 | Regions, selection, playhead, tracks or markers | 407 |
 | Notes and pattern steps | 102 |
-| Only the name in the Undo menu, or nothing | 574 |
-| Needs an editor of its own open: Score, Audio File, Sampler and others | 462 |
+| Mixer strips: mute, solo, record enable, automation mode, inserts, sends | 25, of which 13 were seen live |
+| Entering notes step by step in the piano roll, read back as notes | 49, of which 9 were seen live |
+| Only the name in the Undo menu, or nothing | 549 |
+| Belongs to an editor of its own: Score, Audio File, Sampler and others. Sorted by name only, none tried | 413 |
 | Views and tools, no change to the project | 419 |
 | Dialogs and files | 39 |
 
@@ -63,9 +79,12 @@ A sorting of the 2003 commands of Logic 11.1.2 by name and group, a forecast and
 - Playback has to be stopped. The project needs one time signature for `bars`.
 - An operation uses up the Redo history. Logic may save the project automatically in the middle of one.
 - Drum tracks may be set to No Transpose: the tool notices and takes the step back.
-- Mute, gain, fades, colors and automation are not in the set, because their result cannot be read back here.
+- The MIDI channel and the articulation of a note are not in what is read back, and its length comes to within a few ticks.
+- Region gain, fades, colors and automation points are not in the set: no way to read them back has been found here.
 - Splitting MIDI by pitch creates tracks Logic does not report to its remote, so it is left out as well.
 
 ## What was checked
 
 On 23 December 2026 against Logic Pro 11.1.2 on another Mac: copying drums and quantizing the copy five times out of five, 113 notes read back each time; transposition by -12 and -13 on a bass part; triplets; moving, shortening, repeating, looping, deleting and markers; parts of three vocal tracks at once. Every operation was taken back and the project compared with its state before. `Tests/operations.py` runs the same rules against a stand-in that has the habits listed above.
+
+The mixer steps were run the same day on copies of two tracks, one of them outside the first eleven strips: volume from -40 to 6 dB, pan from -64 to 63, mute and solo, 15 changes in all. Everything was put back, and the faders of all tracks compared. A question that came up during an operation was answered by the tool, and the operation taken back. Notes were also read with the piano roll open and in focus.

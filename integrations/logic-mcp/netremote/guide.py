@@ -12,7 +12,9 @@ RULES = [
     "effect.changed=true: the project changed; compare what moved with what you meant.",
     "effect.changed=null: not known, which is not nothing. Views and selections do that, and over the network an action named like the last one. Read the state or ask the user; build nothing on it.",
     "effect.changed=false through the bridge covers regions, notes, events and tracks. Mixer and plug-ins are not in it. Over the network it comes only when nothing but the selection moved.",
-    "dialog: Logic is asking. Tell the user what it says. Through the bridge logic_dialog_answer answers it; over the network the user does. Name the choice whenever choices are offered: Logic keeps the last one. The command may go on afterwards.",
+    "Over the network effect.mixer lists what a command moved on the strips, before and after: volume, pan, mute, solo, record, automation, sends, plug-ins on or off. Mute and solo are not in the Undo menu: send the command again to take them back. logic_remote_state section=mixer shows the values now; a missing field is not told, not zero.",
+    "A command on notes proves nothing by its undo name: over the network call logic_remote_notes for the track before and after it and compare. complete=false means Logic left some out.",
+    "dialog: Logic is asking. Tell the user what it says. Through the bridge logic_dialog_answer answers it, over the network logic_remote_answer, but only a question that came up in this session: an older one is not told again and the user has to answer it on that Mac. Name the choice whenever choices are offered: Logic keeps the last one. The command may go on afterwards.",
     "Undo over the network with logic_remote_undo only: it stops at the user's own work. Through the bridge check by the effect that the undo took back what you did.",
     "allow: name irreversible, destructive, dialog or record only when the user asked for what the preview warns of. Irreversible is not brought back by Undo.",
     "Logic does not tell its remote which project is open: ask before the first change.",
@@ -23,6 +25,11 @@ RECIPES = [
         title="Copy, quantize, transpose, move or repeat whole tracks", words="copy duplicate double quantize tighten transpose octave move nudge repeat loop marker track region drums", tested="protocol-9 over the network", commands=[2351, 2754, 1520, 373, 2276, 111, 1191],
         steps="In Logic 11 use logic_remote_operation: it finds the focus by itself, compares every step with what it should give, for MIDI note by note, and undoes all of it when one differs. Single commands are for what it does not have.",
         watch="By single commands: Copy may be refused until the focus is turned (2315), and Paste then leaves its name in the Undo menu and nothing else. Regions copied from two tracks are pasted onto those two tracks. Quantize can make audio longer.",
+    ),
+    dict(
+        title="Write notes one by one", words="notes melody chord bass line write enter insert step input piano roll midi", tested="protocol-9 over the network", commands=[1796, 149, 682, 739, 922, 916, 933, 900],
+        steps="Create a software instrument track (1796) and a MIDI region (149), playhead to its start (682), Piano Roll in focus (739 shows or hides it, 2315 turns the focus). Then set the note value (920-927), octave (913-919) and velocity (930-937), and send the notes by name (900-911). Each goes in at the playhead and moves it on by its value; 912 is a rest.",
+        watch="All notes of one run have the same undo name. Do not send Select All (766) unless a Piano Roll command such as 2263 was taken just before: with the focus on the tracks it selects every region of the project. Selected notes can bring up a question with no Cancel in it.",
     ),
     dict(
         title="Switch steps of a pattern", words="pattern step sequencer beat", tested="protocol-9 over the network", commands=[1796, 151, 2909, 2968, 2875],
