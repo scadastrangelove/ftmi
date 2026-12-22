@@ -8,7 +8,7 @@ FTMI can connect to Logic the way Apple's Logic Remote does. The Logic may run o
 
 ## Connect
 
-1. Build with `./build.sh` and reconnect the MCP client. `tools/list` shows seven tools named `logic_remote…` and `logic_command…`.
+1. Build with `./build.sh` and reconnect the MCP client. `tools/list` shows eight tools named `logic_remote…` and `logic_command…`.
 2. Open a project in Logic. Call `logic_remote` to list the Logics, then connect with the exact name and `apply=true`.
 3. The first time Logic asks its user whether to let **scadasl FTMI** in. Answer on that Mac.
 4. If macOS asks about incoming connections for **mcprobe**, allow them. The helper installs itself as `~/Library/Application Support/FTMI/mcprobe` and runs from there, because the macOS firewall keeps no rule for a program inside Documents. After a rebuild the first attempt can fail. The next one follows by itself.
@@ -24,6 +24,7 @@ Logic does not tell a remote which project is open. Ask the musician before the 
 | `logic_remote_command` | Preview or send one key command by number or exact name. A refusal comes with Logic's own reason |
 | `logic_remote_undo` | Take back the last action, only if it was sent from this session |
 | `logic_remote_pattern` | Read the selected Step Sequencer pattern, or switch steps and read them back |
+| `logic_remote_operation` | [Copy, quantize, transpose, move or repeat whole tracks](OPERATIONS.md) in several steps, each compared with what it should give, all or nothing (Logic 11) |
 | `logic_command_inventory` | Search every key command of either version, with what is known of each from use |
 | `logic_command_guide` | Rules for results, refusals, dialogs and undo, with recipes for tasks that take several commands |
 
@@ -48,7 +49,7 @@ For a project on another Mac start with `logic_command_guide` and `logic_remote`
 
 ## Limits
 
-- Notes of ordinary MIDI regions, fader moves, plug-in parameters and answers to Logic's dialogs are not available on this route. Use the [Mackie](MACKIE.md), [LogicPad](INVENTORY.md) and [Event List](READBACK.md) tools on the local Mac.
+- Notes of ordinary MIDI regions are read only inside [operations](OPERATIONS.md). Fader moves, plug-in parameters and answers to Logic's dialogs are not available on this route. Use the [Mackie](MACKIE.md), [LogicPad](INVENTORY.md) and [Event List](READBACK.md) tools on the local Mac.
 - Logic 10.6.2 comes to the front on every network command and does not report regions. On that version prefer the [bridge](BRIDGE.md).
 - A locked screen on the other Mac makes Logic refuse most commands with "no key focus window".
 - If the server was killed while connected, the next connection takes about 11 seconds.

@@ -174,7 +174,7 @@ Already in REAPER? The skill includes optional Lua actions for inspecting the op
 
 Working from a saved `.logicx` package? [Check the session metadata and audio files](docs/rehearsal-kit.md#optional-logic-checks) without opening Logic. On supported saves, [inspect the arrangement](integrations/logic-mcp/SAVED.md) to trace a double through a track stack, follow tempo changes or read the original MIDI notes. An optional FFmpeg step prepares AIFF takes for listening. Check edits, vocal comping and plug-in processing against a bounce before using the raw files as the final mix.
 
-**[FTMI for Logic Pro](integrations/logic-mcp/README.md)** gives your agent 67 MCP tools on macOS. Work on this Mac, inspect a saved project with Logic closed or connect to a second Mac running Logic on the same network.
+**[FTMI for Logic Pro](integrations/logic-mcp/README.md)** gives your agent 68 MCP tools on macOS. Work on this Mac, inspect a saved project with Logic closed or connect to a second Mac running Logic on the same network.
 
 > On my studio Mac, find the selected regions. Show me what moving them one beat to the right would affect. Wait for me before making the edit.
 

@@ -10,7 +10,7 @@ from pydantic import Field, StrictBool
 
 from inproc import key_commands as kc
 from studio.mix import confirm, digest
-from . import inventory, pattern
+from . import inventory, operations, pattern
 from .guide import RULES, guide
 from .session import RemoteError, Session, browse, words
 
@@ -402,6 +402,18 @@ def register(mcp, lock) -> list[str]:
         with lock:
             return remote.pattern(row, on, off, token, apply)
 
+    @mcp.tool(annotations=ACTION)
+    def logic_remote_operation(tracks: Annotated[list[Annotated[str, Field(max_length=64)]], Field(max_length=16)] = [], steps: Annotated[list[dict[str, Any]], Field(max_length=12)] = [], action: Literal["run", "take_back"] = "run", token: Token | None = None, apply: StrictBool = False) -> Result:
+        """Do a musical operation of several steps on tracks of the connected Logic 11, all of it or nothing. Every step is compared with what it should give, region by region and, for MIDI, note by note; if one differs, everything is undone and stopped says why. tracks: track_uuid values from logic_remote_state section=regions. steps run in order for each track: {"do":"duplicate","bars":[9,17]} copies the track with its sound to a new one (bars optional: only regions that start there), and the steps after it act on the copy; {"do":"quantize","grid":"1/16"} (1/8T for triplets, off; audio=true lets it stretch audio, which cannot be proven); {"do":"transpose","semitones":-12}; {"do":"move","bar":1,"beat":-2,"tick":10}; {"do":"lengthen","bar":-1}; {"do":"repeat","times":3}; {"do":"loop"}; {"do":"delete"}; {"do":"markers"} one marker per region. Preview first, then the same with apply=true and its token. verified=true means proven, not only sent. Takes 2-6 s a step, longer with notes. action=take_back undoes the last operation if nothing was done since. Uses up the Redo history."""
+        with lock:
+            if action == "take_back":
+                if not apply:
+                    raise ValueError("take_back undoes the last operation: send it with apply=true.")
+                return operations.take_back(remote)
+            preview, proof = operations.plan(remote, tracks, steps)
+            result = dict(preview, **confirm(proof, token, apply))
+            return dict(result, **operations.run(remote, tracks, steps)) if apply else result
+
     @mcp.tool(annotations=READ)
     def logic_command_inventory(version: Literal["protocol-9", "10.6.2"] = "protocol-9", query: Query = "", group: Query = "", status: Literal["", "ready", "seen", "accepted", "caution", "refused", "untested", "blocked"] = "", change: Literal["", "new", "renamed", "gone"] = "", offset: Annotated[int, Field(ge=0, le=100000)] = 0, limit: Annotated[int, Field(ge=1, le=100)] = 50) -> Result:
         """Look through every key command of a Logic version (protocol-9 is the newer one) by words of its name or by group: numbers, names and groups as Logic gives them, no descriptions. With what is known of each from use: ready, seen, accepted, caution, refused, untested or blocked, for the network and, in 10.6.2, for the bridge. Untested is no obstacle: send it and read the effect. change shows what is new, renamed or gone against the other version. counts gives the whole picture. Stored files: no contact with Logic."""
@@ -412,4 +424,4 @@ def register(mcp, lock) -> list[str]:
         """How to work through Logic's key commands, over the network or through the bridge: the rules for reading results, refusals, dialogs and undo, and recipes for what takes several commands or behaves otherwise than its name says (patterns, copy and paste, quantize, split, join, delete, new tracks, refused commands, undo of the mixer). Read it before the first command; name a topic for its recipes. Stored text: no contact with Logic."""
         return guide(topic)
 
-    return ["logic_remote", "logic_remote_state", "logic_remote_command", "logic_remote_undo", "logic_remote_pattern", "logic_command_inventory", "logic_command_guide"]
+    return ["logic_remote", "logic_remote_state", "logic_remote_command", "logic_remote_undo", "logic_remote_pattern", "logic_remote_operation", "logic_command_inventory", "logic_command_guide"]

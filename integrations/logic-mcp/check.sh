@@ -12,6 +12,7 @@ cd "$(dirname "$0")"
 .venv/bin/python -I -B Tests/inproc.py
 .venv/bin/python -I -B Tests/dialogs.py
 .venv/bin/python -I -B Tests/netremote.py
+.venv/bin/python -I -B Tests/operations.py
 /usr/bin/xcrun clang -mmacosx-version-min=13.0 -fblocks -DSELFTEST MIDI.c -framework CoreFoundation -framework CoreMIDI -o .build/midi-test
 .build/midi-test
 echo "CoreMIDI private loopback OK"

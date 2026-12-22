@@ -20,6 +20,11 @@ RULES = [
 
 RECIPES = [
     dict(
+        title="Copy, quantize, transpose, move or repeat whole tracks", words="copy duplicate double quantize tighten transpose octave move nudge repeat loop marker track region drums", tested="protocol-9 over the network", commands=[2351, 2754, 1520, 373, 2276, 111, 1191],
+        steps="In Logic 11 use logic_remote_operation: it finds the focus by itself, compares every step with what it should give, for MIDI note by note, and undoes all of it when one differs. Single commands are for what it does not have.",
+        watch="By single commands: Copy may be refused until the focus is turned (2315), and Paste then leaves its name in the Undo menu and nothing else. Regions copied from two tracks are pasted onto those two tracks. Quantize can make audio longer.",
+    ),
+    dict(
         title="Switch steps of a pattern", words="pattern step sequencer beat", tested="protocol-9 over the network", commands=[1796, 151, 2909, 2968, 2875],
         steps="Select or create a software instrument track (1796). Create the pattern region (151): it stays selected. logic_remote_pattern without arguments reads its rows, pitches and steps; with row and on or off it switches steps and reads them back.",
         watch="To take a switch back, switch the step back: it is no undo step, and Undo takes the action before it, the whole region if that was its creation. By key commands it goes blind: Open Step Sequencer in its own window (2909), Toggle Selected Step (2968), Select Next Step (2875). There each toggle is an undo step of its own, all with one name; Show/Hide Step Sequencer (2894) opens it without the focus, and step commands are refused. The window stays open: tell the user.",
