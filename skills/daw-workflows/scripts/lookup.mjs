@@ -76,14 +76,17 @@ function main() {
   if (action === 'show') return show(args, values.style);
   if (values.style !== undefined) throw Error('Use --style with show.');
   if (action !== 'find' && (action !== 'list' || args.length)) {
-    throw Error('Use list, find "words", or show ID [ID ...] [--style ID].');
+    throw Error('Use list, find "words", show ID [ID ...] [--style ID], or compare A.wav B.wav --end SECONDS --out FOLDER.');
   }
   const rows = action === 'find' ? find(args.join(' ')) : [...entries.values()];
   return rows.map(({book,key,label}) => [book,key,label].join('\t')).join('\n');
 }
 
 try {
-  console.log(main());
+  if (process.argv[2] === 'compare') {
+    const {compareCommand} = await import('./compare.mjs');
+    console.log(compareCommand(process.argv.slice(3)));
+  } else console.log(main());
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

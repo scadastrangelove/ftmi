@@ -30,6 +30,12 @@ npm run --silent daw -- show prepare balance
 npm run --silent daw -- show kick-bass --style hip-hop
 ```
 
+For a requested A/B with two renders, use [compare](references/tools.md#compare-two-renders). It needs FFmpeg and no open DAW. Check the musical landmarks in each render before choosing the range.
+
+```sh
+npm run --silent daw -- compare before.wav after.wav --start 48 --end 60 --out output/chorus
+```
+
 ## Working agreement
 
 - A mix request can span multiple cases. Start with the problem that most changes the song. For a broad first pass, map sources and time, establish balance, then isolate the most audible fault. Avoid running every repair on every track.

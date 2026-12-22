@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import {spawnSync,execFileSync} from 'node:child_process';
+import {matchPassages} from '../../skills/daw-workflows/scripts/compare.mjs';
 import {decodeWave} from '../../packages/kit/audio.mjs';
 import {chorus,seconds,rate} from './fixture.mjs';
 
@@ -31,34 +31,11 @@ export function verifyMix(a,b,restored) {
     restoredDifferingSamples:0,peak};
 }
 
-function loudness(file,start=0) {
-  const r=spawnSync('ffmpeg',['-hide_banner','-nostdin','-nostats','-i',file,'-af',
-    'atrim=start='+start+',asetpts=PTS-STARTPTS,ebur128=peak=true','-f','null','-'],{encoding:'utf8'});
-  if(r.error||r.status)throw Error(r.error?.message||r.stderr);
-  const summary=r.stderr.split('Summary:').at(-1);
-  const lufs=Number(summary.match(/I:\s+(-?[\d.]+) LUFS/)?.[1]);
-  const peak=Number(summary.match(/Peak:\s+(-?[\d.]+) dBFS/)?.[1]);
-  assert(Number.isFinite(lufs)&&peak<0,'Invalid loudness or true peak');
-  return {lufs,peak};
-}
-
 export function compare(root) {
   const file=label=>path.join(root,label+'.wav');
   const clips=['A','B','Restored'].map(x=>decodeWave(fs.readFileSync(file(x))));
   const report=verifyMix(...clips);
-  const levels=['A','B'].map(x=>loudness(file(x),chorus));
-  const target=Math.min(...levels.map(l=>l.lufs));
-  const matched=[];
-  for(const [i,name] of ['A','B'].entries()) {
-    const gain=target-levels[i].lufs;
-    const out=file(name+'-matched');
-    execFileSync('ffmpeg',['-nostdin','-loglevel','error','-n','-i',file(name),'-af',
-      'atrim=start='+chorus+',asetpts=PTS-STARTPTS,volume='+gain+'dB','-c:a','pcm_s16le',out]);
-    const measured=loudness(out);
-    assert(Math.abs(measured.lufs-target)<=0.15,'Matched clip outside LUFS tolerance');
-    matched.push({name,inputLUFS:levels[i].lufs,trimDB:Number(gain.toFixed(2)),...measured});
-  }
-  report.matched=matched;
+  report.matched=matchPassages([file('A'),file('B')],chorus,seconds,chorus,root).matched;
   fs.writeFileSync(path.join(root,'comparison.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'});
   return report;
 }

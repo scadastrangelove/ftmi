@@ -178,6 +178,16 @@ npm run --silent daw -- show kick-bass --style hip-hop
 npm run --silent daw -- show rebuild bass-body --style rock-metal
 ```
 
+### Hear the difference at the same loudness
+
+With FFmpeg installed, compare the Suno edit and the artist's MIDI mix as the band comes in at 12 seconds.
+
+```sh
+npm run --silent daw -- compare examples/gulyayu/audio/suno-band.mp3 examples/gulyayu/audio/artist-band.mp3 --start 9 --end 17 --out output/band-in
+```
+
+Listen to `A-matched.wav` and `B-matched.wav` in the new folder. One fixed trim per clip preserves the dynamics. The original files stay untouched. Substitute two of your own renders. If the second has extra preroll, use [a separate start time](skills/daw-workflows/references/tools.md#compare-two-renders).
+
 ## REAPER
 
 > Give the band an editable REAPER project too. Keep the original mix audible and the MIDI parts muted. Leave my desktop alone.

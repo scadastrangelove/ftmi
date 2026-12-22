@@ -19,6 +19,21 @@ Try the same range on `suno-drums.mp3` and `suno-band.mp3` with different output
 - For transcription and a listening guide use [rehearsal-pack](../../rehearsal-pack/SKILL.md). For edits to existing Standard MIDI Files use [humanize-midi](../../humanize-midi/SKILL.md) when its tools are available. Confirm that polyphonic lines, drums and slides survived any conversion.
 - Other DAWs can use track sheets, timecoded markers, MIDI takes, trigger lists, automation points or common-origin WAVs. Say which artifacts were created and which moves are recommendations. Never imply that writing an edit list changed the session.
 
+## Compare two renders
+
+Choose the same phrase in two local renders. Use WAV, AIFF, FLAC or MP3 and a fresh output folder. The command needs FFmpeg with the ebur128 filter. For an installed skill replace `npm run --silent daw --` with `node scripts/lookup.mjs` from the skill folder.
+
+```sh
+npm run --silent daw -- compare A.wav B.wav --start 48 --end 60 --b-start 50 --out output/chorus
+```
+
+Times are seconds. This example compares 48–60 seconds of A with 50–62 seconds of B. Omit `--b-start` for common-origin renders. The command uses the selected starts exactly. Check for drift by ear or with [landmarks](moves.md#clock) before comparing different performances.
+
+- `A-matched.wav` and `B-matched.wav` are 48 kHz stereo 16-bit listening copies. Keep the original renders for mastering and sample comparisons.
+- `comparison.json` records the source names, start positions and length in 48 kHz frames, integrated loudness before and after, fixed gain changes in dB and output true peaks in dBTP.
+- Both clips are trimmed to the quieter measured level, with additional attenuation for peak headroom when needed. The command measures the copies again and requires agreement within 0.2 LU. It rejects silent or incomplete excerpts. Use at least 0.4 seconds and preferably several bars of music.
+- A loudness match does not establish a preference. Listen to the attack, release and space around the focal part. Compare a second section when the change affects the whole track.
+
 ## Logic
 
 Use [assist-logic](../../assist-logic/SKILL.md) for access, target checks, previews and verification. Inspect available tools on the connected server. Use a saved path for offline work. Keep edit, remote and file clocks distinct.

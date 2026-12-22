@@ -26,6 +26,8 @@ Make an A/B that can lose.
 
 Save A. Make B with one meaningful change. Render or switch the same range, bus path, lead-in and tails. Trim **monitoring copies** by fixed gain so comparable active phrases have similar perceived level. A loudness meter over the same passage is a starting point. Keep headroom and avoid peak normalization as the loudness test. For a dynamics change use one offset across the whole passage so the verse-to-chorus contrast survives. Switch blind when practical. Confirm on another passage and at low playback level. Keep A if the benefit vanishes or comes at an unacceptable musical cost.
 
+For two aligned renders use `npm run --silent daw -- compare A.wav B.wav --start 48 --end 60 --out output/chorus` with FFmpeg installed. Add `--b-start 50` if B has two seconds of extra count-in.
+
 ## mono-check
 
 Separate stereo cancellation from a balance change.
