@@ -1,6 +1,6 @@
 ---
 name: assist-logic
-description: Use the FTMI MCP on macOS to inventory Logic Pro projects, Audio Units, tracks, inserts, LogicPad control pages, Mackie Control faders, pan and plug-in parameters, sampler patches and Event List notes. Use for quiet background inspection, transport, mute, solo, EQ, compressor, Piano Roll, patch and instrument requests, or to assess an optional logic-pro-ctl installation.
+description: Use the FTMI MCP on macOS to inventory Logic Pro projects, Audio Units, tracks, inserts, LogicPad control pages, Mackie Control faders, pan and plug-in parameters, sampler patches and Event List notes, or to reach Logic on another Mac as a Logic Remote and send its key commands. Use for quiet background inspection, transport, mute, solo, EQ, compressor, Piano Roll, patch and instrument requests, or to assess an optional logic-pro-ctl installation.
 ---
 
 # Assist a Logic session
@@ -25,6 +25,16 @@ Use the [first connection and troubleshooting guide](../../integrations/logic-mc
 5. For faders and pan, require a stopped project, Flip off and no automation writing. In `PN`, use `logic_mackie_view` for `bank_next`, `bank_previous` or `select_track`. Verify the new bank. Selection may auto-arm an instrument. Preview `logic_mackie_mix` with an exact strip, a matching physical slot, `control` and `value`. Read both returned fader or pan feedback and the Logic header. Save the original raw step for restoration.
 6. For plug-ins, read [the page workflow](../../integrations/logic-mcp/MACKIE.md#inspect-and-turn-a-plug-in-control). Use `logic_mackie_view` for `inserts` or `instruments`. Check the LCD before `open_effect` or `open_instrument`. These actions require `allow_editor=true` and may briefly open a window. Skip them when windows must stay hidden. Use `logic_mackie_parameters` to verify the full caption and read the page. Only use `logic_mackie_turn` with its current `page_signature`, an exact encoder slot and signed ticks. A changed display verifies a relative edit only.
 7. For every step use the preview token with the same arguments on apply. Stop on lost feedback or uncertain delivery. Re-read after any timeout, dialog or relaunch. Check the MCU assignment in Setup if pairing was lost. Return to the original page or bank when verified, and close only ports you opened.
+
+## Work through key commands
+
+Use this for actions the other tools do not cover, for a Logic on another Mac or for Logic 11. Read `logic_command_guide` before the first command.
+
+1. Follow the [network guide](../../integrations/logic-mcp/NETWORK.md). List with `logic_remote`, agree with the musician which Logic to use and connect. Logic does not say which project is open, so ask before the first change.
+2. Find commands with `logic_command_inventory`. Read the selection with `logic_remote_state` section `regions` where Logic 11 gives it. Send one command at a time and read `taken` and `effect` before the next.
+3. Treat `effect.changed=null` as unknown. Never repeat a command blindly. Report a dialog and let the musician answer it.
+4. Take back only your own work with `logic_remote_undo`. Pattern steps are switched back with `logic_remote_pattern`, since Logic keeps no undo step for them.
+5. The [bridge](../../integrations/logic-mcp/BRIDGE.md) is for Logic Pro X 10.6.2 and only when the musician has started Logic through it. Never quit or relaunch Logic to get it. Avoid sending one change through both routes.
 
 ## Check a take
 

@@ -1,0 +1,51 @@
+# Reach Logic over the network
+
+FTMI can connect to Logic the way Apple's Logic Remote does. The Logic may run on this Mac or on another one in the same network. Nothing is loaded into Logic and Accessibility is not needed. Tested with Logic Pro X 10.6.2 and Logic Pro 11.1.2.
+
+## A first request for the agent
+
+> Find the Logics on my network and connect to the one on my MacBook. Tell me what is selected, list the regions of each track and leave everything as it is.
+
+## Connect
+
+1. Build with `./build.sh` and reconnect the MCP client. `tools/list` shows seven tools named `logic_remote…` and `logic_command…`.
+2. Open a project in Logic. Call `logic_remote` to list the Logics, then connect with the exact name and `apply=true`.
+3. The first time Logic asks its user whether to let **scadasl FTMI** in. Answer on that Mac.
+4. If macOS asks about incoming connections for **mcprobe**, allow them. The helper installs itself as `~/Library/Application Support/FTMI/mcprobe` and runs from there, because the macOS firewall keeps no rule for a program inside Documents. After a rebuild the first attempt can fail. The next one follows by itself.
+
+Logic does not tell a remote which project is open. Ask the musician before the first change.
+
+## Tools
+
+| Tool | What it does |
+| --- | --- |
+| `logic_remote` | List the Logics on the network, connect to one or disconnect |
+| `logic_remote_state` | Transport, undo names and selected track. Sections add tracks, regions with bars and selection (Logic 11) or mixer strips with plug-ins |
+| `logic_remote_command` | Preview or send one key command by number or exact name. A refusal comes with Logic's own reason |
+| `logic_remote_undo` | Take back the last action, only if it was sent from this session |
+| `logic_remote_pattern` | Read the selected Step Sequencer pattern, or switch steps and read them back |
+| `logic_command_inventory` | Search every key command of either version, with what is known of each from use |
+| `logic_command_guide` | Rules for results, refusals, dialogs and undo, with recipes for tasks that take several commands |
+
+Start with `logic_command_guide`. A command acts on what is selected and focused in Logic at that moment. In Logic 11 the preview names the regions it will act on.
+
+## Read the result
+
+- `taken=false` means Logic refused and nothing happened.
+- `effect.changed=true` names what moved. `null` means Logic took the command and showed nothing, which is not the same as no change.
+- Commands that delete, record, open a dialog or cannot be undone need to be named in `allow`. The names are matched by words, so this is a safety net and not a guarantee. Commands that close the project or quit Logic are never sent.
+- Switching pattern steps is not an undo step in Logic. To take it back, switch the steps back.
+
+## Limits
+
+- Notes of ordinary MIDI regions, fader moves, plug-in parameters and answers to Logic's dialogs are not available on this route. Use the [Mackie](MACKIE.md), [LogicPad](INVENTORY.md) and [Event List](READBACK.md) tools on the local Mac.
+- Logic 10.6.2 comes to the front on every network command and does not report regions. On that version prefer the [bridge](BRIDGE.md).
+- A locked screen on the other Mac makes Logic refuse most commands with "no key focus window".
+- If the server was killed while connected, the next connection takes about 11 seconds.
+- What the helper learns about single commands is kept in `~/Library/Application Support/FTMI/command-status.tsv`. Project contents stay in memory.
+
+FTMI is not affiliated with Apple. The protocol is undocumented and can change with any Logic update.
+
+## What was checked
+
+On 22 December 2026, against Logic Pro 11.1.2 on another Mac: connecting, reading 27 tracks and 42 regions with their selection, creating a track and a pattern, switching steps with read-back and undoing all of it. With Logic Pro X 10.6.2: transport and the full command table. Commands without a finding in the inventory are untested. `Tests/netremote.py` runs the real helper against a stand-in Logic.

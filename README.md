@@ -174,7 +174,7 @@ Already in REAPER? The skill includes optional Lua actions for inspecting the op
 
 Working from a saved `.logicx` package? [Check the session metadata and audio files](docs/rehearsal-kit.md#optional-logic-checks) without opening Logic. An optional FFmpeg step prepares AIFF takes for listening. Check edits, vocal comping and plug-in processing against a bounce before using the raw files as the final mix.
 
-**[FTMI for Logic Pro](integrations/logic-mcp/README.md)** gives your agent 60 local MCP tools on macOS. Try a question about the open session, compare sounds with Logic closed or make a reversible change on a project copy.
+**[FTMI for Logic Pro](integrations/logic-mcp/README.md)** gives your agent 67 local MCP tools on macOS. Try a question about the open session, compare sounds with Logic closed or make a reversible change on a project copy.
 
 > Which tracks have a compressor? Show me the instruments installed on this Mac and flag the tracks you haven't seen. Leave my windows and selection alone.
 
@@ -192,6 +192,8 @@ Working from a saved `.logicx` package? [Check the session metadata and audio fi
 | Find an EQ band or a synth parameter and check its value after a move | [Use LogicPad](integrations/logic-mcp/INVENTORY.md#explore-the-current-plug-in) |
 | Select notes in the Piano Roll or create a separate MIDI take | [Edit MIDI](integrations/logic-mcp/MIDI.md) |
 | Listen to both versions and keep the WAVs | [Capture an A/B](integrations/logic-mcp/MIDI.md#record-an-ab) |
+| Reach Logic 10.6.2 or 11 on this or another Mac, send any key command, edit a pattern | [Connect over the network](integrations/logic-mcp/NETWORK.md) |
+| Work in Logic 10.6.2 without it taking the focus | [Use the bridge](integrations/logic-mcp/BRIDGE.md) |
 
 From the repository root on a Mac with Python 3.12, Xcode Command Line Tools and Node.js installed, run
 

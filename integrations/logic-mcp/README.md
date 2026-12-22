@@ -1,8 +1,8 @@
 # FTMI for Logic Pro
 
-Give a music agent a local connection to Logic Pro. Find out which instrument is playing, inspect its controls, try a MIDI variation and record the result. The bridge exposes **60 MCP tools** over stdio on macOS.
+Give a music agent a local connection to Logic Pro. Find out which instrument is playing, inspect its controls, try a MIDI variation and record the result. The bridge exposes **67 MCP tools** over stdio on macOS.
 
-[Set up](#set-up) · [Upgrade](#upgrade-an-existing-connection) · [Pair Mackie Control](MACKIE.md) · [See what was tested](#checks-and-limitations)
+[Set up](#set-up) · [Upgrade](#upgrade-an-existing-connection) · [Pair Mackie Control](MACKIE.md) · [Connect over the network](NETWORK.md) · [See what was tested](#checks-and-limitations)
 
 With Logic closed, you can inspect a saved project, edit MIDI files and render sampler takes. For live work, start with a stopped project and a visible Tracks window. Add a control surface only when your workflow needs one.
 
@@ -15,6 +15,8 @@ With Logic closed, you can inspect a saved project, edit MIDI files and render s
 | [Check a MIDI import](READBACK.md#verify-a-midi-region-against-a-file) | Read the Event List and compare notes, CC and program changes with the source file. |
 | [Connect Mackie Control](MACKIE.md) | Pair the virtual surface, move faders and pan, then browse and turn effect and instrument controls. |
 | [Instrument A/B](MIDI.md#record-an-ab) | Browse the Library, audition a chord or phrase and capture Logic output to WAV. |
+| [Logic on the network](NETWORK.md) | Connect to Logic 10.6.2 or 11 on this or another Mac as a Logic Remote. Send any key command, read regions and edit patterns. |
+| [Inside Logic 10.6.2](BRIDGE.md) | Optional. Send key commands without taking the focus and see what they changed. |
 
 The [FTMI plugin](../../plugin.json) packages [assist-logic](../../skills/assist-logic/SKILL.md) and [humanize-midi](../../skills/humanize-midi/SKILL.md) alongside the two rehearsal skills. The player runs independently.
 
@@ -56,7 +58,9 @@ For a first read, open a project with a visible Tracks window and stop recording
 
 Update the copy your client launches. From that repository's root, run `integrations/logic-mcp/check.sh` to rebuild the native helpers and test the server. If the Python environment is missing or the lockfile changed, run `integrations/logic-mcp/setup.sh` first. Reconnect the client and check `tools/list`. An older session can keep its cached list until you start a new one.
 
-The update from 49 to 60 tools adds three workflows.
+The update from 60 to 67 tools adds the [network route](NETWORK.md): `logic_remote`, `logic_remote_state`, `logic_remote_command`, `logic_remote_undo`, `logic_remote_pattern`, `logic_command_inventory` and `logic_command_guide`. Five more tools appear with the optional [bridge](BRIDGE.md) for Logic 10.6.2.
+
+The update from 49 to 60 tools added three workflows.
 
 | Workflow | Tools | What to check |
 | --- | --- | --- |
@@ -131,6 +135,6 @@ If the musician explicitly wants to use the external logic-pro-ctl surface, chec
 
 ## Checks and limitations
 
-`./check.sh` runs offline fixtures, an offline GM render and match when the system bank is present, two private CoreMIDI loopbacks, Scripter tests and a stdio check that discovers the tools and previews MIDI edits. `./check.sh --live` uses a live stdio session check instead of the offline preview with an already open project, readable track headers and transport controls. It previews changes without committing them. Its console output can include project names.
+`./check.sh` runs offline fixtures, an offline GM render and match when the system bank is present, two private CoreMIDI loopbacks, Scripter tests, the network helper and the 10.6.2 bridge against stand-ins for Logic, and a stdio check that discovers the tools and previews MIDI edits. `./check.sh --live` uses a live stdio session check instead of the offline preview with an already open project, readable track headers and transport controls. It previews changes without committing them. Its console output can include project names.
 
 Manual tests used a copy of Gulyayu in English Logic Pro X 10.6.2 on Apple Silicon and macOS 13.6.5. See the [Mackie round trips](MACKIE.md#what-was-checked) for fader, pan, Compressor and Sampler results, and the [sampler and Event List checks](READBACK.md#local-validation) for patch rankings and a 532-note comparison. Other UI versions, layouts and plug-ins can expose different controls. The automated live test does not write plug-in parameters or change a user's project.

@@ -1,0 +1,52 @@
+# What is known of single commands: version, route (bridge: inside Logic; network: as a Logic Remote), number, name, status, date, note.
+# The last line of a command counts. Statuses: netremote/inventory.py (MEANING). What a Mac finds by itself goes to ~/Library/Application Support/FTMI.
+10.6.2	bridge	3	Play	ready	2026-12-22	transport checked
+10.6.2	bridge	5	Stop	ready	2026-12-22	transport checked
+10.6.2	bridge	347	Deselect All	ready	2026-12-22	the project stays as it is
+10.6.2	bridge	766	Select All	ready	2026-12-22	the project stays as it is
+10.6.2	bridge	151	Create Pattern Region/Cell	ready	2026-12-22	Undo put the project back
+10.6.2	bridge	367	Nudge Region/Event Position Right by Tick	ready	2026-12-22	Undo put the project back
+10.6.2	bridge	371	Nudge Region/Event Position Right by Beat	ready	2026-12-22	Undo put the project back, Redo did it again
+10.6.2	bridge	574	Split Regions/Events at Playhead Position	ready	2026-12-22	may ask about notes; Undo put the project back
+10.6.2	bridge	761	Undo	ready	2026-12-22	checked along with the others
+10.6.2	bridge	796	Redo	ready	2026-12-22	checked with Nudge and New Audio Track
+10.6.2	bridge	1795	New Audio Track	ready	2026-12-22	Undo put the project back
+10.6.2	bridge	90	Join Regions/Notes	caution	2026-12-22	after Undo the points that smooth pitch bends stay
+10.6.2	network	3	Play	ready	2026-12-22	transport checked; Logic comes to the front on every command
+10.6.2	network	5	Stop	ready	2026-12-22	transport checked; Logic comes to the front on every command
+protocol-9	network	3	Play	ready	2026-12-22	transport checked
+protocol-9	network	5	Stop	ready	2026-12-22	transport checked
+protocol-9	network	151	Create Pattern Region/Cell	ready	2026-12-22	Undo Insert; undone
+protocol-9	network	1796	New Software Instrument Track	ready	2026-12-22	Undo Create Track; undone
+protocol-9	network	761	Undo	ready	2026-12-22	checked along with the others
+protocol-9	network	2968	Toggle Selected Step	ready	2026-12-22	Edit mode value changed; undone; 2909 gives the focus
+protocol-9	network	83	Select Next Region/Cell on Focused Track	accepted	2026-12-22	
+protocol-9	network	766	Select All	accepted	2026-12-22	
+protocol-9	network	1272	Select Previous Track	accepted	2026-12-22	
+protocol-9	network	1273	Select Next Track	accepted	2026-12-22	
+protocol-9	network	2315	Cycle Through Window Views	accepted	2026-12-22	not while the screen is locked
+protocol-9	network	2316	Cycle Through Window Views (counter-clockwise)	accepted	2026-12-22	not while the screen is locked
+protocol-9	network	2875	Select Next Step	accepted	2026-12-22	2909 gives the focus
+protocol-9	network	2894	Show/Hide Step Sequencer	accepted	2026-12-22	does not give the editor the focus
+protocol-9	network	2909	Open Step Sequencer…	accepted	2026-12-22	opens a window of its own with the focus
+protocol-9	network	2566	Convert to Pattern Region/Cell	refused	2026-12-22	there are no MIDI regions selected
+protocol-9	network	1860	New Drummer SI Track	ready	2026-12-22	Undo Create Track; undone, label and track count as before
+protocol-9	network	3904	Select Newest Region	accepted	2026-12-22	
+protocol-9	network	1402	Region Gain +1 dB	ready	2026-12-22	Undo Gain Parameter Change; undone, label and track count as before
+protocol-9	network	1404	Region Gain +0.1 dB	ready	2026-12-22	Undo Gain Parameter Change; undone, label and track count as before
+protocol-9	network	367	Nudge Region/Event Position Right by Tick	ready	2026-12-22	Undo Nudge; undone, label and track count as before
+protocol-9	network	371	Nudge Region/Event Position Right by Beat	ready	2026-12-22	Undo Nudge; undone, label and track count as before
+protocol-9	network	1795	New Audio Track	ready	2026-12-22	Undo Create Track; undone, label and track count as before
+protocol-9	network	3332	Create Chord	refused	2026-12-22	Command not available because there are no Session Player regions selected.
+protocol-9	network	1861	New Bass Player SI Track	ready	2026-12-22	Undo Create Track; undone, label and track count as before
+protocol-9	network	391	Transpose KeySignature/Chord/Region/Event +1 Semitone, Nudge Automation Up 1 Step or Move Marquee Selection Up 1 Track	refused	2026-12-22	Command not available because the view is not in Automation or Flex Pitch mode.
+protocol-9	network	110	Quantize Selected Regions/Cells/Events	accepted	2026-12-22	
+protocol-9	network	765	Delete	refused	2026-12-22	Logic beeped and gave no reason.
+protocol-9	network	90	Join Regions/Notes	refused	2026-12-22	Command not available because less than two Regions are selected.
+protocol-9	network	1862	New Keyboard Player SI Track	ready	2026-12-22	Undo Create Track; undone, label and track count as before
+protocol-9	network	574	Split Regions/Events at Playhead Position	accepted	2026-12-22	
+protocol-9	network	1403	Region Gain -1 dB	accepted	2026-12-22	
+protocol-9	network	347	Deselect All	accepted	2026-12-22	
+protocol-9	network	766	Select All	ready	2026-12-22	selection
+protocol-9	network	347	Deselect All	ready	2026-12-22	selection
+protocol-9	network	355	Select Next Region/Cell/Event or Move Marquee End (or Marquee Point) to Next Transient	ready	2026-12-22	selection

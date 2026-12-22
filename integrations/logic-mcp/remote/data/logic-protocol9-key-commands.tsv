@@ -1,0 +1,2007 @@
+# Key commands of Logic Pro 11.1.2 (6162, protocol 9), as it told them over the network 2026-12-22.
+# Format: <number>	<group>	<name>, as Logic gives them. Names only: Logic has no descriptions.
+7	Global Commands	Record
+1	Global Commands	Record / Record Repeat
+6	Global Commands	Record Repeat
+2	Global Commands	Record Toggle
+8	Global Commands	Record / Record Toggle
+9	Global Commands	Discard Recording and Return to Last Play Position
+1334	Global Commands	Record into Cell
+542	Global Commands	Capture as Recording
+543	Global Commands	Capture as Recording and Play
+3	Global Commands	Play
+4	Global Commands	Pause
+5	Global Commands	Stop
+535	Global Commands	Play or Stop
+2681	Global Commands	Preview Selection-Based Processing
+1270	Global Commands	Stop or Play From Last Position
+1271	Global Commands	Play or Stop and Go to Last Locate Position
+10	Global Commands	Rewind
+11	Global Commands	Forward
+12	Global Commands	Fast Rewind
+13	Global Commands	Fast Forward
+1286	Global Commands	Rewind by Transient
+1285	Global Commands	Forward by Transient
+688	Global Commands	Rewind one Frame
+689	Global Commands	Forward one Frame
+691	Global Commands	Rewind by Division Value
+692	Global Commands	Forward by Division Value
+2529	Global Commands	Rewind one 1/8 Note
+2530	Global Commands	Forward one 1/8 Note
+2531	Global Commands	Rewind one 1/16 Note
+2532	Global Commands	Forward one 1/16 Note
+2594	Global Commands	Rewind by Nudge Value
+2595	Global Commands	Forward by Nudge Value
+1010	Global Commands	Shuttle Rewind
+1011	Global Commands	Shuttle Forward
+18	Global Commands	Scrub Rewind
+19	Global Commands	Scrub Forward
+14	Global Commands	Play from Beginning
+496	Global Commands	Play from Previous Bar
+472	Global Commands	Play from Left Locator
+473	Global Commands	Play from Right Locator
+683	Global Commands	Play from Left Window Edge
+480	Global Commands	Go to Left Locator
+481	Global Commands	Go to Right Locator
+526	Global Commands	Go to Last Locate Position
+527	Global Commands	Stop and Go to Last Locate Position
+687	Global Commands	Stop and Go to Left Locator
+1236	Global Commands	Stop and Go to Beginning
+503	Global Commands	Set Left Locator by Playhead
+507	Global Commands	Set Left Locator by Rounded Playhead
+505	Global Commands	Set Punch In Locator by Playhead
+509	Global Commands	Set Punch In Locator by Rounded Playhead
+504	Global Commands	Set Right Locator by Playhead
+508	Global Commands	Set Right Locator by Rounded Playhead
+506	Global Commands	Set Punch Out Locator by Playhead
+510	Global Commands	Set Punch Out Locator Point by Rounded Playhead
+1331	Global Commands	Set Locators/Loop by Regions/Events/Marquee
+100	Global Commands	Set Locators/Loop by Regions/Events/Marquee and Enable Cycle/Loop
+1332	Global Commands	Set Rounded Locators/Loop by Regions/Events/Marquee
+123	Global Commands	Set Rounded Locators/Loop by Regions/Events/Marquee and Enable Cycle/Loop
+34	Global Commands	Set Locators and Play
+26	Global Commands	Set Rounded Locators and Play
+37	Global Commands	Set Rounded Locators and Cycle Play
+501	Global Commands	Set Rounded Locators and Record
+502	Global Commands	Set Rounded Locators and Cycle Record
+544	Global Commands	Play from Selection
+1287	Global Commands	Set Punch Locators by Regions/Events/Marquee
+1288	Global Commands	Set Rounded Punch Locators by Regions/Events
+1289	Global Commands	Set Punch Locators by Cycle Locators
+698	Global Commands	Skip Cycle
+699	Global Commands	Move Locators Forward by Cycle Length / Loop Forward by Loop Length
+700	Global Commands	Move Locators Backwards by Cycle Length / Loop Backwards by Loop Length
+703	Global Commands	Move Locators/Loop Forward by 1 Bar
+704	Global Commands	Move Locators/Loop Backwards by 1 Bar
+1388	Global Commands	Double Cycle/Loop Length
+1389	Global Commands	Halve Cycle/Loop Length
+1279	Global Commands	Toggle Auto Set Locators
+682	Global Commands	Go to Selection Start
+1221	Global Commands	Go to Selection End
+1239	Global Commands	Go to Beginning of First Region
+1240	Global Commands	Go to End of Last Region
+1222	Global Commands	Go to Beginning
+1241	Global Commands	Go to End
+1230	Global Commands	Select Previous Section for Realtime Comping
+513	Global Commands	Create Marker
+528	Global Commands	Create Marker without rounding
+1191	Global Commands	Create Marker for Selected Regions
+2564	Global Commands	Create Marker by Cycle Area
+514	Global Commands	Delete Marker
+517	Global Commands	Open Marker List
+519	Global Commands	Open Marker Text
+695	Global Commands	Set Locators by Marker and Enable Cycle
+696	Global Commands	Set Locators by Previous Marker and Enable Cycle
+697	Global Commands	Set Locators by Next Marker and Enable Cycle
+1330	Global Commands	Go to Previous Marker
+1329	Global Commands	Go to Next Marker
+516	Global Commands	Go to Previous Marker And Set Locators
+515	Global Commands	Go to Next Marker And Set Locators
+1192	Global Commands	Rename Marker
+521	Global Commands	Go to Marker Number 1
+522	Global Commands	Go to Marker Number 2
+523	Global Commands	Go to Marker Number 3
+524	Global Commands	Go to Marker Number 4
+525	Global Commands	Go to Marker Number 5
+546	Global Commands	Go to Marker Number 6
+547	Global Commands	Go to Marker Number 7
+548	Global Commands	Go to Marker Number 8
+549	Global Commands	Go to Marker Number 9
+670	Global Commands	Go to Marker Number 10
+671	Global Commands	Go to Marker Number 11
+672	Global Commands	Go to Marker Number 12
+673	Global Commands	Go to Marker Number 13
+674	Global Commands	Go to Marker Number 14
+675	Global Commands	Go to Marker Number 15
+676	Global Commands	Go to Marker Number 16
+677	Global Commands	Go to Marker Number 17
+678	Global Commands	Go to Marker Number 18
+679	Global Commands	Go to Marker Number 19
+680	Global Commands	Go to Marker Number 20
+2362	Global Commands	Create Arrangement Marker
+707	Global Commands	Select Previous Project
+708	Global Commands	Select Next Project
+711	Global Commands	Select Project 1
+712	Global Commands	Select Project 2
+713	Global Commands	Select Project 3
+714	Global Commands	Select Project 4
+715	Global Commands	Select Project 5
+716	Global Commands	Select Project 6
+717	Global Commands	Select Project 7
+718	Global Commands	Select Project 8
+719	Global Commands	Select Project 9
+720	Global Commands	Select Project 10
+721	Global Commands	Select Project 11
+722	Global Commands	Select Project 12
+723	Global Commands	Select Project 13
+724	Global Commands	Select Project 14
+725	Global Commands	Select Project 15
+726	Global Commands	Select Project 16
+727	Global Commands	Select Project 17
+728	Global Commands	Select Project 18
+729	Global Commands	Select Project 19
+730	Global Commands	Select Project 20
+15	Global Commands	Toggle Cycle Mode
+16	Global Commands	Toggle Autopunch Mode
+20	Global Commands	Toggle Replace
+17	Global Commands	Toggle Region Solo
+25	Global Commands	Toggle Solo Tracks (Channel Strips) of Selected Regions/Cells
+121	Global Commands	Engage Solo Tracks (Channel Strips) of Selected Regions/Cells
+482	Global Commands	Set Solo Lock Mode
+701	Global Commands	Reselect Solo-Locked Regions
+1040	Global Commands	Clear/Recall Solo
+1041	Global Commands	Mute off for all
+1042	Global Commands	Record off for all
+23	Global Commands	Toggle Sync intern/extern
+532	Global Commands	Tap Tempo
+24	Global Commands	Toggle MIDI Machine Control
+1904	Global Commands	Toggle Cycle Preview
+470	Global Commands	Set Next Higher Division
+471	Global Commands	Set Next Lower Division
+2300	Global Commands	Set Division Value to 1/4 Note
+2302	Global Commands	Set Division Value to 1/8 Note
+2304	Global Commands	Set Division Value to 1/16 Note
+2306	Global Commands	Set Division Value to 1/32 Note
+2308	Global Commands	Set Division Value to 1/64 Note
+2310	Global Commands	Set Division Value to 1/128 Note
+2301	Global Commands	Set Division Value to 1/4 Triplet (1/6)
+2303	Global Commands	Set Division Value to 1/8 Triplet (1/12)
+2305	Global Commands	Set Division Value to 1/16 Triplet (1/24)
+2307	Global Commands	Set Division Value to 1/32 Triplet (1/48)
+2309	Global Commands	Set Division Value to 1/64 Triplet (1/96)
+2299	Global Commands	Set Division Value to 1/128 Triplet (1/192)
+474	Global Commands	Toggle Metronome Click
+1291	Global Commands	Toggle Count-in
+27	Global Commands	Send Reset Controllers
+29	Global Commands	Send discrete Note Offs (Panic)
+28	Global Commands	Send Maximum Volume
+122	Global Commands	Send Used Instruments MIDI Settings
+38	Global Commands	Send All Current Fader Values except Sysex
+541	Global Commands	Send All Current Fader Values
+1225	Global Commands	Delete Screenset
+479	Global Commands	Lock/Unlock Current Screenset
+478	Global Commands	Revert to Saved Screenset
+533	Global Commands	Next Screenset
+534	Global Commands	Previous Screenset
+1001	Global Commands	Recall Screenset 1
+1002	Global Commands	Recall Screenset 2
+1003	Global Commands	Recall Screenset 3
+1004	Global Commands	Recall Screenset 4
+1005	Global Commands	Recall Screenset 5
+1006	Global Commands	Recall Screenset 6
+1007	Global Commands	Recall Screenset 7
+1008	Global Commands	Recall Screenset 8
+1009	Global Commands	Recall Screenset 9
+1261	Global Commands	Recall Screenset 1x
+1262	Global Commands	Recall Screenset 2x
+1263	Global Commands	Recall Screenset 3x
+1264	Global Commands	Recall Screenset 4x
+1265	Global Commands	Recall Screenset 5x
+1266	Global Commands	Recall Screenset 6x
+1267	Global Commands	Recall Screenset 7x
+1268	Global Commands	Recall Screenset 8x
+1269	Global Commands	Recall Screenset 9x
+33	Global Commands	Region Inspector Float
+1367	Global Commands	Open Smart Tempo Settings…
+2317	Global Commands	Open Chord Grid Library…
+1295	Global Commands	Open Smart Controls…
+2909	Global Commands	Open Step Sequencer…
+775	Global Commands	Open Transform…
+495	Global Commands	Open Environment…
+1318	Global Commands	Note Repeat
+1319	Global Commands	Spot Erase
+498	Global Commands	Open Audio File Editor…
+2904	Global Commands	Open Smart Tempo Editor…
+2905	Global Commands	Open Audio Track Editor
+475	Global Commands	Show/Hide Event Float
+733	Global Commands	Show/Hide Event List
+734	Global Commands	Show/Hide Main Window
+735	Global Commands	Show/Hide Mixer
+1296	Global Commands	Show/Hide Smart Controls
+1396	Global Commands	Show/Hide Keyswitches
+1397	Global Commands	Show/Hide Keyswitches Window
+736	Global Commands	Show/Hide Score Editor
+248	Global Commands	Show/Hide Staff Style Window
+249	Global Commands	Show/Hide Score Sets Window
+839	Global Commands	Show/Hide Text Style Window
+2894	Global Commands	Show/Hide Step Sequencer
+737	Global Commands	Show/Hide Transform
+738	Global Commands	Show/Hide Step Editor
+739	Global Commands	Show/Hide Piano Roll
+740	Global Commands	Show/Hide Transport Float
+741	Global Commands	Show/Hide Environment
+1208	Global Commands	Show/Hide Step Input Keyboard
+742	Global Commands	Show/Hide Project Audio
+748	Global Commands	Show/Hide Loop Browser
+749	Global Commands	Show/Hide Library
+3404	Global Commands	Search Patch
+750	Global Commands	Show/Hide File Browser
+1309	Global Commands	Show/Hide Audio Track Editor
+743	Global Commands	Show/Hide Audio File Editor
+747	Global Commands	Show/Hide Marker List
+746	Global Commands	Show/Hide Tempo List
+744	Global Commands	Show/Hide Signature List
+1290	Global Commands	Show/Hide Quick Help
+1351	Global Commands	Switch Quick Help Appearance between Bubbles and Inspector Pane/Float Window
+1293	Global Commands	Show Detailed Help
+1352	Global Commands	Show/Hide Help Tags
+583	Global Commands	Open in External Sample Editor
+500	Global Commands	Open Tempo Operations…
+531	Global Commands	Open Tempo Interpreter…
+483	Global Commands	Show/Hide Colors
+1297	Global Commands	Enter/Exit Full Screen
+1299	Global Commands	Show/Hide Tuner
+1336	Global Commands	Toggle MIDI Remote for Articulation Switches
+1306	Global Commands	Show/Hide Movie Window
+1220	Global Commands	Remove Movie
+1196	Global Commands	Import Audio from Movie
+1198	Global Commands	Create Movie Scene Cut Markers (Auto Range)
+1199	Global Commands	Remove Movie Scene Cut Markers (Auto Range)
+1320	Global Commands	Mute Movie Audio On/Off
+1321	Global Commands	Solo Movie Audio On/Off
+1322	Global Commands	Set Movie Region Start to Playhead
+1323	Global Commands	Set Movie Region End to Playhead
+1326	Global Commands	Reset Movie Region
+1324	Global Commands	Move Movie Region (and SMPTE Position) to Project Start
+1325	Global Commands	Move Movie Region (and SMPTE Position) to Playhead
+1346	Global Commands	Move Movie Region to Playhead
+1347	Global Commands	Show Movie in Finder
+511	Global Commands	Toggle Level of Input Channel Strips
+602	Global Commands	Toggle Level of Audio Channel Strips
+603	Global Commands	Toggle Level of Auxiliary Channel Strips
+604	Global Commands	Toggle Level of Bus Channel Strips
+605	Global Commands	Toggle Level of Output Channel Strips
+1012	Global Commands	Toggle Selected Tracks or Channel Strips Automation Off/Read
+1013	Global Commands	Set Selected Tracks or Channel Strips to Automation Read
+1014	Global Commands	Toggle Selected Tracks or Channel Strips Automation Touch/Read
+1015	Global Commands	Toggle Selected Tracks or Channel Strips Automation Latch/Read
+1016	Global Commands	Toggle Selected Tracks or Channel Strips Automation Write/Read
+2270	Global Commands	Toggle Selected Tracks or Channel Strips Automation Trim Mode
+2272	Global Commands	Toggle Selected Tracks or Channel Strips Automation Write Relative Mode
+2598	Global Commands	Toggle Selected Tracks or Channel Strips Record Region Automation Mode
+1019	Global Commands	Set All Tracks to Automation Off
+1020	Global Commands	Set All Tracks to Automation Read
+1021	Global Commands	Set All Tracks to Automation Touch
+1022	Global Commands	Set All Tracks to Automation Latch
+1023	Global Commands	Set All Tracks to Automation Write
+1200	Global Commands	Toggle Writing Volume Automation in Write Mode
+1201	Global Commands	Toggle Writing Pan Automation in Write Mode
+1202	Global Commands	Toggle Writing Mute Automation in Write Mode
+1203	Global Commands	Toggle Writing Send Levels Automation in Write Mode
+1204	Global Commands	Toggle Writing Plug-in parameters Automation in Write Mode
+1205	Global Commands	Toggle Writing Solo Automation in Write Mode
+1030	Global Commands	Toggle Automation Quick Access
+1275	Global Commands	Set Move Track Automation with Regions to Never
+1276	Global Commands	Set Move Track Automation with Regions to Always
+1277	Global Commands	Set Move Track Automation with Regions to Ask
+1278	Global Commands	Move Track Automation with Regions
+1378	Global Commands	Toggle Autoselect Automation Parameter in Read Mode
+1031	Global Commands	Enable/Disable Groups
+1280	Global Commands	Show/Hide Groups Window
+2370	Global Commands	Create Group for Selected Channel Strips / Tracks
+2551	Global Commands	Delete Selected Groups
+2552	Global Commands	Delete Unused Groups
+2553	Global Commands	Select Members of Selected Groups
+2554	Global Commands	Add Selected Channel Strips to Selected Groups
+2555	Global Commands	Remove Selected Channel Strips from Selected Groups
+2556	Global Commands	Copy Group Settings
+2557	Global Commands	Paste Group Settings
+3098	Global Commands	Define Group Settings as Default
+968	Global Commands	Select Members of Group 1
+969	Global Commands	Select Members of Group 2
+970	Global Commands	Select Members of Group 3
+971	Global Commands	Select Members of Group 4
+972	Global Commands	Select Members of Group 5
+973	Global Commands	Select Members of Group 6
+974	Global Commands	Select Members of Group 7
+975	Global Commands	Select Members of Group 8
+976	Global Commands	Select Members of Group 9
+977	Global Commands	Select Members of Group 10
+978	Global Commands	Select Members of Group 11
+979	Global Commands	Select Members of Group 12
+980	Global Commands	Select Members of Group 13
+981	Global Commands	Select Members of Group 14
+982	Global Commands	Select Members of Group 15
+983	Global Commands	Select Members of Group 16
+984	Global Commands	Select Members of Group 17
+985	Global Commands	Select Members of Group 18
+986	Global Commands	Select Members of Group 19
+987	Global Commands	Select Members of Group 20
+988	Global Commands	Select Members of Group 21
+989	Global Commands	Select Members of Group 22
+990	Global Commands	Select Members of Group 23
+991	Global Commands	Select Members of Group 24
+992	Global Commands	Select Members of Group 25
+993	Global Commands	Select Members of Group 26
+994	Global Commands	Select Members of Group 27
+995	Global Commands	Select Members of Group 28
+996	Global Commands	Select Members of Group 29
+997	Global Commands	Select Members of Group 30
+998	Global Commands	Select Members of Group 31
+999	Global Commands	Select Members of Group 32
+3100	Global Commands	Select Members of Group 33
+3101	Global Commands	Select Members of Group 34
+3102	Global Commands	Select Members of Group 35
+3103	Global Commands	Select Members of Group 36
+3104	Global Commands	Select Members of Group 37
+3105	Global Commands	Select Members of Group 38
+3106	Global Commands	Select Members of Group 39
+3107	Global Commands	Select Members of Group 40
+3108	Global Commands	Select Members of Group 41
+3109	Global Commands	Select Members of Group 42
+3110	Global Commands	Select Members of Group 43
+3111	Global Commands	Select Members of Group 44
+3112	Global Commands	Select Members of Group 45
+3113	Global Commands	Select Members of Group 46
+3114	Global Commands	Select Members of Group 47
+3115	Global Commands	Select Members of Group 48
+3116	Global Commands	Select Members of Group 49
+3117	Global Commands	Select Members of Group 50
+3118	Global Commands	Select Members of Group 51
+3119	Global Commands	Select Members of Group 52
+3120	Global Commands	Select Members of Group 53
+3121	Global Commands	Select Members of Group 54
+3122	Global Commands	Select Members of Group 55
+3123	Global Commands	Select Members of Group 56
+3124	Global Commands	Select Members of Group 57
+3125	Global Commands	Select Members of Group 58
+3126	Global Commands	Select Members of Group 59
+3127	Global Commands	Select Members of Group 60
+3128	Global Commands	Select Members of Group 61
+3129	Global Commands	Select Members of Group 62
+3130	Global Commands	Select Members of Group 63
+3131	Global Commands	Select Members of Group 64
+1776	Global Commands	Toggle Hide Group 1
+1777	Global Commands	Toggle Hide Group 2
+1778	Global Commands	Toggle Hide Group 3
+1779	Global Commands	Toggle Hide Group 4
+1780	Global Commands	Toggle Hide Group 5
+1781	Global Commands	Toggle Hide Group 6
+1782	Global Commands	Toggle Hide Group 7
+1783	Global Commands	Toggle Hide Group 8
+1784	Global Commands	Toggle Hide Group 9
+2373	Global Commands	Toggle Hide Group 10
+2374	Global Commands	Toggle Hide Group 11
+2375	Global Commands	Toggle Hide Group 12
+2376	Global Commands	Toggle Hide Group 13
+2377	Global Commands	Toggle Hide Group 14
+2378	Global Commands	Toggle Hide Group 15
+2379	Global Commands	Toggle Hide Group 16
+2380	Global Commands	Toggle Hide Group 17
+2381	Global Commands	Toggle Hide Group 18
+2382	Global Commands	Toggle Hide Group 19
+2383	Global Commands	Toggle Hide Group 20
+2384	Global Commands	Toggle Hide Group 21
+2385	Global Commands	Toggle Hide Group 22
+2386	Global Commands	Toggle Hide Group 23
+2387	Global Commands	Toggle Hide Group 24
+2388	Global Commands	Toggle Hide Group 25
+2389	Global Commands	Toggle Hide Group 26
+2390	Global Commands	Toggle Hide Group 27
+2391	Global Commands	Toggle Hide Group 28
+2392	Global Commands	Toggle Hide Group 29
+2393	Global Commands	Toggle Hide Group 30
+2394	Global Commands	Toggle Hide Group 31
+2395	Global Commands	Toggle Hide Group 32
+3000	Global Commands	Toggle Hide Group 33
+3001	Global Commands	Toggle Hide Group 34
+3002	Global Commands	Toggle Hide Group 35
+3003	Global Commands	Toggle Hide Group 36
+3004	Global Commands	Toggle Hide Group 37
+3005	Global Commands	Toggle Hide Group 38
+3006	Global Commands	Toggle Hide Group 39
+3007	Global Commands	Toggle Hide Group 40
+3008	Global Commands	Toggle Hide Group 41
+3009	Global Commands	Toggle Hide Group 42
+3010	Global Commands	Toggle Hide Group 43
+3011	Global Commands	Toggle Hide Group 44
+3012	Global Commands	Toggle Hide Group 45
+3013	Global Commands	Toggle Hide Group 46
+3014	Global Commands	Toggle Hide Group 47
+3015	Global Commands	Toggle Hide Group 48
+3016	Global Commands	Toggle Hide Group 49
+3017	Global Commands	Toggle Hide Group 50
+3018	Global Commands	Toggle Hide Group 51
+3019	Global Commands	Toggle Hide Group 52
+3020	Global Commands	Toggle Hide Group 53
+3021	Global Commands	Toggle Hide Group 54
+3022	Global Commands	Toggle Hide Group 55
+3023	Global Commands	Toggle Hide Group 56
+3024	Global Commands	Toggle Hide Group 57
+3025	Global Commands	Toggle Hide Group 58
+3026	Global Commands	Toggle Hide Group 59
+3027	Global Commands	Toggle Hide Group 60
+3028	Global Commands	Toggle Hide Group 61
+3029	Global Commands	Toggle Hide Group 62
+3030	Global Commands	Toggle Hide Group 63
+3031	Global Commands	Toggle Hide Group 64
+1206	Global Commands	Refresh Freeze Files
+647	Global Commands	Audio Hardware Setup
+649	Global Commands	Apogee Control Panel
+669	Global Commands	Mastering Assistant…
+693	Global Commands	Toggle Varispeed
+1189	Global Commands	Toggle Allow Quick Punch-in
+694	Global Commands	Toggle Auto Input Monitoring
+1190	Global Commands	Toggle Pre-Fader Metering
+732	Global Commands	Clear Overload Flag in Audio Channel Display
+536	Global Commands	Close Project without Saving
+529	Global Commands	Close Window
+545	Global Commands	Cycle Through Windows
+799	Global Commands	Cycle Through Windows (counter-clockwise)
+537	Global Commands	Redraw current window
+1260	Global Commands	Toggle Select Regions on Track Selection
+1298	Global Commands	Toggle Select Track on Region Selection
+1272	Global Commands	Select Previous Track
+1273	Global Commands	Select Next Track
+1583	Global Commands	Select Tracks and Set Default Region/Cell Parameters by Region/Cell/Folder
+1584	Global Commands	Select Tracks of Selected Regions/Cells/Folders
+1585	Global Commands	Set Default Region/Cell Parameters by Region/Cell/Folder
+1393	Global Commands	Select All Regions of Selected Tracks
+2312	Global Commands	Hide Logic Pro Trial
+2313	Global Commands	Hide Others
+760	Global Commands	Quit
+785	Global Commands	New Empty Project
+753	Global Commands	Close Project
+754	Global Commands	Save
+2355	Global Commands	Save and Clean Up Project
+1379	Global Commands	Export All MIDI Tracks as MIDI File…
+1344	Global Commands	Export Selection as Audio File…
+2527	Global Commands	Plug-in Undo
+2528	Global Commands	Plug-in Redo
+2315	Global Commands	Cycle Through Window Views
+2316	Global Commands	Cycle Through Window Views (counter-clockwise)
+1252	Global Commands	Minimize Window
+2314	Global Commands	Minimize All Windows
+772	Global Commands	Zoom Window
+1056	Global Commands	Next Plug-in Setting for most-top Plug-in Window
+1057	Global Commands	Previous Plug-in Setting for most-top Plug-in Window
+1048	Global Commands	Next Plug-in Setting
+1049	Global Commands	Previous Plug-in Setting
+1050	Global Commands	Next Sampler Instrument
+1051	Global Commands	Previous Sampler Instrument
+1210	Global Commands	Next Plug-in Setting or Sampler Instrument
+1211	Global Commands	Previous Plug-in Setting or Sampler Instrument
+1214	Global Commands	Next Channel Strip Setting of focused Track
+1215	Global Commands	Previous Channel Strip Setting of focused Track
+1216	Global Commands	Copy Channel Strip Setting
+1217	Global Commands	Paste Channel Strip Setting
+1243	Global Commands	Paste Channel Strip Setting Plug-ins Only
+1242	Global Commands	Paste Channel Strip Setting Sends Only
+1228	Global Commands	Reset Channel Strip Setting
+1244	Global Commands	Remove Empty Insert Slots
+1245	Global Commands	Remove Bypassed Plug-ins
+1246	Global Commands	Remove All Effect Plug-ins
+1247	Global Commands	Remove All Sends
+1248	Global Commands	Bypass All Effect Plug-ins
+1229	Global Commands	Delete Channel Strip Setting
+1212	Global Commands	Next Patch, Plug-in Setting or Sampler Instrument
+1213	Global Commands	Previous Patch, Plug-in Setting or Sampler Instrument
+1231	Global Commands	Toggle Channel Strip Mute
+1232	Global Commands	Toggle Channel Strip Solo
+1233	Global Commands	Toggle Channel Strip Record Enable
+1234	Global Commands	Toggle Channel Strip Input Monitoring
+1235	Global Commands	Toggle Channel Strip Format (mono/stereo)
+1237	Global Commands	Toggle Channel Strip Arpeggiator
+1219	Global Commands	Set Plug-in Latency Compensation Mode
+1209	Global Commands	Toggle Low Latency Monitoring Mode
+1227	Global Commands	Toggle Software Monitoring
+1255	Global Commands	Show/Hide All Plug-in Windows
+1366	Global Commands	Close All Plug-in Windows
+2397	Global Commands	Open/Close Instrument Plug-in Window of focused Track
+2454	Global Commands	Open/Close Audio Insert 1 Plug-in Window of focused Track
+2455	Global Commands	Open/Close Audio Insert 2 Plug-in Window of focused Track
+2456	Global Commands	Open/Close Audio Insert 3 Plug-in Window of focused Track
+2457	Global Commands	Open/Close Audio Insert 4 Plug-in Window of focused Track
+2458	Global Commands	Open/Close Audio Insert 5 Plug-in Window of focused Track
+2459	Global Commands	Open/Close Audio Insert 6 Plug-in Window of focused Track
+2460	Global Commands	Open/Close Audio Insert 7 Plug-in Window of focused Track
+2461	Global Commands	Open/Close Audio Insert 8 Plug-in Window of focused Track
+2462	Global Commands	Open/Close Audio Insert 9 Plug-in Window of focused Track
+2463	Global Commands	Open/Close Audio Insert 10 Plug-in Window of focused Track
+2464	Global Commands	Open/Close Audio Insert 11 Plug-in Window of focused Track
+2465	Global Commands	Open/Close Audio Insert 12 Plug-in Window of focused Track
+2466	Global Commands	Open/Close Audio Insert 13 Plug-in Window of focused Track
+2467	Global Commands	Open/Close Audio Insert 14 Plug-in Window of focused Track
+2468	Global Commands	Open/Close Audio Insert 15 Plug-in Window of focused Track
+2469	Global Commands	Open/Close MIDI Insert 1 Plug-in Window of focused Track
+2470	Global Commands	Open/Close MIDI Insert 2 Plug-in Window of focused Track
+2471	Global Commands	Open/Close MIDI Insert 3 Plug-in Window of focused Track
+2472	Global Commands	Open/Close MIDI Insert 4 Plug-in Window of focused Track
+2473	Global Commands	Open/Close MIDI Insert 5 Plug-in Window of focused Track
+2474	Global Commands	Open/Close MIDI Insert 6 Plug-in Window of focused Track
+2475	Global Commands	Open/Close MIDI Insert 7 Plug-in Window of focused Track
+2476	Global Commands	Open/Close MIDI Insert 8 Plug-in Window of focused Track
+2477	Global Commands	Open/Close MIDI Insert 9 Plug-in Window of focused Track
+2478	Global Commands	Open/Close MIDI Insert 10 Plug-in Window of focused Track
+2479	Global Commands	Open/Close MIDI Insert 11 Plug-in Window of focused Track
+2480	Global Commands	Open/Close MIDI Insert 12 Plug-in Window of focused Track
+2481	Global Commands	Open/Close MIDI Insert 13 Plug-in Window of focused Track
+2482	Global Commands	Open/Close MIDI Insert 14 Plug-in Window of focused Track
+2483	Global Commands	Open/Close MIDI Insert 15 Plug-in Window of focused Track
+1327	Global Commands	Toggle Use Musical Grid
+1354	Global Commands	Toggle Smart Tempo Mode (Keep/Adapt)
+1357	Global Commands	Set Smart Tempo Mode to Keep
+1358	Global Commands	Set Smart Tempo Mode to Adapt
+1356	Global Commands	Set Smart Tempo Mode to Automatic
+1369	Global Commands	Free Tempo Recording
+337	Global Commands	Set Nudge Value to Bar
+336	Global Commands	Set Nudge Value to Beat
+335	Global Commands	Set Nudge Value to Division
+2293	Global Commands	Set Nudge Value to 10 Ticks
+334	Global Commands	Set Nudge Value to Tick
+2294	Global Commands	Set Nudge Value to Step Input
+2280	Global Commands	Set Nudge Value to 1/1 Note
+2281	Global Commands	Set Nudge Value to 1/2 Note
+2282	Global Commands	Set Nudge Value to 1/4 Note
+2283	Global Commands	Set Nudge Value to 1/8 Note
+2284	Global Commands	Set Nudge Value to 1/16 Note
+2285	Global Commands	Set Nudge Value to 1/32 Note
+2286	Global Commands	Set Nudge Value to 1/64 Note
+2287	Global Commands	Set Nudge Value to 1/2 Triplet (1/3)
+2288	Global Commands	Set Nudge Value to 1/4 Triplet (1/6)
+2289	Global Commands	Set Nudge Value to 1/8 Triplet (1/12)
+2290	Global Commands	Set Nudge Value to 1/16 Triplet (1/24)
+2291	Global Commands	Set Nudge Value to 1/32 Triplet (1/48)
+2292	Global Commands	Set Nudge Value to 1/64 Triplet (1/96)
+1572	Global Commands	Set Nudge Value to 5 SMPTE Frame
+338	Global Commands	Set Nudge Value to SMPTE Frame
+339	Global Commands	Set Nudge Value to 0.5 SMPTE Frame
+2227	Global Commands	Set Nudge Value to SMPTE Bit
+1578	Global Commands	Set Nudge Value to 10 ms
+1573	Global Commands	Set Nudge Value to 1 ms
+1526	Global Commands	Set Nudge Value to Sample
+964	Global Commands	Sustain inserted notes
+2358	Global Commands	New Project Alternative…
+2359	Global Commands	Edit Project Alternatives
+2360	Global Commands	Export Alternative as Project…
+2072	Global Commands	Mixer Undo
+2073	Global Commands	Mixer Redo
+2591	Global Commands	Play Previous Scene
+2592	Global Commands	Play Next Scene
+2593	Global Commands	Stop All Cells
+1337	Global Commands	Toggle Activation of All Tracks
+2573	Global Commands	Live Loops: Keep Cells Squared When Zooming
+2575	Global Commands	Live Loops: Show Start Positions as Offset
+2576	Global Commands	Live Loops: Show Length as Position
+3042	Global Control Surfaces Commands	Open Setup
+3048	Global Control Surfaces Commands	Open Controller Assignments
+3050	Global Control Surfaces Commands	Open Install
+3095	Global Control Surfaces Commands	Rebuild Defaults
+3096	Global Control Surfaces Commands	Learn new Controller Assignment
+3097	Global Control Surfaces Commands	Toggle Bypass All Control Surfaces
+761	Various Windows	Undo
+796	Various Windows	Redo
+798	Various Windows	Delete Undo History
+762	Various Windows	Cut
+763	Various Windows	Copy
+764	Various Windows	Paste
+765	Various Windows	Delete
+1292	Various Windows	Delete and Move
+766	Various Windows	Select All
+347	Various Windows	Deselect All
+340	Various Windows	Invert Selection
+40	Various Windows	Show Tool Menu
+70	Various Windows	Set Next Tool or Edit Mode
+71	Various Windows	Set Previous Tool or Edit Mode
+850	Various Windows	Set Pointer Tool
+857	Various Windows	Set Pencil Tool
+853	Various Windows	Set Eraser Tool
+851	Various Windows	Set Scissors Tool
+852	Various Windows	Set Join Tool
+860	Various Windows	Set Finger Tool
+855	Various Windows	Set Text Tool
+862	Various Windows	Set Zoom Tool
+856	Various Windows	Set Solo Tool
+859	Various Windows	Set Mute Tool
+867	Various Windows	Set Quantize Tool
+866	Various Windows	Set Velocity Tool
+872	Various Windows	Set Automation Select Tool
+873	Various Windows	Set Automation Curve Tool
+868	Various Windows	Set Fade Tool
+871	Various Windows	Set Marquee Tool
+875	Various Windows	Set Flex Tool
+877	Various Windows	Set Flex Pitch Vibrato Tool
+878	Various Windows	Set Flex Pitch Velocity Tool
+876	Various Windows	Set Brush Tool
+861	Various Windows	Set Layout Tool
+864	Various Windows	Set Voice Separation Tool
+863	Various Windows	Set Resize Tool
+865	Various Windows	Set Camera Tool
+858	Various Windows	Set Crosshair Tool
+854	Various Windows	Set MIDI Thru Tool
+2572	Various Windows	Set Move Tool
+966	Various Windows	Set Gain Tool
+967	Various Windows	Set Slip Tool
+1000	Various Windows	Set Rotate Tool
+2341	Various Windows	Set Previously Set Tool
+41	Various Windows	Zoom Horizontal Out
+42	Various Windows	Zoom Horizontal In
+43	Various Windows	Zoom Vertical Out
+44	Various Windows	Zoom Vertical In
+63	Various Windows	Recall Zoom 1
+64	Various Windows	Recall Zoom 2
+65	Various Windows	Recall Zoom 3
+66	Various Windows	Save as Zoom 1
+67	Various Windows	Save as Zoom 2
+68	Various Windows	Save as Zoom 3
+74	Various Windows	Zoom to fit Selection vertically and horizontally, store Navigation Snapshot
+75	Various Windows	Zoom to fit Selection horizontally, store Navigation Snapshot
+2226	Various Windows	Zoom to fit Selection vertically, store Navigation Snapshot
+77	Various Windows	Zoom to fit Locators, store Navigation Snapshot
+2211	Various Windows	Zoom to fit All Contents, store Navigation Snapshot
+2225	Various Windows	Toggle Zoom to fit Selection or All Contents
+79	Various Windows	Store Navigation Snapshot
+78	Various Windows	Navigation: Back
+76	Various Windows	Navigation: Forward
+2265	Various Windows	Toggle Horizontal Auto Zoom
+3032	Various Windows	Zoom to Horizontal Auto Zoom
+2268	Various Windows	Toggle Vertical Auto Zoom
+3033	Various Windows	Zoom to Vertical Auto Zoom
+598	Various Windows	Toggle Zoom Focused Track or Row
+46	Various Windows	Page Up
+47	Various Windows	Page Down
+48	Various Windows	Page Left
+49	Various Windows	Page Right
+54	Various Windows	1/3 Page Left
+50	Various Windows	1/3 Page Right
+73	Various Windows	1/8 Page Left
+59	Various Windows	1/8 Page Right
+55	Various Windows	Page Top
+56	Various Windows	Page Bottom
+57	Various Windows	Page Left-Most
+58	Various Windows	Page Right-Most
+51	Various Windows	Catch Playhead Position
+892	Various Windows	Show/Hide Control Bar
+45	Various Windows	Show/Hide Inspector
+2369	Various Windows	Collapse/Expand All Inspector Tiles
+2248	Various Windows	Show/Hide Local Inspector
+52	Various Windows	Link View (Same Level) On/Off
+2558	Various Windows	Link View (Content) On/Off
+2559	Various Windows	Cycle Link View
+2560	Various Windows	Set Link View to Off
+2561	Various Windows	Set Link View to Same Level
+2562	Various Windows	Set Link View to Content
+53	Various Windows	MIDI Out Toggle
+72	Various Windows	MIDI In Toggle (Step Record)
+3300	Various Windows	Global Chords: Analyze Key Signature
+3301	Various Windows	Region Chords: Analyze Key Signature
+3304	Various Windows	Paste Chords from Global Track
+3305	Various Windows	Paste Region Chords to Global Track
+879	Various Windows	•Increase Last Clicked Parameter by 1
+880	Various Windows	•Decrease Last Clicked Parameter by 1
+881	Various Windows	•Increase Last Clicked Parameter by 10
+882	Various Windows	•Decrease Last Clicked Parameter by 10
+2212	Various Windows	Customize Control Bar and Display…
+2398	Various Windows	Apply Control Bar and Display Defaults
+2399	Various Windows	Save As Control Bar and Display Defaults
+1903	Various Windows	Preview
+1249	Various Windows	Search and Add Plug-in…
+1900	Windows Showing Audio Files	Show Files in Finder
+1901	Windows Showing Audio Files	Toggle Snap Edits to Zero Crossings
+412	Windows Showing Audio Files	Remove Silence from Audio Region…
+1905	Windows Showing Audio Files	Show/Hide Selection-Based Processing
+1906	Windows Showing Audio Files	Apply Selection-Based Processing Again
+1907	Windows Showing Audio Files	Stem Splitter…
+116	Main Window Tracks and Various Editors	Show/Hide Automation
+146	Main Window Tracks and Various Editors	Show Track Automation
+147	Main Window Tracks and Various Editors	Show Region Automation
+1795	Main Window Tracks and Various Editors	New Audio Track
+1796	Main Window Tracks and Various Editors	New Software Instrument Track
+1797	Main Window Tracks and Various Editors	New Session Player SI Track…
+1860	Main Window Tracks and Various Editors	New Drummer SI Track
+1861	Main Window Tracks and Various Editors	New Bass Player SI Track
+1862	Main Window Tracks and Various Editors	New Keyboard Player SI Track
+1798	Main Window Tracks and Various Editors	New External MIDI Track
+1728	Main Window Tracks and Various Editors	New Track with Duplicate Settings
+2351	Main Window Tracks and Various Editors	New Track with Duplicate Settings and Content
+581	Main Window Tracks and Various Editors	New Track with Next Channel / MIDI Channel
+87	Main Window Tracks and Various Editors	New Track with Same Channel Strip/Instrument
+86	Main Window Tracks and Various Editors	Append Track to Track List
+88	Main Window Tracks and Various Editors	Delete Track
+89	Main Window Tracks and Various Editors	Delete unused Tracks
+149	Main Window Tracks and Various Editors	Create MIDI Region/Cell
+151	Main Window Tracks and Various Editors	Create Pattern Region/Cell
+150	Main Window Tracks and Various Editors	Create Session Player Region/Cell
+152	Main Window Tracks and Various Editors	Populate Track with Session Player Regions
+352	Main Window Tracks and Various Editors	Go Into Folder or Region
+353	Main Window Tracks and Various Editors	Go Out of Folder or Region
+346	Main Window Tracks and Various Editors	Select All Following
+1506	Main Window Tracks and Various Editors	Select All Following of Same Track/Pitch
+1599	Main Window Tracks and Various Editors	Select All Regions/Cells of Same Track
+341	Main Window Tracks and Various Editors	Select All Inside Locators
+379	Main Window Tracks and Various Editors	Deselect Outside Locators
+885	Main Window Tracks and Various Editors	Deselect Global Tracks
+342	Main Window Tracks and Various Editors	Select Empty Regions/Cells
+2505	Main Window Tracks and Various Editors	Select SMPTE Locked Regions
+343	Main Window Tracks and Various Editors	Select Overlapped Regions/Events
+345	Main Window Tracks and Various Editors	Select Equal Regions/Events
+344	Main Window Tracks and Various Editors	Select Similar Regions/Events
+399	Main Window Tracks and Various Editors	Select Same Subpositions
+587	Main Window Tracks and Various Editors	Select Muted Regions/Cells/Events
+588	Main Window Tracks and Various Editors	Select Same-Colored Regions/Cells/Events
+348	Main Window Tracks and Various Editors	Select First, or Shift Marquee Selection Left
+349	Main Window Tracks and Various Editors	Select Last, or Shift Marquee Selection Right
+354	Main Window Tracks and Various Editors	Select Previous Region/Cell/Event or Move Marquee End (or Marquee Point) to Previous Transient
+355	Main Window Tracks and Various Editors	Select Next Region/Cell/Event or Move Marquee End (or Marquee Point) to Next Transient
+356	Main Window Tracks and Various Editors	Toggle Previous Region/Cell/Event or Move Marquee Start (or Extend Marquee Selection) to Previous Transient
+357	Main Window Tracks and Various Editors	Toggle Next Region/Cell/Event or Move Marquee Start (or Extend Marquee Selection) to Next Transient
+1386	Main Window Tracks and Various Editors	Select Previous Region/Cell/Event of Same Type/Number
+1387	Main Window Tracks and Various Editors	Select Next Region/Cell/Event of Same Type/Number
+2499	Main Window Tracks and Various Editors	Set Marquee to Selection
+364	Main Window Tracks and Various Editors	Scroll to Selection
+111	Main Window Tracks and Various Editors	Loop Regions/Cells/Folders On/Off
+2273	Main Window Tracks and Various Editors	Flex/Follow Tempo On/Off
+1333	Main Window Tracks and Various Editors	Reverse On/Off
+1402	Main Window Tracks and Various Editors	Region Gain +1 dB
+1403	Main Window Tracks and Various Editors	Region Gain -1 dB
+1404	Main Window Tracks and Various Editors	Region Gain +0.1 dB
+1405	Main Window Tracks and Various Editors	Region Gain -0.1 dB
+110	Main Window Tracks and Various Editors	Quantize Selected Regions/Cells/Events
+377	Main Window Tracks and Various Editors	Set Quantize Parameter to Next Value
+378	Main Window Tracks and Various Editors	Set Quantize Parameter to Previous Value
+381	Main Window Tracks and Various Editors	Dequantize
+2783	Main Window Tracks and Various Editors	Quantize Off
+2750	Main Window Tracks and Various Editors	Quantize 1/1 Note
+2751	Main Window Tracks and Various Editors	Quantize 1/2 Note
+2752	Main Window Tracks and Various Editors	Quantize 1/4 Note
+2753	Main Window Tracks and Various Editors	Quantize 1/8 Note
+2754	Main Window Tracks and Various Editors	Quantize 1/16 Note
+2755	Main Window Tracks and Various Editors	Quantize 1/32 Note
+2756	Main Window Tracks and Various Editors	Quantize 1/64 Note
+2757	Main Window Tracks and Various Editors	Quantize 1/2 Triplet (1/3)
+2758	Main Window Tracks and Various Editors	Quantize 1/4 Triplet (1/6)
+2759	Main Window Tracks and Various Editors	Quantize 1/8 Triplet (1/12)
+2760	Main Window Tracks and Various Editors	Quantize 1/16 Triplet (1/24)
+2761	Main Window Tracks and Various Editors	Quantize 1/32 Triplet (1/48)
+2762	Main Window Tracks and Various Editors	Quantize 1/64 Triplet (1/96)
+2763	Main Window Tracks and Various Editors	Quantize 1/128 Triplet (1/192)
+2764	Main Window Tracks and Various Editors	Quantize 1/16 Swing A
+2765	Main Window Tracks and Various Editors	Quantize 1/16 Swing B
+2766	Main Window Tracks and Various Editors	Quantize 1/16 Swing C
+2767	Main Window Tracks and Various Editors	Quantize 1/16 Swing D
+2768	Main Window Tracks and Various Editors	Quantize 1/16 Swing E
+2769	Main Window Tracks and Various Editors	Quantize 1/16 Swing F
+2770	Main Window Tracks and Various Editors	Quantize 1/8 Swing A
+2771	Main Window Tracks and Various Editors	Quantize 1/8 Swing B
+2772	Main Window Tracks and Various Editors	Quantize 1/8 Swing C
+2773	Main Window Tracks and Various Editors	Quantize 1/8 Swing D
+2774	Main Window Tracks and Various Editors	Quantize 1/8 Swing E
+2775	Main Window Tracks and Various Editors	Quantize 1/8 Swing F
+2776	Main Window Tracks and Various Editors	Quantize 5-Tuplet/4
+2777	Main Window Tracks and Various Editors	Quantize 5-Tuplet/8
+2778	Main Window Tracks and Various Editors	Quantize 7-Tuplet
+2779	Main Window Tracks and Various Editors	Quantize 9-Tuplet
+2780	Main Window Tracks and Various Editors	Quantize 1/16 & 1/16 Triplet
+2781	Main Window Tracks and Various Editors	Quantize 1/16 & 1/8 Triplet
+2782	Main Window Tracks and Various Editors	Quantize 1/8 & 1/8 Triplet
+114	Main Window Tracks and Various Editors	Delete Duplicated MIDI Events
+108	Main Window Tracks and Various Editors	Delete MIDI Events Inside Locators
+109	Main Window Tracks and Various Editors	Delete MIDI Events Outside Locators
+113	Main Window Tracks and Various Editors	Delete MIDI Events Outside Region Boundaries
+350	Main Window Tracks and Various Editors	Delete Similar Regions/Events
+351	Main Window Tracks and Various Editors	Delete but Keep Similar Regions/Events
+380	Main Window Tracks and Various Editors	Delete and Select Next Region/Event
+360	Main Window Tracks and Various Editors	Paste at Original Position
+383	Main Window Tracks and Various Editors	Paste Replace
+384	Main Window Tracks and Various Editors	Delete Unselected MIDI Events Within Selection
+2276	Main Window Tracks and Various Editors	Repeat Regions/Cells/Events
+2365	Main Window Tracks and Various Editors	Repeat Regions/Events as Alias
+104	Main Window Tracks and Various Editors	Set Optimal Region/Cell Lengths Rounded by Bar
+124	Main Window Tracks and Various Editors	Set Optimal Region/Cell Lengths Rounded by Note Value
+2567	Main Window Tracks and Various Editors	Double Region/Cell/Event/Chord Length
+2568	Main Window Tracks and Various Editors	Halve Region/Cell/Event/Chord Length
+2578	Main Window Tracks and Various Editors	Change Region/Cell/Event Length…
+1121	Main Window Tracks and Various Editors	Regenerate
+1122	Main Window Tracks and Various Editors	Convert to MIDI Region/Cell
+1123	Main Window Tracks and Various Editors	Replace with Session Player Region/Cell
+2566	Main Window Tracks and Various Editors	Convert to Pattern Region/Cell
+2965	Main Window Tracks and Various Editors	Separate Pattern Region/Cell by Kit Piece
+90	Main Window Tracks and Various Editors	Join Regions/Notes
+91	Main Window Tracks and Various Editors	Split Regions/Events at Locators or Marquee Selection
+573	Main Window Tracks and Various Editors	Split Regions/Events at Rounded Playhead Position
+574	Main Window Tracks and Various Editors	Split Regions/Events at Playhead Position
+391	Main Window Tracks and Various Editors	Transpose KeySignature/Chord/Region/Event +1 Semitone, Nudge Automation Up 1 Step or Move Marquee Selection Up 1 Track
+392	Main Window Tracks and Various Editors	Transpose KeySignature/Chord/Region/Event -1 Semitone, Nudge Automation Down 1 Step or Move Marquee Selection Down 1 Track
+1520	Main Window Tracks and Various Editors	Transpose Region/Event +12 Semitone, Nudge Automation Up 10 Steps or Move Marquee Bottom Up 1 Track
+1521	Main Window Tracks and Various Editors	Transpose Region/Event -12 Semitone, Nudge Automation Down 10 Steps or Move Marquee Bottom Down 1 Track
+358	Main Window Tracks and Various Editors	Move Region/Event to Playhead Position (Pickup Clock)
+359	Main Window Tracks and Various Editors	Move Region/Event to Playhead Position and Select Next Region/Event (Pickup Clock+)
+1500	Main Window Tracks and Various Editors	Set Region/Event/Marquee Start to Playhead Position
+1501	Main Window Tracks and Various Editors	Set Region/Event/Marquee End to Playhead Position
+332	Main Window Tracks and Various Editors	Nudge Region/Event/Marquee Position Right by Nudge Value
+333	Main Window Tracks and Various Editors	Nudge Region/Event/Marquee Position Left by Nudge Value
+367	Main Window Tracks and Various Editors	Nudge Region/Event Position Right by Tick
+368	Main Window Tracks and Various Editors	Nudge Region/Event Position Left by Tick
+369	Main Window Tracks and Various Editors	Nudge Region/Event Position Right by Division
+370	Main Window Tracks and Various Editors	Nudge Region/Event Position Left by Division
+371	Main Window Tracks and Various Editors	Nudge Region/Event Position Right by Beat
+372	Main Window Tracks and Various Editors	Nudge Region/Event Position Left by Beat
+373	Main Window Tracks and Various Editors	Nudge Region/Event Position Right by Bar
+374	Main Window Tracks and Various Editors	Nudge Region/Event Position Left by Bar
+365	Main Window Tracks and Various Editors	Nudge Region/Event Position Right by SMPTE Frame
+366	Main Window Tracks and Various Editors	Nudge Region/Event Position Left by SMPTE Frame
+375	Main Window Tracks and Various Editors	Nudge Region/Event Position Right by SMPTE Bit
+376	Main Window Tracks and Various Editors	Nudge Region/Event Position Left by SMPTE Bit
+393	Main Window Tracks and Various Editors	Nudge Region/Event Position Right by 1/2 SMPTE Frame
+394	Main Window Tracks and Various Editors	Nudge Region/Event Position Left by 1/2 SMPTE Frame
+395	Main Window Tracks and Various Editors	Nudge Region/Event Position Right by 5 SMPTE Frames
+396	Main Window Tracks and Various Editors	Nudge Region/Event Position Left by 5 SMPTE Frames
+1529	Main Window Tracks and Various Editors	Nudge Region/Event Position Right by Sample
+1530	Main Window Tracks and Various Editors	Nudge Region/Event Position Left by Sample
+1574	Main Window Tracks and Various Editors	Nudge Region/Event Position Right by 1 ms
+1575	Main Window Tracks and Various Editors	Nudge Region/Event Position Left by 1 ms
+1579	Main Window Tracks and Various Editors	Nudge Region/Event Position Right by 10 ms
+1580	Main Window Tracks and Various Editors	Nudge Region/Event Position Left by 10 ms
+1527	Main Window Tracks and Various Editors	Nudge Region/Event/Marquee Length Right by Nudge Value
+1528	Main Window Tracks and Various Editors	Nudge Region/Event/Marquee Length Left by Nudge Value
+385	Main Window Tracks and Various Editors	Nudge Region/Event Length Right by Tick
+386	Main Window Tracks and Various Editors	Nudge Region/Event Length Left by Tick
+387	Main Window Tracks and Various Editors	Nudge Region/Event Length Right by Division
+388	Main Window Tracks and Various Editors	Nudge Region/Event Length Left by Division
+1502	Main Window Tracks and Various Editors	Nudge Region/Event Length Right by Beat
+1503	Main Window Tracks and Various Editors	Nudge Region/Event Length Left by Beat
+1504	Main Window Tracks and Various Editors	Nudge Region/Event Length Right by Bar
+1505	Main Window Tracks and Various Editors	Nudge Region/Event Length Left by Bar
+389	Main Window Tracks and Various Editors	Nudge Region/Event Length Right by SMPTE Frame
+390	Main Window Tracks and Various Editors	Nudge Region/Event Length Left by SMPTE Frame
+1531	Main Window Tracks and Various Editors	Nudge Region/Event Length Right by SMPTE Bit
+1532	Main Window Tracks and Various Editors	Nudge Region/Event Length Left by SMPTE Bit
+1533	Main Window Tracks and Various Editors	Nudge Region/Event Length Right by 1/2 SMPTE Frame
+1534	Main Window Tracks and Various Editors	Nudge Region/Event Length Left by 1/2 SMPTE Frame
+1535	Main Window Tracks and Various Editors	Nudge Region/Event Length Right by 5 SMPTE Frames
+1536	Main Window Tracks and Various Editors	Nudge Region/Event Length Left by 5 SMPTE Frames
+1537	Main Window Tracks and Various Editors	Nudge Region/Event Length Right by Sample
+1538	Main Window Tracks and Various Editors	Nudge Region/Event Length Left by Sample
+1576	Main Window Tracks and Various Editors	Nudge Region/Event Length Right by 1 ms
+1577	Main Window Tracks and Various Editors	Nudge Region/Event Length Left by 1 ms
+1581	Main Window Tracks and Various Editors	Nudge Region/Event Length Right by 10 ms
+1582	Main Window Tracks and Various Editors	Nudge Region/Event Length Left by 10 ms
+2584	Main Window Tracks and Various Editors	Slip Right by Nudge Value
+2583	Main Window Tracks and Various Editors	Slip Left by Nudge Value
+2586	Main Window Tracks and Various Editors	Rotate Right by Nudge Value
+2585	Main Window Tracks and Various Editors	Rotate Left by Nudge Value
+2400	Main Window Tracks and Various Editors	Apply Transform User Preset  1 to selected Events
+2401	Main Window Tracks and Various Editors	Apply Transform User Preset  2 to selected Events
+2402	Main Window Tracks and Various Editors	Apply Transform User Preset  3 to selected Events
+2403	Main Window Tracks and Various Editors	Apply Transform User Preset  4 to selected Events
+2404	Main Window Tracks and Various Editors	Apply Transform User Preset  5 to selected Events
+2405	Main Window Tracks and Various Editors	Apply Transform User Preset  6 to selected Events
+2406	Main Window Tracks and Various Editors	Apply Transform User Preset  7 to selected Events
+2407	Main Window Tracks and Various Editors	Apply Transform User Preset  8 to selected Events
+2408	Main Window Tracks and Various Editors	Apply Transform User Preset  9 to selected Events
+2409	Main Window Tracks and Various Editors	Apply Transform User Preset 10 to selected Events
+2410	Main Window Tracks and Various Editors	Apply Transform User Preset 11 to selected Events
+2411	Main Window Tracks and Various Editors	Apply Transform User Preset 12 to selected Events
+2412	Main Window Tracks and Various Editors	Apply Transform User Preset 13 to selected Events
+2413	Main Window Tracks and Various Editors	Apply Transform User Preset 14 to selected Events
+2414	Main Window Tracks and Various Editors	Apply Transform User Preset 15 to selected Events
+2415	Main Window Tracks and Various Editors	Apply Transform User Preset 16 to selected Events
+2416	Main Window Tracks and Various Editors	Apply Transform User Preset 17 to selected Events
+2417	Main Window Tracks and Various Editors	Apply Transform User Preset 18 to selected Events
+2418	Main Window Tracks and Various Editors	Apply Transform User Preset 19 to selected Events
+2419	Main Window Tracks and Various Editors	Apply Transform User Preset 20 to selected Events
+2420	Main Window Tracks and Various Editors	Apply Transform User Preset 21 to selected Events
+2421	Main Window Tracks and Various Editors	Apply Transform User Preset 22 to selected Events
+2422	Main Window Tracks and Various Editors	Apply Transform User Preset 23 to selected Events
+2423	Main Window Tracks and Various Editors	Apply Transform User Preset 24 to selected Events
+2424	Main Window Tracks and Various Editors	Apply Transform User Preset 25 to selected Events
+2425	Main Window Tracks and Various Editors	Apply Transform User Preset 26 to selected Events
+2426	Main Window Tracks and Various Editors	Apply Transform User Preset 27 to selected Events
+2427	Main Window Tracks and Various Editors	Apply Transform User Preset 28 to selected Events
+2428	Main Window Tracks and Various Editors	Apply Transform User Preset 29 to selected Events
+2429	Main Window Tracks and Various Editors	Apply Transform User Preset 30 to selected Events
+2702	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset  1
+2703	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset  2
+2704	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset  3
+2705	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset  4
+2706	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset  5
+2707	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset  6
+2708	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset  7
+2709	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset  8
+2710	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset  9
+2711	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 10
+2712	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 11
+2713	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 12
+2714	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 13
+2715	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 14
+2716	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 15
+2717	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 16
+2718	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 17
+2719	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 18
+2720	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 19
+2721	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 20
+2722	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 21
+2723	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 22
+2724	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 23
+2725	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 24
+2726	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 25
+2727	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 26
+2728	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 27
+2729	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 28
+2730	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 29
+2731	Main Window Tracks and Various Editors	Select And Operate using Transform User Preset 30
+2274	Main Window Tracks and Various Editors	Open Track Stack
+2275	Main Window Tracks and Various Editors	Close Track Stack
+2279	Main Window Tracks and Various Editors	Open/Close Track Stack
+2361	Main Window Tracks and Various Editors	Open/Close All Track Stacks
+60	Main Window Tracks and Various Editors	Mute Notes/Regions/Cells/Folders On/Off
+361	Main Window Tracks and Various Editors	Unlock SMPTE Position
+362	Main Window Tracks and Various Editors	Lock SMPTE Position
+2501	Main Window Tracks and Various Editors	Lock/Unlock SMPTE Position
+1406	Main Window Tracks and Various Editors	Convert to Scene Marker
+1407	Main Window Tracks and Various Editors	Convert to Standard Marker
+1507	Main Window Tracks and Various Editors	Snap Mode: Smart
+1508	Main Window Tracks and Various Editors	Snap Mode: Bar
+1509	Main Window Tracks and Various Editors	Snap Mode: Beat
+1510	Main Window Tracks and Various Editors	Snap Mode: Division
+1511	Main Window Tracks and Various Editors	Snap Mode: Ticks
+2508	Main Window Tracks and Various Editors	Snap Mode: 1/1 Note
+2509	Main Window Tracks and Various Editors	Snap Mode: 1/2 Note
+2510	Main Window Tracks and Various Editors	Snap Mode: 1/4 Note
+2511	Main Window Tracks and Various Editors	Snap Mode: 1/8 Note
+2512	Main Window Tracks and Various Editors	Snap Mode: 1/16 Note
+2513	Main Window Tracks and Various Editors	Snap Mode: 1/32 Note
+2514	Main Window Tracks and Various Editors	Snap Mode: 1/64 Note
+2515	Main Window Tracks and Various Editors	Snap Mode: 1/2 Triplet (1/3)
+2516	Main Window Tracks and Various Editors	Snap Mode: 1/4 Triplet (1/6)
+2517	Main Window Tracks and Various Editors	Snap Mode: 1/8 Triplet (1/12)
+2518	Main Window Tracks and Various Editors	Snap Mode: 1/16 Triplet (1/24)
+2519	Main Window Tracks and Various Editors	Snap Mode: 1/32 Triplet (1/48)
+2520	Main Window Tracks and Various Editors	Snap Mode: 1/64 Triplet (1/96)
+1512	Main Window Tracks and Various Editors	Snap Mode: Frames
+1513	Main Window Tracks and Various Editors	Snap Mode: Quarter Frames
+1514	Main Window Tracks and Various Editors	Snap Mode: Samples
+2503	Main Window Tracks and Various Editors	Snap Mode: Off
+2504	Main Window Tracks and Various Editors	Toggle Snap to Grid
+2500	Main Window Tracks and Various Editors	Toggle Snap Quick Swipe Comping
+2526	Main Window Tracks and Various Editors	Toggle Snap Flexed Audio Regions by First Downbeat
+1525	Main Window Tracks and Various Editors	Snap Regions to Absolute/Relative Value
+2506	Main Window Tracks and Various Editors	Snap Regions to Absolute Value
+2507	Main Window Tracks and Various Editors	Snap Regions to Relative Value
+2521	Main Window Tracks and Various Editors	Snap Mode: As Time Quantization
+119	Main Window Tracks and Various Editors	Shuffle Left
+1770	Main Window Tracks and Various Editors	Shuffle Right
+1151	Main Window Tracks and Various Editors	Bounce…
+329	Main Window Tracks and Various Editors	Create Tempo Change
+327	Main Window Tracks and Various Editors	Create Time Signature Change
+328	Main Window Tracks and Various Editors	Create Key Signature Change
+330	Main Window Tracks and Various Editors	Create Chord
+2547	Main Window Tracks and Various Editors	Open Articulation Editor
+363	Various Editors	Select Same Channels
+2502	Various Editors	Select Same Articulation
+311	Various Editors	Trim Note End to Remove Overlaps to Following Notes (8 Ticks Gap)
+312	Various Editors	Trim Note End to Following Notes (8 Ticks Gap)
+317	Various Editors	Trim Note End to Following Notes (4 Ticks Overlap)
+320	Various Editors	Select Highest Notes
+321	Various Editors	Select Lowest Notes
+322	Various Editors	Set MIDI Channel to Voice Number
+382	Various Editors	Convert Sustain Pedal to Note Length
+323	Various Editors	Trim Note End to Remove Overlaps to Selected Notes (8 Ticks Gap)
+324	Various Editors	Trim Note End to Selected Notes (8 Ticks Gap)
+318	Various Editors	Trim Note End to Selected Notes (4 Ticks Overlap)
+325	Various Editors	Trim Note End to Remove Overlaps to Repeated Notes (8 Ticks Gap)
+397	Various Editors	Event Channel +1
+398	Various Editors	Event Channel -1
+1551	Various Editors	Event Channel =  1
+1552	Various Editors	Event Channel =  2
+1553	Various Editors	Event Channel =  3
+1554	Various Editors	Event Channel =  4
+1555	Various Editors	Event Channel =  5
+1556	Various Editors	Event Channel =  6
+1557	Various Editors	Event Channel =  7
+1558	Various Editors	Event Channel =  8
+1559	Various Editors	Event Channel =  9
+1560	Various Editors	Event Channel = 10
+1561	Various Editors	Event Channel = 11
+1562	Various Editors	Event Channel = 12
+1563	Various Editors	Event Channel = 13
+1564	Various Editors	Event Channel = 14
+1565	Various Editors	Event Channel = 15
+1566	Various Editors	Event Channel = 16
+3197	Various Editors	Set Next Articulation
+3198	Various Editors	Set Previous Articulation
+3199	Various Editors	Set No Articulation
+3132	Various Editors	Set Articulation  1
+3133	Various Editors	Set Articulation  2
+3134	Various Editors	Set Articulation  3
+3135	Various Editors	Set Articulation  4
+3136	Various Editors	Set Articulation  5
+3137	Various Editors	Set Articulation  6
+3138	Various Editors	Set Articulation  7
+3139	Various Editors	Set Articulation  8
+3140	Various Editors	Set Articulation  9
+3141	Various Editors	Set Articulation 10
+3142	Various Editors	Set Articulation 11
+3143	Various Editors	Set Articulation 12
+3144	Various Editors	Set Articulation 13
+3145	Various Editors	Set Articulation 14
+3146	Various Editors	Set Articulation 15
+3147	Various Editors	Set Articulation 16
+3148	Various Editors	Set Articulation 17
+3149	Various Editors	Set Articulation 18
+3150	Various Editors	Set Articulation 19
+3151	Various Editors	Set Articulation 20
+3152	Various Editors	Set Articulation 21
+3153	Various Editors	Set Articulation 22
+3154	Various Editors	Set Articulation 23
+3155	Various Editors	Set Articulation 24
+3156	Various Editors	Set Articulation 25
+3157	Various Editors	Set Articulation 26
+3158	Various Editors	Set Articulation 27
+3159	Various Editors	Set Articulation 28
+3160	Various Editors	Set Articulation 29
+3161	Various Editors	Set Articulation 30
+3162	Various Editors	Set Articulation 31
+3163	Various Editors	Set Articulation 32
+302	Various Editors	Show Event Position and Length as Time or Bars/Beats
+1522	Views Showing Time Ruler	Secondary Ruler
+898	Views Showing Time Ruler	Show/Hide Background Grid Lines
+1055	Views Showing Time Ruler	Show/Hide Chords
+884	Views Showing Time Ruler	Scroll in Play
+893	Views Showing Time Ruler	Show/Hide Global Tracks
+883	Views Showing Time Ruler	Configure Global Tracks…
+3336	Views Showing Time Ruler	Show Single Global Track On/Off
+899	Views Showing Time Ruler	Show/Hide Arrangement Track
+888	Views Showing Time Ruler	Show/Hide Marker Track
+887	Views Showing Time Ruler	Show/Hide Movie Track
+894	Views Showing Time Ruler	Show/Hide Signature Track
+886	Views Showing Time Ruler	Show/Hide Transposition Track
+895	Views Showing Time Ruler	Show/Hide Tempo Track
+896	Views Showing Time Ruler	Show/Hide Chord Track
+897	Views Showing Time Ruler	Show/Hide Beat Mapping Track
+2247	Views Showing Time Ruler	Show/Hide Arrangement Track Only
+2244	Views Showing Time Ruler	Show/Hide Marker Track Only
+2245	Views Showing Time Ruler	Show/Hide Movie Track Only
+2240	Views Showing Time Ruler	Show/Hide Signature Track Only
+2246	Views Showing Time Ruler	Show/Hide Transposition Track Only
+2241	Views Showing Time Ruler	Show/Hide Tempo Track Only
+2242	Views Showing Time Ruler	Show/Hide Chord Track Only
+2243	Views Showing Time Ruler	Show/Hide Beat Mapping Track Only
+890	Views Showing Time Ruler	Hide All Global Tracks
+889	Views Showing Time Ruler	Show All Global Tracks
+2352	Views Showing Time Ruler	Tempo Track: Extend Left
+2353	Views Showing Time Ruler	Tempo Track: Replace By Average
+555	Views Showing Time Ruler	Region Automation: Volume
+556	Views Showing Time Ruler	Region Automation: Panorama
+2200	Views Showing Time Ruler	Region Automation: Balance
+559	Views Showing Time Ruler	Region Automation: Modulation
+2201	Views Showing Time Ruler	Region Automation: Breath
+2202	Views Showing Time Ruler	Region Automation: Foot Control
+2203	Views Showing Time Ruler	Region Automation: Portamento Time
+2204	Views Showing Time Ruler	Region Automation: Expression
+2205	Views Showing Time Ruler	Region Automation: Sustain Pedal
+2213	Views Showing Time Ruler	Region Automation: Control Change 20
+2214	Views Showing Time Ruler	Region Automation: Control Change 21
+2215	Views Showing Time Ruler	Region Automation: Control Change 22
+2216	Views Showing Time Ruler	Region Automation: Control Change 23
+2217	Views Showing Time Ruler	Region Automation: Control Change 24
+2218	Views Showing Time Ruler	Region Automation: Control Change 25
+2219	Views Showing Time Ruler	Region Automation: Control Change 26
+2220	Views Showing Time Ruler	Region Automation: Control Change 27
+2221	Views Showing Time Ruler	Region Automation: Control Change 28
+2222	Views Showing Time Ruler	Region Automation: Control Change 29
+2223	Views Showing Time Ruler	Region Automation: Control Change 30
+2224	Views Showing Time Ruler	Region Automation: Control Change 31
+2364	Views Showing Time Ruler	Region Automation: Control Change 32
+2206	Views Showing Time Ruler	Region Automation: Surround Angle
+2295	Views Showing Time Ruler	Region Automation: Surround Elevation
+2207	Views Showing Time Ruler	Region Automation: Surround Diversity
+2208	Views Showing Time Ruler	Region Automation: Surround LFE
+3314	Views Showing Time Ruler	Cut Chords
+3315	Views Showing Time Ruler	Copy Chords
+3316	Views Showing Time Ruler	Paste Chords
+3317	Views Showing Time Ruler	Delete Chords
+3324	Views Showing Time Ruler	Cut All Chords
+3325	Views Showing Time Ruler	Copy All Chords
+3326	Views Showing Time Ruler	Paste All Chords
+3327	Views Showing Time Ruler	Delete All Chords
+3319	Views Showing Time Ruler	Edit Chord…
+3321	Views Showing Time Ruler	Group Chords
+3320	Views Showing Time Ruler	Ungroup Chords
+3330	Views Showing Time Ruler	Select All Chord Groups
+3331	Views Showing Time Ruler	Select All Chord Groups In Cycle Range
+3335	Views Showing Time Ruler	Select All Chords In Cycle Range
+3337	Views Showing Time Ruler	Select All Chords
+3311	Views Showing Time Ruler	Select All Region Chords
+3313	Views Showing Time Ruler	Halve Chord Rhythm
+3312	Views Showing Time Ruler	Double Chord Rhythm
+3333	Views Showing Time Ruler	Transpose Chords +1 Semitone
+3334	Views Showing Time Ruler	Transpose Chords -1 Semitone
+3323	Views Showing Time Ruler	Follow Global Chord Track
+3328	Views Showing Time Ruler	Follow Region Chords
+3332	Views Showing Time Ruler	Create Chord
+2209	Views Showing Time Ruler	Region Automation: Aftertouch
+595	Views Showing Time Ruler	Region Automation: Pitch Bend
+2210	Views Showing Time Ruler	Region Automation: Program Change
+596	Views Showing Time Ruler	Region Automation: Note Velocity
+1380	Views Showing Automation	Automation: Toggle Track/Region
+577	Views Showing Automation	Automation: Cycle Through Used Parameters
+554	Views Showing Automation	Automation: Display Off
+1524	Views Showing Automation	Toggle Snap Automation
+2484	Views Showing Automation	Snap Automation Mode: Automatic
+2485	Views Showing Automation	Snap Automation Mode: Bar
+2486	Views Showing Automation	Snap Automation Mode: 1/2 Note
+2487	Views Showing Automation	Snap Automation Mode: 1/4 Note
+2488	Views Showing Automation	Snap Automation Mode: 1/8 Note
+2489	Views Showing Automation	Snap Automation Mode: 1/16 Note
+2490	Views Showing Automation	Snap Automation Mode: 1/32 Note
+2491	Views Showing Automation	Snap Automation Mode: 1/64 Note
+2492	Views Showing Automation	Snap Automation Mode: 1/2 Triplet (1/3)
+2493	Views Showing Automation	Snap Automation Mode: 1/4 Triplet (1/6)
+2494	Views Showing Automation	Snap Automation Mode: 1/8 Triplet (1/12)
+2495	Views Showing Automation	Snap Automation Mode: 1/16 Triplet (1/24)
+2496	Views Showing Automation	Snap Automation Mode: 1/32 Triplet (1/48)
+2497	Views Showing Automation	Snap Automation Mode: 1/64 Triplet (1/96)
+2522	Views Showing Automation	Nudge Automation Up 1 Step
+2523	Views Showing Automation	Nudge Automation Down 1 Step
+2524	Views Showing Automation	Nudge Automation Up 10 Steps
+2525	Views Showing Automation	Nudge Automation Down 10 Steps
+2533	Main Window Tracks	Select All Tracks
+2534	Main Window Tracks	Select Unused Tracks
+2535	Main Window Tracks	Select Muted Tracks
+2536	Main Window Tracks	Select Soloed Tracks
+2396	Main Window Tracks	Select Frozen Tracks
+2537	Main Window Tracks	Select Same-Colored Tracks
+2538	Main Window Tracks	Select Instrument Tracks
+2539	Main Window Tracks	Select MIDI Tracks
+2540	Main Window Tracks	Select Audio Tracks
+2542	Main Window Tracks	Select Aux Tracks
+2543	Main Window Tracks	Select Sub/VCA Tracks
+2544	Main Window Tracks	Select Summing Stack Tracks
+2545	Main Window Tracks	Select Folder Stack Tracks
+2546	Main Window Tracks	Select Folder Tracks
+3902	Main Window Tracks	Select Next Newer Track
+3903	Main Window Tracks	Select Next Older Track
+3900	Main Window Tracks	Select Newest Track
+3901	Main Window Tracks	Select Oldest Track
+3906	Main Window Tracks	Select Next Newer Region
+3907	Main Window Tracks	Select Next Older Region
+3904	Main Window Tracks	Select Newest Region
+3905	Main Window Tracks	Select Oldest Region
+3910	Main Window Tracks	Select Next Modified Region
+3911	Main Window Tracks	Select Previous Modified Region
+3908	Main Window Tracks	Select First Modified Region
+3909	Main Window Tracks	Select Last Modified Region
+1785	Main Window Tracks	Extend Track Selection Up
+1786	Main Window Tracks	Extend Track Selection Down
+1787	Main Window Tracks	Extend Track Selection to Top
+1788	Main Window Tracks	Extend Track Selection to Bottom
+82	Main Window Tracks	Select Previous Region/Cell on Focused Track
+83	Main Window Tracks	Select Next Region/Cell on Focused Track
+1053	Main Window Tracks	Fill Chord Track from selected Regions
+570	Main Window Tracks	Deselect All Regions/Cells except on Focused Track
+84	Main Window Tracks	Pack Folder
+85	Main Window Tracks	Unpack Take Folder to Independent Tracks or Unpack Folder/Take Cell to New Tracks
+1717	Main Window Tracks	Unpack Take Folder to Independent Tracks (mute inactive) or Unpack Folder/Take Cell to Existing Tracks
+1856	Main Window Tracks	Unpack Take Folder to Tracks with same channel
+1857	Main Window Tracks	Unpack Take Folder to Track Alternatives
+1258	Main Window Tracks	Create 1 Track Automation Point at Region Borders
+1259	Main Window Tracks	Create 2 Track Automation Points at Region Borders
+1301	Main Window Tracks	Create 1 Track Automation Point at Every Region Border
+1302	Main Window Tracks	Create 2 Track Automation Points at Every Region Border
+1256	Main Window Tracks	Delete Redundant Automation Points
+1037	Main Window Tracks	Delete Visible Automation on Selected Tracks
+1038	Main Window Tracks	Delete All Automation on Selected Tracks
+1193	Main Window Tracks	Delete Orphaned Automation on Selected Tracks
+1039	Main Window Tracks	Delete All Track Automation
+1043	Main Window Tracks	Move Visible Region Data to Track Automation
+1044	Main Window Tracks	Move Visible Track Automation to Region
+1045	Main Window Tracks	Move All Region Data to Track Automation
+1046	Main Window Tracks	Move All Track Automation to Region
+1328	Main Window Tracks	Delete All Region Automation
+1729	Main Window Tracks	Pack Take Folder
+1737	Main Window Tracks	Un/disclose Take Folder
+1738	Main Window Tracks	Flatten Take Folder/Cell
+1739	Main Window Tracks	Flatten and Merge Take Folder/Cell
+1740	Main Window Tracks	Rename Take or Comp
+1741	Main Window Tracks	Delete Take or Comp
+1742	Main Window Tracks	Export Active Take or Comp to New Track
+1746	Main Window Tracks	Move Active Take or Comp to New Track
+1745	Main Window Tracks	Toggle Take Folder Quick Swipe Comping Mode
+1747	Main Window Tracks	Create New Comp
+1754	Main Window Tracks	Select Previous Take or Comp
+1755	Main Window Tracks	Select Next Take or Comp
+1766	Main Window Tracks	Slice at Comp Section Borders
+1767	Main Window Tracks	Trim to Active Comp Sections
+115	Main Window Tracks	New Tracks for Overlapped Regions
+562	Main Window Tracks	New Tracks for Selected Regions
+1792	Main Window Tracks	Create Folder Stack
+1793	Main Window Tracks	Create Summing Stack
+1794	Main Window Tracks	Flatten Stack
+1748	Main Window Tracks	Bounce Regions/Cells in Place…
+1749	Main Window Tracks	Bounce Tracks in Place
+1750	Main Window Tracks	Drum Replacement/Doubling
+117	Main Window Tracks	Hide/Show Selected Tracks
+148	Main Window Tracks	Hide/Show Unselected Tracks
+118	Main Window Tracks	Unhide All Tracks
+1710	Main Window Tracks	Toggle Hide View
+2311	Main Window Tracks	Hide/Show All Empty Tracks
+566	Main Window Tracks	Toggle Track On
+567	Main Window Tracks	Toggle Track On of all Tracks of Folder
+568	Main Window Tracks	Toggle Track On of all Tracks With Same Instrument of Project
+1714	Main Window Tracks	Toggle Track Solo
+2250	Main Window Tracks	Toggle Track Protect
+2251	Main Window Tracks	Toggle Track Freeze
+593	Main Window Tracks	Toggle Track Record Enable
+589	Main Window Tracks	Individual Track Zoom In
+590	Main Window Tracks	Individual Track Zoom Out
+597	Main Window Tracks	Toggle Individual Track Zoom
+591	Main Window Tracks	Reset Individual Track Zoom
+592	Main Window Tracks	Individual Track Zoom Reset for All Tracks
+95	Main Window Tracks	Make Alias
+594	Main Window Tracks	Make Alias but Copy Folder
+96	Main Window Tracks	Convert Alias to a Region Copy
+97	Main Window Tracks	Reassign Alias
+98	Main Window Tracks	Find Original of Alias
+569	Main Window Tracks	Select All Aliases of Region
+1719	Main Window Tracks	Select All Orphan Aliases
+1720	Main Window Tracks	Delete All Orphan Aliases
+1349	Main Window Tracks	Apply Default Crossfade
+1345	Main Window Tracks	Apply Last Edited Fade Again
+1353	Main Window Tracks	Remove Fades
+1399	Main Window Tracks	Remove Fade Ins
+1400	Main Window Tracks	Remove Crossfades
+1401	Main Window Tracks	Remove Fade Outs
+553	Main Window Tracks	Join Regions per Tracks / Fill Cell
+667	Main Window Tracks	Delete Section Between Locators (Selection)
+668	Main Window Tracks	Delete Section Between Locators (Global)
+552	Main Window Tracks	Cut Section Between Locators (Selection)
+1733	Main Window Tracks	Cut Section Between Locators (Global)
+2368	Main Window Tracks	Copy Section Between Locators (Global)
+2906	Main Window Tracks	Copy Section Between Locators (Selection)
+551	Main Window Tracks	Insert Silence Between Locators (Selection)
+1734	Main Window Tracks	Insert Silence Between Locators (Global)
+563	Main Window Tracks	Insert Section at Playhead (Selection)
+1735	Main Window Tracks	Insert Section at Playhead (Global)
+1726	Main Window Tracks	Repeat Section Between Locators (Selection)
+1736	Main Window Tracks	Repeat Section Between Locators (Global)
+2229	Main Window Tracks	Cut Sections of Selected Arrangement Markers
+2563	Main Window Tracks	Insert Scenes at Playhead
+2806	Main Window Tracks	Copy Scenes to Playhead
+92	Main Window Tracks	Separate MIDI Region by MIDI Channel
+1718	Main Window Tracks	Separate MIDI Region by Note Pitch
+1724	Main Window Tracks	Separate MIDI Region by Articulation
+571	Main Window Tracks	Rename Track
+572	Main Window Tracks	Delete Track Name
+584	Main Window Tracks	Move Selected Regions to Focused Track
+2356	Main Window Tracks	Copy Selected Regions to Focused Track
+128	Main Window Tracks	Adjust Tempo using Region Length and Locators
+1760	Main Window Tracks	Move Selection with First Transient to Nearest Beat
+2451	Main Window Tracks	Create Flex Marker At Playhead Position
+2452	Main Window Tracks	Create Flex Marker At Previous Transient
+2453	Main Window Tracks	Create Flex Marker At Next Transient
+129	Main Window Tracks	Move Region to Recorded Position
+579	Main Window Tracks	Convert Regions to New Regions
+582	Main Window Tracks	Convert Regions to New Audio Files…
+1757	Main Window Tracks	Convert Regions to New Sampler Track…
+1711	Main Window Tracks	Time Stretch Region Length to Locators
+1712	Main Window Tracks	Time Stretch Region Length to Nearest Bar
+2254	Main Window Tracks	Show Beat Mapping Track
+2255	Main Window Tracks	Detect Tempo of Selected Region…
+2344	Main Window Tracks	Normalize Region/Cell Gain…
+2350	Main Window Tracks	Apply Normalize Region/Cell Gain Again
+101	Main Window Tracks	Apply All Region/Cell Parameters Permanently
+575	Main Window Tracks	Apply Region/Cell Parameters except Channel Permanently
+576	Main Window Tracks	Apply Region/Cell Parameters except Channel and Delay Permanently
+102	Main Window Tracks	Apply Quantization Permanently
+103	Main Window Tracks	Convert Loops to Regions
+561	Main Window Tracks	Convert MIDI Loops to Aliases
+666	Main Window Tracks	Convert Repetitions to Loops
+153	Main Window Tracks	Reactivate Upbeat Event Playback
+112	Main Window Tracks	Set Region Start to Bar
+105	Main Window Tracks	Remove Overlaps
+106	Main Window Tracks	Trim Region End to Next Region
+2252	Main Window Tracks	Trim Region Start to Previous Region
+585	Main Window Tracks	Trim Regions to Fill within Locators
+125	Main Window Tracks	Insert Instrument MIDI settings as Events
+1707	Main Window Tracks	Crop Regions/Cells Outside Locators/Playable Range or Marquee Selection
+127	Main Window Tracks	Remove Groove Template from List
+126	Main Window Tracks	Make Groove Template
+1727	Main Window Tracks	Advanced Quantization Parameters
+1376	Main Window Tracks	Show/Hide Live Loops Grid
+1377	Main Window Tracks	Show/Hide Tracks area
+1385	Main Window Tracks	Switch between Live Loops Grid and Tracks View
+1394	Main Window Tracks	Show Live Loops Grid only
+1395	Main Window Tracks	Show Tracks View only
+1390	Main Window Tracks	Show Both, Live Loops Grid and Tracks View
+1365	Main Window Tracks	Copy to Live Loops Scene
+1398	Main Window Tracks	Copy Cycle to Live Loops Scene
+1753	Main Window Tracks	Show/Hide Flex Pitch/Time
+1751	Main Window Tracks	Slice at Transient Markers
+1752	Main Window Tracks	Slice at Flex Markers
+1761	Main Window Tracks	Trim Region Start to Previous Transient
+1762	Main Window Tracks	Trim Region Start to Next Transient
+1763	Main Window Tracks	Trim Region End to Previous Transient
+1764	Main Window Tracks	Trim Region End to Next Transient
+1799	Main Window Tracks	Rename Regions/Cells/Scenes
+578	Main Window Tracks	Name Regions/Cells by Track Name
+1789	Main Window Tracks	Name Tracks by Region/Cell Name
+560	Main Window Tracks	Color Regions/Cells by Track Color
+1790	Main Window Tracks	Color Tracks by Region/Cell Color
+1515	Main Window Tracks	Drag Mode: Overlap
+1516	Main Window Tracks	Drag Mode: No Overlap
+1517	Main Window Tracks	Drag Mode: X-Fade
+1518	Main Window Tracks	Drag Mode: Shuffle L
+1519	Main Window Tracks	Drag Mode: Shuffle R
+1700	Main Window Tracks	Waveform Vertical Zoom x 1 (Normal)
+1701	Main Window Tracks	Waveform Vertical Zoom x 2
+1702	Main Window Tracks	Waveform Vertical Zoom x 4
+1703	Main Window Tracks	Waveform Vertical Zoom x 8
+1705	Main Window Tracks	Waveform Vertical Zoom Out
+1706	Main Window Tracks	Waveform Vertical Zoom In
+1756	Main Window Tracks	Toggle Waveform Vertical Zoom
+1758	Main Window Tracks	Show/Hide Toolbar
+1744	Main Window Tracks	Configure Track Header…
+2907	Main Window Tracks	Assign Track Color…
+2908	Main Window Tracks	Assign Track Icon…
+2548	Main Window Tracks	Store Track Header Configuration as User Default
+2549	Main Window Tracks	Apply Track Header Configuration User Default
+2550	Main Window Tracks	Revert to Track Header Configuration Default
+1771	Main Window Tracks	Marquee Ruler
+1274	Main Window Tracks	Show/Hide Editor
+1282	Main Window Tracks	Show/Hide Note Pad
+1254	Main Window Tracks	Show/Hide List Editors
+1253	Main Window Tracks	Show/Hide Browsers
+1775	Main Window Tracks	Show/Hide Output Track
+2228	Main Window Tracks	Toggle Alignment Guides
+2249	Main Window Tracks	Create Volume Fade-Out on Main Output
+2253	Main Window Tracks	Create 1 Track Automation Point each for Volume, Pan, Sends
+2256	Main Window Tracks	Create 2 Track Automation Points each for Volume, Pan, Sends
+2257	Main Window Tracks	Create 1 Track Automation Point for Visible Parameter
+2258	Main Window Tracks	Create 2 Track Automation Points for Visible Parameter
+2345	Main Window Tracks	New Track Alternative
+2346	Main Window Tracks	Duplicate Track Alternative
+2349	Main Window Tracks	Delete Inactive Track Alternatives
+2430	Main Window Tracks	Delete Unused Track Alternatives
+2343	Main Window Tracks	Rename Track Alternative by Selected Region
+2357	Main Window Tracks	Rename Track Alternative
+2354	Main Window Tracks	Show/Hide Inactive Track Alternatives
+2450	Main Window Tracks	Show/Hide All Inactive Track Alternatives
+158	Main Window Tracks	Trim Region Start to Playhead Position
+159	Main Window Tracks	Trim Region End to Playhead Position
+1368	Main Window Tracks	Apply Region Tempo to Project Tempo…
+1382	Main Window Tracks	Apply Project Tempo to Region and Downbeat
+1381	Main Window Tracks	Move Region to Beat
+1348	Main Window Tracks	Write Project Tempo to Audio File
+2902	Main Window Tracks	Show/Hide Smart Tempo Editor
+2366	Main Window Tracks	Activate Next Track Alternative
+2367	Main Window Tracks	Activate Previous Track Alternative
+1846	Main Window Tracks	Set Region Anchor to Playhead
+1847	Main Window Tracks	Set Region Anchor to Marquee Start
+1848	Main Window Tracks	Set Region Anchor to Marquee End
+1858	Main Window Tracks	Set Region Anchor to Region Start
+2599	Live Loops Grid	Queue Cell/Scene Playback
+2577	Live Loops Grid	Trigger Cells or Scene
+2807	Live Loops Grid	Trigger Focused Scene
+2804	Live Loops Grid	Retrigger Selected Cells or Focused Scene
+2808	Live Loops Grid	Insert Empty Scene
+2809	Live Loops Grid	Copy Playing Cells Here
+2811	Live Loops Grid	Select Playing Cells
+2812	Live Loops Grid	Select All Cells of Same Scene
+2588	Live Loops Grid	Select Next Lower Cell, or Next Track
+2587	Live Loops Grid	Select Next Upper Cell, or Previous Track
+2589	Live Loops Grid	Extend Cell, or Track Selection Up
+2590	Live Loops Grid	Extend Cell, or Track Selection Down
+2700	Live Loops Grid	Select Previous Scene
+2701	Live Loops Grid	Select Next Scene
+2800	Live Loops Grid	Enable Performance Recording On/Off
+2802	Live Loops Grid	Unpack Take Cell to Existing Scenes
+2803	Live Loops Grid	Unpack Take Cell to New Scenes
+2810	Live Loops Grid	Toggle Grid Horizontal Zoom
+2000	Mixer	Show/Hide MIDI Instruments
+2001	Mixer	Show/Hide Input Channel Strips
+2002	Mixer	Show/Hide Audio Channel Strips
+2003	Mixer	Show/Hide Instrument Channel Strips
+2004	Mixer	Show/Hide Auxiliary Channel Strips
+2005	Mixer	Show/Hide Bus Channel Strips
+2006	Mixer	Show/Hide Output Channel Strips
+2007	Mixer	Cycle Through Mixer Modes (Single, Tracks, All)
+2010	Mixer	Select Audio Channel Strips
+2011	Mixer	Select Instrument Channel Strips
+2098	Mixer	Select Summing Stack Channel Strips
+2012	Mixer	Select Auxiliary Channel Strips
+2013	Mixer	Select Output Channel Strips
+2014	Mixer	Select MIDI Channel Strips
+2015	Mixer	Select Same-Colored Channel Strips
+3500	Mixer	Select Channel Strips with Same Panner Type
+2016	Mixer	Select Muted Channel Strips
+2052	Mixer	Select Previous (Left) Channel Strip
+2053	Mixer	Select Next (Right) Channel Strip
+2008	Mixer	Create New Auxiliary Channel Strip
+2068	Mixer	Create New VCA Fader
+2017	Mixer	Create Tracks for Selected Channel Strips
+2070	Mixer	Create Track Stack for Selected Channel Strips
+2071	Mixer	Flatten Track Stack for Selected Channel Strips
+2018	Mixer	Send All MIDI Mixer Data
+2024	Mixer	Toggle Link Control Surfaces
+2081	Mixer	Autoscroll to Selection
+2025	Mixer	Scroll to Audio
+2026	Mixer	Scroll to Instruments
+2027	Mixer	Scroll to Auxiliaries
+2028	Mixer	Scroll to Buses
+2029	Mixer	Scroll to Inputs
+2030	Mixer	Scroll to Outputs
+2031	Mixer	Scroll to Master/VCA
+2032	Mixer	Scroll to MIDI Instruments
+2033	Mixer	Show/Hide Signal Flow Channel Strips
+2034	Mixer	Show/Hide Folder Tracks
+2035	Mixer	Show/Hide Other Tracks
+2036	Mixer	Show/Hide All Tracks with Same Channel Strip/Instrument
+2037	Mixer	Show/Hide Instrument Name
+2038	Mixer	Show/Hide Program
+2039	Mixer	Show/Hide Bank
+2040	Mixer	Show/Hide Assign 1
+2041	Mixer	Show/Hide Assign 2
+2042	Mixer	Show/Hide Assign 3
+2043	Mixer	Show/Hide Assign 4
+2044	Mixer	Show/Hide Assign 5
+2055	Mixer	Show/Hide Audio Device Controls
+2054	Mixer	Show/Hide Type and Number Label
+2056	Mixer	Show/Hide Setting Menu
+2045	Mixer	Show/Hide EQ Thumbnails
+2057	Mixer	Show/Hide Gain Reduction Meter
+2059	Mixer	Show/Hide MIDI Effects
+2060	Mixer	Show/Hide Input / Instrument
+2046	Mixer	Show/Hide Audio Effects
+2047	Mixer	Show/Hide Sends
+2048	Mixer	Show/Hide Output
+2061	Mixer	Show/Hide Grouping
+2062	Mixer	Show/Hide Automation Mode Menu
+2063	Mixer	Show/Hide Track Icon
+2065	Mixer	Show/Hide Pan Knob
+2067	Mixer	Show/Hide VCA
+2064	Mixer	Show/Hide Track Color
+2066	Mixer	Show/Hide Track Stacks
+2049	Mixer	Show/Hide Track Name
+2050	Mixer	Show/Hide Track Number
+2051	Mixer	Show/Hide Control Surface Bars
+2069	Mixer	Configure Channel Strip Components…
+2579	Mixer	Store Channel Strip Configuration as User Default
+2580	Mixer	Apply Channel Strip Configuration User Default
+2581	Mixer	Revert to Channel Strip Configuration Default
+2074	Mixer	Mixer Undo for selected Channel Strips
+2075	Mixer	Mixer Redo for selected Channel Strips
+2076	Mixer	Sends on Faders - On/Off
+2077	Mixer	Sends on Faders - Next Send
+2078	Mixer	Sends on Faders - Previous Send
+2079	Mixer	Sends on Faders - Cycle Through Sends
+2080	Mixer	Sends on Faders - Cycle Through Returns
+130	MIDI Environment	New MIDI Instrument
+140	MIDI Environment	New Multi-Instrument
+131	MIDI Environment	New Mapped Instrument
+133	MIDI Environment	New Fader/Knobs/…
+134	MIDI Environment	New Keyboard
+141	MIDI Environment	New Monitor
+135	MIDI Environment	New Arpeggiator
+139	MIDI Environment	New Transformer
+136	MIDI Environment	New Delay Line
+137	MIDI Environment	New Voice Limiter
+132	MIDI Environment	New Channel Splitter
+138	MIDI Environment	New Chord Memorizer
+142	MIDI Environment	New Audio Channel Strip
+154	MIDI Environment	Clear Cables only
+155	MIDI Environment	Clean Up Positions
+156	MIDI Environment	Reset Sizes
+157	MIDI Environment	Align Objects
+168	MIDI Environment	Object move left
+169	MIDI Environment	Object move right
+170	MIDI Environment	Object move up
+171	MIDI Environment	Object move down
+172	MIDI Environment	Object Width -1 Pixel
+173	MIDI Environment	Object Width +1 Pixel
+174	MIDI Environment	Object Height -1 Pixel
+175	MIDI Environment	Object Height +1 Pixel
+161	MIDI Environment	Show/Hide Cables
+176	MIDI Environment	Protect Cabling/Positions
+177	MIDI Environment	Define Custom Bank Messages…
+164	MIDI Environment	Toggle Channel Display Default of Multi-Instrument
+178	MIDI Environment	Select Used Instruments
+179	MIDI Environment	Select Unused Instruments
+162	MIDI Environment	Select Cable Destination
+191	MIDI Environment	Select Cable Origin
+193	MIDI Environment	Select Next Object Above
+192	MIDI Environment	Select Next Object Below
+194	MIDI Environment	Select Next Object Left
+195	MIDI Environment	Select Next Object Right
+163	MIDI Environment	Go to Layer of Object
+190	MIDI Environment	Go to Previous Layer
+166	MIDI Environment	Send Selected Fader Values
+180	MIDI Environment	Delete Layer
+181	MIDI Environment	Create Layer
+182	MIDI Environment	Cable serially
+183	MIDI Environment	Apply Buffer Template to Position and Size
+184	MIDI Environment	Apply Buffer Template to Position
+185	MIDI Environment	Apply Buffer Template to Size
+186	MIDI Environment	Apply Buffer Template to Definition
+187	MIDI Environment	Apply Buffer Template to Definition, channel increment
+188	MIDI Environment	Apply Buffer Template to Definition, number increment
+189	MIDI Environment	Apply Buffer Template to Cables
+2259	Piano Roll	Include Non-Note MIDI Events
+2260	Piano Roll	View Mode: One Track
+2261	Piano Roll	View Mode: Selected Regions
+2266	Piano Roll	Toggle View Mode
+2269	Piano Roll	Toggle Time Handles
+2262	Piano Roll	Set Note Color By Region Color
+2263	Piano Roll	Set Note Color By Velocity
+2264	Piano Roll	Set Note Color By MIDI Channel
+2582	Piano Roll	Set Note Color By Articulation
+2277	Piano Roll	Define Brush Pattern and Set Brush Tool
+2278	Piano Roll	Reset Brush Pattern
+2498	Piano Roll	Toggle Collapse Mode
+203	Score Editor	Linear Axis View
+836	Score Editor	Wrapped View
+202	Score Editor	Page View
+837	Score Editor	Change View
+200	Score Editor	Explode Folders
+201	Score Editor	Explode Polyphony
+208	Score Editor	Show/Hide Instrument Names
+209	Score Editor	Show/Hide Page Rulers
+259	Score Editor	Color View: individual
+260	Score Editor	Color View: Show Pitch
+261	Score Editor	Color View: Show Velocity
+269	Score Editor	Color View: Show Polyphony
+205	Score Editor	Color View: Force Black and White
+206	Score Editor	Toggle Duration Bar Display
+207	Score Editor	Toggle Guide Line Display
+210	Score Editor	Paste Multiple
+211	Score Editor	Paste Multiple at original Position
+838	Score Editor	Diatonic Insert
+842	Score Editor	Snap on/off
+215	Score Editor	Next Staff
+216	Score Editor	Previous Staff
+833	Score Editor	Select All Regions and Events
+219	Score Editor	Default Syncopation
+217	Score Editor	Force Syncopation
+218	Score Editor	Defeat Syncopation
+222	Score Editor	Default Interpretation
+220	Score Editor	Force Interpretation
+221	Score Editor	Defeat Interpretation
+840	Score Editor	Fix Displayed Note Positions
+841	Score Editor	Fix Displayed Note Positions and Durations
+223	Score Editor	Stems: default
+224	Score Editor	Stems: up
+225	Score Editor	Stems: down
+226	Score Editor	Stems: hide
+818	Score Editor	Stem Position: Default
+819	Score Editor	Stem Position: Center
+820	Score Editor	Stem Position: Automatic
+821	Score Editor	Stem Position: Side
+810	Score Editor	Stem End: Default Length
+811	Score Editor	Stem End: Move Up
+812	Score Editor	Stem End: Move Down
+813	Score Editor	Voice/Staff Assignment: default
+814	Score Editor	Voice/Staff Assignment: staff above voice
+815	Score Editor	Voice/Staff Assignment: staff below voice
+227	Score Editor	Ties: default
+228	Score Editor	Ties: up
+229	Score Editor	Ties: down
+230	Score Editor	Beam Selected Notes
+231	Score Editor	Unbeam Selected Notes
+232	Score Editor	Default Beams
+234	Score Editor	Not Independent
+235	Score Editor	Independent
+236	Score Editor	Independent Grace
+238	Score Editor	Default Accidentals
+239	Score Editor	Enharmonic Shift: #
+240	Score Editor	Enharmonic Shift: b
+237	Score Editor	Flats to Sharps
+253	Score Editor	Sharps to Flats
+241	Score Editor	Force Accidental
+242	Score Editor	Hide Accidental
+243	Score Editor	Guide Accidental
+1592	Score Editor	Force Accidental (only flats & sharps)
+258	Score Editor	Reset Note Attributes
+244	Score Editor	Reset Line Layout
+245	Score Editor	Align Object Positions Vertically
+246	Score Editor	Align Object Positions Horizontally
+247	Score Editor	Align Object Positions
+257	Score Editor	Assign MIDI Channels based on Score Split
+295	Score Editor	Nudge Position Up
+296	Score Editor	Nudge Position Down
+297	Score Editor	Nudge Position Left
+298	Score Editor	Nudge Position Right
+250	Score Editor	Settings: Global Format
+251	Score Editor	Settings: Numbers and Names
+252	Score Editor	Settings: Guitar Tablature
+299	Score Editor	Settings: Chords and Grids
+255	Score Editor	Settings: Clefs and Signatures
+816	Score Editor	Settings: Extended Layout
+817	Score Editor	Settings: MIDI Meaning
+254	Score Editor	Settings: Score Colors
+262	Score Editor	Create Score Set from Selection
+263	Score Editor	Part Box: 1/1 Note
+264	Score Editor	Part Box: 1/2 Note
+265	Score Editor	Part Box: 1/4 Note
+266	Score Editor	Part Box: 1/8 Note
+267	Score Editor	Part Box: 1/16 Note
+268	Score Editor	Part Box: 1/32 Note
+270	Score Editor	Next Part Box Symbol
+271	Score Editor	Previous Part Box Symbol
+272	Score Editor	Next Part Box Group
+273	Score Editor	Previous Part Box Group
+274	Score Editor	Attach Symbol: Fermata Up
+275	Score Editor	Attach Symbol: Fermata Down
+276	Score Editor	Attach Symbol: Staccato
+277	Score Editor	Attach Symbol: Staccatissimo
+278	Score Editor	Attach Symbol: Accent
+292	Score Editor	Attach Symbol: Strong Accent
+293	Score Editor	Attach Symbol: Long Accent
+279	Score Editor	Attach Symbol: Tenuto
+280	Score Editor	Attach Symbol: Up-Bow
+281	Score Editor	Attach Symbol: Down-Bow
+282	Score Editor	Attach Symbol: Flageolet
+283	Score Editor	Attach Symbol: Pizzicato
+284	Score Editor	Attach Symbol: Left Hand
+285	Score Editor	Attach Symbol: Right Hand
+286	Score Editor	Attach Symbol: Soft
+287	Score Editor	Attach Symbol: Heavy
+800	Score Editor	Attach Symbol: Jazz 1
+801	Score Editor	Attach Symbol: Jazz 2
+802	Score Editor	Attach Symbol: Jazz 3
+803	Score Editor	Attach Symbol: Jazz 4
+804	Score Editor	Attach Symbol: Jazz 5
+805	Score Editor	Attach Symbol: Jazz 6
+288	Score Editor	Insert: Slur Up
+289	Score Editor	Insert: Slur Down
+290	Score Editor	Insert: Crescendo
+291	Score Editor	Insert: Decrescendo
+1539	Score Editor	Clear main finger
+1540	Score Editor	Set main finger 1
+1541	Score Editor	Set main finger 2
+1542	Score Editor	Set main finger 3
+1543	Score Editor	Set main finger 4
+1544	Score Editor	Set main finger 5
+1545	Score Editor	Clear pick finger
+1546	Score Editor	Set pick finger P
+1547	Score Editor	Set pick finger I
+1548	Score Editor	Set pick finger M
+1549	Score Editor	Set pick finger A
+1550	Score Editor	Set pick finger C
+826	Score Editor	Convert Auto Slur
+827	Score Editor	Reset Auto Slur
+823	Score Editor	Slur Auto Direction
+824	Score Editor	Auto Slur Above
+825	Score Editor	Auto Slur Below
+822	Score Editor	Slur Last Note
+828	Score Editor	Slurs for non-contiguous selected notes
+2596	Score Editor	Duplicate Staff Style
+2597	Score Editor	Open Staff Style Window
+300	Event Editor	Select Previous Event
+301	Event Editor	Select Next Event
+303	Event Editor	Length as Absolute Position
+305	Event Editor	Articulation
+314	Event Editor	Relative Position
+313	Event Editor	Numerical Edit of Event Position
+316	Event Editor	Duplicate Event and Numerical Edit
+315	Event Editor	Copy Value to All Following Events
+326	Event Editor	Create Event
+659	Step Editor	Create Lane Set
+660	Step Editor	Create Lane Set for GM Drums
+661	Step Editor	Create Lane Set for Current Events
+662	Step Editor	Clear Lane Set
+650	Step Editor	Create Lane
+651	Step Editor	Delete Lane
+654	Step Editor	Copy Lane
+655	Step Editor	Paste Lane
+656	Step Editor	Select All Lanes
+657	Step Editor	Toggle Fix Value
+658	Step Editor	Toggle Auto Define
+663	Step Editor	Select Next Lane
+664	Step Editor	Select Previous Lane
+665	Step Editor	Delete Lane Set
+2895	Step Sequencer	Show/Hide Pattern Browser
+2850	Step Sequencer	Repeat Step
+2877	Step Sequencer	Copy Row
+2878	Step Sequencer	Paste Row
+2879	Step Sequencer	Paste Steps
+2880	Step Sequencer	Paste Row Settings
+2881	Step Sequencer	Paste to New Row
+2882	Step Sequencer	Duplicate Row with Next Assignment
+2892	Step Sequencer	Delete Row
+2966	Step Sequencer	Delete Unused Rows
+2883	Step Sequencer	Clear Step
+2884	Step Sequencer	Clear Row
+2885	Step Sequencer	Clear Pattern
+2857	Step Sequencer	Learn (Add)
+2870	Step Sequencer	Learn (Assign)
+2858	Step Sequencer	Store as Default Pattern Template
+2859	Step Sequencer	Revert to Default Pattern Template
+2886	Step Sequencer	Transpose +1 Semitone
+2887	Step Sequencer	Transpose -1 Semitone
+2888	Step Sequencer	Transpose +1 Octave
+2889	Step Sequencer	Transpose -1 Octave
+2890	Step Sequencer	Transpose to Project Key
+2972	Step Sequencer	Clear Current Edit Mode Values for Row
+2973	Step Sequencer	Clear Current Edit Mode Values for All Rows
+2995	Step Sequencer	Clear Current Edit Mode Values for All Note Rows
+2996	Step Sequencer	Clear Current Edit Mode Values for All Automation Rows
+2862	Step Sequencer	Randomize Current Edit Mode Values for Row
+2891	Step Sequencer	Randomize Current Edit Mode Values for All Rows
+2997	Step Sequencer	Randomize Current Edit Mode Values for All Note Rows
+2998	Step Sequencer	Randomize Current Edit Mode Values for All Automation Rows
+2868	Step Sequencer	Set Step Color by Region Color
+2869	Step Sequencer	Set Step Color by Row Color
+2872	Step Sequencer	Select Step Above
+2873	Step Sequencer	Select Step Below
+2874	Step Sequencer	Select Previous Step
+2875	Step Sequencer	Select Next Step
+2864	Step Sequencer	Live Record
+2866	Step Sequencer	Mono Mode
+2867	Step Sequencer	Rename Row
+2976	Step Sequencer	Select Next Pattern Page
+2851	Step Sequencer	Save Pattern
+2893	Step Sequencer	Save Template
+2897	Step Sequencer	Set Pattern Playback Mode to Forward
+2898	Step Sequencer	Set Pattern Playback Mode to Reverse
+2899	Step Sequencer	Set Pattern Playback Mode to Ping Pong
+2950	Step Sequencer	Set Pattern Playback Mode to Random
+2951	Step Sequencer	Rotate Pattern Right
+2952	Step Sequencer	Rotate Pattern Left
+2953	Step Sequencer	Solo Row
+2954	Step Sequencer	Mute Row
+2955	Step Sequencer	Set Row Playback Mode to Forward
+2956	Step Sequencer	Set Row Playback Mode to Reverse
+2957	Step Sequencer	Set Row Playback Mode to Ping Pong
+2958	Step Sequencer	Set Row Playback Mode to Random
+2959	Step Sequencer	Rotate Row Right
+2960	Step Sequencer	Rotate Row Left
+2974	Step Sequencer	Rotate Values for Current Edit Mode Right
+2975	Step Sequencer	Rotate Values for Current Edit Mode Left
+2961	Step Sequencer	Increment Loop Start for Row
+2962	Step Sequencer	Decrement Loop Start for Row
+2963	Step Sequencer	Increment Loop End for Row
+2964	Step Sequencer	Decrement Loop End for Row
+2967	Step Sequencer	Show Subrows for Row
+2969	Step Sequencer	Hide Subrows for Row
+2970	Step Sequencer	Show Subrows for All Rows
+2971	Step Sequencer	Hide Subrows for All Rows
+2968	Step Sequencer	Toggle Selected Step
+2977	Step Sequencer	Set Global Edit Mode to Steps On/Off
+2978	Step Sequencer	Set Global Edit Mode to Velocity/Value
+2979	Step Sequencer	Set Global Edit Mode to Gate
+2980	Step Sequencer	Set Global Edit Mode to Tie
+2981	Step Sequencer	Set Global Edit Mode to Note
+2982	Step Sequencer	Set Global Edit Mode to Octave
+2983	Step Sequencer	Set Global Edit Mode to Loop Start/End
+2984	Step Sequencer	Set Global Edit Mode to Note Repeat
+2985	Step Sequencer	Set Global Edit Mode to Chance
+2986	Step Sequencer	Set Global Edit Mode to Start Offset
+2987	Step Sequencer	Set Global Edit Mode to Step Rate
+2988	Step Sequencer	Set Global Edit Mode to Skip
+2989	Step Sequencer	Increment Current Edit Mode Values for Row
+2990	Step Sequencer	Decrement Current Edit Mode Values for Row
+2991	Step Sequencer	Increment Pattern Step Rate
+2992	Step Sequencer	Decrement Pattern Step Rate
+2993	Step Sequencer	Increment Row Step Rate
+2994	Step Sequencer	Decrement Row Step Rate
+400	Project Audio	Select Previous Audio File
+401	Project Audio	Select Next Audio File
+449	Project Audio	Show Audio File Details
+418	Project Audio	Hide Audio File Details
+1831	Project Audio	Rename…
+404	Project Audio	Add Region
+408	Project Audio	Delete Files
+413	Project Audio	Backup Files
+415	Project Audio	Move Files out of Project
+406	Project Audio	Select Used
+407	Project Audio	Select Unused
+410	Project Audio	Show All Regions
+411	Project Audio	Hide All Regions
+416	Project Audio	Import Region Information
+417	Project Audio	Export Region Information
+1801	Project Audio	Delete Selected Audio File Groups
+430	Audio File Editor	Play/Stop All
+607	Audio File Editor	Play/Stop Region
+608	Audio File Editor	Play/Stop Region to Anchor
+609	Audio File Editor	Play/Stop Region from Anchor
+440	Audio File Editor	Create Backup
+441	Audio File Editor	Revert to Backup
+442	Audio File Editor	Save A Copy of Audio File As…
+443	Audio File Editor	Save Selection As…
+419	Audio File Editor	Region -> Selection
+429	Audio File Editor	Selection -> Region
+1811	Audio File Editor	Sample Loop -> Selection
+1812	Audio File Editor	Selection -> Sample Loop
+446	Audio File Editor	Go to Region Start
+447	Audio File Editor	Go to Region End
+448	Audio File Editor	Go to Region Anchor
+1815	Audio File Editor	Go to Previous Transient
+1816	Audio File Editor	Go to Next Transient
+1817	Audio File Editor	Set Selection Start To Previous Transient
+1818	Audio File Editor	Set Selection Start To Next Transients
+1819	Audio File Editor	Set Selection End To Previous Transient
+1820	Audio File Editor	Set Selection End To Next Transient
+1827	Audio File Editor	Selection Start and End to Previous Transient
+1828	Audio File Editor	Selection Start and End to Next Transient
+1829	Audio File Editor	Selection Start and End to Previous Transient and Play
+1830	Audio File Editor	Selection Start and End to Next Transient and Play
+1825	Audio File Editor	Set Region Anchor to Previous Transient
+1826	Audio File Editor	Set Region Anchor to Next Transient
+1846	Audio File Editor	Set Region Anchor to Playhead
+1858	Audio File Editor	Set Region Anchor to Region Start
+1823	Audio File Editor	Toggle Transient Editing Mode
+1821	Audio File Editor	Increase Number of Transients
+1822	Audio File Editor	Decrease Number of Transients
+1824	Audio File Editor	Detect Transients of Audio File
+1813	Audio File Editor	Select All Previous Samples
+1814	Audio File Editor	Select All Following Samples
+434	Audio File Editor	Create New Region
+421	Audio File Editor	Normalize
+422	Audio File Editor	Change Gain…
+423	Audio File Editor	Fade-In
+424	Audio File Editor	Fade-Out
+425	Audio File Editor	Silence
+426	Audio File Editor	Invert
+427	Audio File Editor	Reverse
+428	Audio File Editor	Trim
+1802	Audio File Editor	Remove DC Offset
+436	Audio File Editor	Time and Pitch Machine…
+444	Audio File Editor	Search Peak
+445	Audio File Editor	Search Silence
+450	Audio File Editor	Samples
+451	Audio File Editor	Min:Sec:Ms
+452	Audio File Editor	SMPTE Time
+453	Audio File Editor	Bars/Beats
+454	Audio File Editor	Amplitude Percentage
+455	Audio File Editor	Amplitude Sample Value
+1810	Audio File Editor	Lock Position in Track when moving Anchor
+2651	Smart Tempo Editor	Tap Tempo - Smart Tempo Editor
+2652	Smart Tempo Editor	Tap Tempo (Downbeat)
+2653	Smart Tempo Editor	Toggle Metronome Click - Smart Tempo Editor
+2655	Smart Tempo Editor	Scroll Left
+2656	Smart Tempo Editor	Scroll Right
+2657	Smart Tempo Editor	Select from Start to Playhead
+2658	Smart Tempo Editor	Select from Playhead to End
+2659	Smart Tempo Editor	Zoom All
+2660	Smart Tempo Editor	Center around Playhead
+2665	Smart Tempo Editor	Half Tempo
+2666	Smart Tempo Editor	Double Tempo
+2667	Smart Tempo Editor	Set Average Tempo for Selection
+2692	Smart Tempo Editor	Set Average Tempo within each Bar
+2668	Smart Tempo Editor	Extend First Tempo in Selection to Beginning
+2669	Smart Tempo Editor	Extend Last Tempo in Selection to End
+2670	Smart Tempo Editor	Set Downbeat to Playhead Position
+2671	Smart Tempo Editor	Trim Region To Selection
+2672	Smart Tempo Editor	Forward by Bar
+2673	Smart Tempo Editor	Rewind by Bar
+2674	Smart Tempo Editor	Forward by Beat
+2675	Smart Tempo Editor	Rewind by Beat
+2676	Smart Tempo Editor	Forward 8 Bars
+2677	Smart Tempo Editor	Rewind 8 Bars
+2678	Smart Tempo Editor	Snap To Transients
+2679	Smart Tempo Editor	Maintain Time Positions of All Regions
+2684	Smart Tempo Editor	Apply Region Tempo to Project Tempo
+2685	Smart Tempo Editor	Apply Project Tempo to Region and Downbeat
+2686	Smart Tempo Editor	Analyze Tempo
+2687	Smart Tempo Editor	Clear Hints
+2693	Smart Tempo Editor	Remove Tempo Information
+2689	Smart Tempo Editor	Revert to Original Recording Tempo
+2690	Smart Tempo Editor	Revert Changes
+3400	Library	Search Sounds
+3401	Library	Save…
+3402	Library	Revert
+3403	Library	Enable Patch Merging
+632	Sampler	New Zone
+633	Sampler	New Group
+1803	Sampler	Toggle Keyboard/Group/Zone View
+1849	Sampler	Switch to Keyboard View
+1850	Sampler	Switch to Group View
+1851	Sampler	Switch to Zone View
+1808	Sampler	Show all List Columns
+1809	Sampler	Restore Default List Columns
+640	Sampler	Shift selected Zones/Groups Left
+641	Sampler	Shift selected Zones/Groups Right
+642	Sampler	Shift selected Zones/Groups Left (Zones incl. Root Key)
+643	Sampler	Shift selected Zones/Groups Right (Zones incl. Root Key)
+1807	Sampler	Open in Audio File Editor
+629	Sampler	Select Zone of Last Played Key
+1832	Sampler	New Mapping
+1833	Sampler	Duplicate Group
+1834	Sampler	Crop Sample
+1835	Sampler	Crop Loop
+1836	Sampler	Toggle Snap mode
+1837	Sampler	Vertical Autozoom
+1838	Sampler	Horizontal Autozoom
+1839	Sampler	Automap using Current Root Note
+1840	Sampler	Automap using Root Note from Audio File Names
+1841	Sampler	Remap All Notes
+1859	Sampler	Remap Evenly
+1852	Sampler	Remap Notes…
+1842	Sampler	Remap To Root Notes
+1843	Sampler	Fill Gaps
+1853	Sampler	Fill Gaps (Notes Only)
+1854	Sampler	Fill Gaps (Vel Only)
+1855	Sampler	Swap Zones
+1844	Sampler	Always Move Root Key with Zone
+1845	Sampler	Preview Selected Zone
+2082	Drum Machine Designer	Select Next Pad
+2083	Drum Machine Designer	Select Previous Pad
+2084	Drum Machine Designer	Preview Pad
+2085	Drum Machine Designer	Mute Pad
+2086	Drum Machine Designer	Solo Pad
+2087	Drum Machine Designer	Resample Pad
+2088	Drum Machine Designer	Assign To Exclusive Group: Off
+2089	Drum Machine Designer	Assign To Exclusive Group: 1
+2090	Drum Machine Designer	Assign To Exclusive Group: 2
+2091	Drum Machine Designer	Assign To Exclusive Group: 3
+2092	Drum Machine Designer	Assign To Exclusive Group: 4
+2093	Drum Machine Designer	Assign To Exclusive Group: 5
+2094	Drum Machine Designer	Assign To Exclusive Group: 6
+2095	Drum Machine Designer	Assign To Exclusive Group: 7
+2096	Drum Machine Designer	Assign To Exclusive Group: 8
+2097	Drum Machine Designer	Clear Pad
+900	Step Input Keyboard	Note “C”
+901	Step Input Keyboard	Note “C#”
+902	Step Input Keyboard	Note “D”
+903	Step Input Keyboard	Note “D#”
+904	Step Input Keyboard	Note “E”
+905	Step Input Keyboard	Note “F”
+906	Step Input Keyboard	Note “F#”
+907	Step Input Keyboard	Note “G”
+908	Step Input Keyboard	Note “G#”
+909	Step Input Keyboard	Note “A”
+910	Step Input Keyboard	Note “A#”
+911	Step Input Keyboard	Note “B”
+912	Step Input Keyboard	Rest
+946	Step Input Keyboard	Next note will be sharp
+945	Step Input Keyboard	Next note will be flat
+948	Step Input Keyboard	Chord Mode
+941	Step Input Keyboard	Delete - Step Input
+942	Step Input Keyboard	Step Backwards
+940	Step Input Keyboard	Step Forward
+913	Step Input Keyboard	Octave 0
+914	Step Input Keyboard	Octave 1
+915	Step Input Keyboard	Octave 2
+916	Step Input Keyboard	Octave 3
+917	Step Input Keyboard	Octave 4
+918	Step Input Keyboard	Octave 5
+919	Step Input Keyboard	Octave 6
+960	Step Input Keyboard	Octave - 2
+961	Step Input Keyboard	Octave - 1
+962	Step Input Keyboard	Octave + 1
+963	Step Input Keyboard	Octave + 2
+920	Step Input Keyboard	1/1 Note
+921	Step Input Keyboard	1/2 Note
+922	Step Input Keyboard	1/4 Note
+923	Step Input Keyboard	1/8 Note
+924	Step Input Keyboard	1/16 Note
+925	Step Input Keyboard	1/32 Note
+926	Step Input Keyboard	1/64 Note
+927	Step Input Keyboard	1/128 Note
+944	Step Input Keyboard	Triplets On/Off
+943	Step Input Keyboard	Dotted note values On/Off
+930	Step Input Keyboard	Velocity 16 (ppp)
+931	Step Input Keyboard	Velocity 32 (pp)
+932	Step Input Keyboard	Velocity 48 (p)
+933	Step Input Keyboard	Velocity 64 (mp)
+934	Step Input Keyboard	Velocity 80 (mf)
+935	Step Input Keyboard	Velocity 96 (f)
+936	Step Input Keyboard	Velocity 112 (ff)
+937	Step Input Keyboard	Velocity 127 (fff)
+965	Step Input Keyboard	Quantize note starts On/Off
+3501	Smart Controls	Toggle Track Master View
+3502	Smart Controls	Cycle Through Routing Destination Views
+3503	Smart Controls	Cycle Through Subviews
+2271	Smart Controls	Add Mapping
+3504	Smart Controls	Learn Parameter Mapping
+3505	Smart Controls	Learn External Assignment

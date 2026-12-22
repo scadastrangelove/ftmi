@@ -10,3 +10,4 @@ mv .build/logic-midi.tmp .build/logic-midi.dylib
 mv .build/logic-capture.tmp .build/logic-capture
 /usr/bin/xcrun swiftc -O -target "$(uname -m)-apple-macosx13.0" Audio/Sampler.swift -o .build/logic-sampler.tmp
 mv .build/logic-sampler.tmp .build/logic-sampler
+./remote/build.sh

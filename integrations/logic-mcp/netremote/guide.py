@@ -1,0 +1,79 @@
+"""How to work through Logic's key commands: the rules, and recipes for what takes several of them or behaves otherwise than
+its name says. For the agent; logic_command_guide hands it out. "tested" names the Logic it was done in (2026-12-22),
+"source" what it was read from instead."""
+
+RULES = [
+    "Find commands with logic_command_inventory, by words or group. Logic gives names and groups, no descriptions; the group says which area has to be in focus.",
+    "A command acts on what is selected and focused in Logic at that moment. Logic 11 tells its remote which regions are selected: logic_remote_state section=regions, and selection in the preview. From 10.6.2 the network gets nothing of it: make the selection yourself first, or ask the user.",
+    "One command at a time. Read the result before the next one, and never repeat a command blindly.",
+    "Refused (taken=false over the network, executed=false through the bridge): nothing happened. The network gives Logic's reason. Mend what it names, then try once more.",
+    "effect.changed=true: the project changed; compare what moved with what you meant.",
+    "effect.changed=null: not known, which is not nothing. Views and selections do that, and over the network an action named like the last one. Read the state or ask the user; build nothing on it.",
+    "effect.changed=false through the bridge covers regions, notes, events and tracks. Mixer and plug-ins are not in it. Over the network it comes only when nothing but the selection moved.",
+    "dialog: Logic is asking. Tell the user what it says. Through the bridge logic_dialog_answer answers it; over the network the user does. Name the choice whenever choices are offered: Logic keeps the last one. The command may go on afterwards.",
+    "Undo over the network with logic_remote_undo only: it stops at the user's own work. Through the bridge check by the effect that the undo took back what you did.",
+    "allow: name irreversible, destructive, dialog or record only when the user asked for what the preview warns of. Irreversible is not brought back by Undo.",
+    "Logic does not tell its remote which project is open: ask before the first change.",
+]
+
+RECIPES = [
+    dict(
+        title="Switch steps of a pattern", words="pattern step sequencer beat", tested="protocol-9 over the network", commands=[1796, 151, 2909, 2968, 2875],
+        steps="Select or create a software instrument track (1796). Create the pattern region (151): it stays selected. logic_remote_pattern without arguments reads its rows, pitches and steps; with row and on or off it switches steps and reads them back.",
+        watch="To take a switch back, switch the step back: it is no undo step, and Undo takes the action before it, the whole region if that was its creation. By key commands it goes blind: Open Step Sequencer in its own window (2909), Toggle Selected Step (2968), Select Next Step (2875). There each toggle is an undo step of its own, all with one name; Show/Hide Step Sequencer (2894) opens it without the focus, and step commands are refused. The window stays open: tell the user.",
+    ),
+    dict(
+        title="Turn a pattern into notes", words="convert pattern midi region", tested="10.6.2 through the bridge", commands=[151, 1122],
+        steps="With the pattern region selected send Convert to MIDI Region/Cell (1122).",
+        watch="The focus goes to the Piano Roll, and Undo was refused there: Deselect All (347) first, then Undo. The way back, Convert to Pattern Region/Cell (2566), is in the newer Logic only, and Apple's iPad guide says it cuts regions longer than four bars into pieces.",
+    ),
+    dict(
+        title="Copy and paste a region", words="copy paste duplicate clipboard", tested="10.6.2 through the bridge", commands=[763, 764, 360],
+        steps="Select the region, Copy (763), put the playhead and the track where it should go, Paste (764).",
+        watch="Copy changes nothing in the project and shows no effect: that is right. Paste at Original Position (360) adds one more copy where the region already is.",
+    ),
+    dict(
+        title="Quantize", words="quantize timing tighten dequantize", tested="10.6.2 through the bridge", commands=[110, 381, 102],
+        steps="Select the regions, Quantize Selected Regions/Cells/Events (110). 381 takes it back; Apply Quantization Permanently (102) makes it final.",
+        watch="No note is added or lost, so the counts stay: only effect.changed says that something happened. Use 102 only when the user wants the original timing gone.",
+    ),
+    dict(
+        title="Split at the playhead", words="split cut divide note crossing", tested="10.6.2 through the bridge", commands=[574],
+        steps="Select the regions, put the playhead inside them, Split Regions/Events at Playhead Position (574).",
+        watch="Every selected region under the playhead is split. A note across the cut makes Logic ask: Keep leaves it whole, Split cuts it in two. Nothing selected, or the playhead outside: taken, and nothing happens.",
+    ),
+    dict(
+        title="Join regions", words="join merge glue combine", tested="10.6.2 through the bridge", commands=[90],
+        steps="Select two or more regions of one track, Join Regions/Notes (90).",
+        watch="Undo does not bring everything back: pitch bends stay smoothed with thousands of points in between. Work on a copy when the part has bends.",
+    ),
+    dict(
+        title="Delete a region or a track", words="delete remove track region", tested="10.6.2 through the bridge (765 only)", commands=[765, 88],
+        steps="Delete (765) takes the selected regions. Delete Track (88) takes the track.",
+        watch="Logic only beeps when nothing is selected. Look at the effect: regions one less, or something else than you meant.",
+    ),
+    dict(
+        title="Add a track", words="new track audio instrument drummer bass keyboard session player", tested="protocol-9 over the network", commands=[1795, 1796, 1860, 1861, 1862],
+        steps="New Audio Track (1795), New Software Instrument Track (1796); in the newer Logic also Drummer (1860), Bass (1861) and Keyboard Player (1862).",
+        watch="The track shows up one or two seconds later, its name in the undo label last. A trial version may flash a notice; it goes away by itself.",
+    ),
+    dict(
+        title="A command that should work is refused", words="refused focus area window locked", tested="both", commands=[2315],
+        steps="Read the reason. 'The focused view': click there, or Cycle Through Window Views (2315) and try again. 'No key focus window': the screen of that Mac is locked, or Logic has no active window.",
+        watch="Undo is refused too when the focus is in the wrong place; that does not mean there is nothing to undo.",
+    ),
+    dict(
+        title="Undo a fader or a plug-in", words="undo mixer fader plugin plug-in volume", source="Apple, support.apple.com/101876", commands=[761],
+        steps="Mixer and plug-in changes have their own undo: in the plug-in window, and in the Mixer's Edit menu.",
+        watch="They are in the project's undo history only when 'Include Mixer Undo Steps…' and 'Include Plug-In Undo Steps in Project Undo History' are on. An Undo sent for a fader may take back an edit instead: remember the old value and set it again.",
+    ),
+]
+
+
+def guide(topic: str = "") -> dict:
+    """The rules, and the recipes that have to do with the topic; without one, their titles."""
+    asked = {w for w in topic.casefold().replace("/", " ").split() if len(w) > 2}
+    if not asked:
+        return dict(rules=RULES, recipes=[r["title"] for r in RECIPES])
+    found = [r for r in RECIPES if any(w in f"{r['title']} {r['words']}".casefold() for w in asked)]
+    return dict(rules=RULES, recipes=[{k: v for k, v in r.items() if k != "words"} for r in found])

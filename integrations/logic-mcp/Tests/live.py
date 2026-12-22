@@ -5,19 +5,23 @@ import tempfile
 import mido
 from pathlib import Path
 import json
+import os
 from mcp.client.stdio import stdio_client, StdioServerParameters
 from mcp import ClientSession
 
 ROOT = Path(__file__).resolve().parents[1]
 
 async def main():
-    async with stdio_client(StdioServerParameters(command=str(ROOT/"run.sh"), cwd="/")) as pipes:
+    async with stdio_client(StdioServerParameters(command=str(ROOT/"run.sh"), cwd="/", env={**os.environ})) as pipes:
         async with ClientSession(*pipes) as session:
             await session.initialize()
             tools = (await session.list_tools()).tools
             names={t.name for t in tools}
             print("tools", len(names), sorted(names))
-            assert names == {"logic_"+s for s in ("status","session","project","tracks","regions",
+            bridge = {"logic_key_commands", "logic_bridge", "logic_key_command", "logic_dialog", "logic_dialog_answer"}
+            assert names & bridge == (bridge if os.environ.get("FTMI_LOGIC_BRIDGE") == "1" else set()), "the bridge tools come with the flag only"
+            assert names - bridge == {"logic_"+s for s in ("status","session","project","tracks","regions",
+                    "remote","remote_state","remote_command","remote_undo","remote_pattern","command_inventory","command_guide",
                     "inspector","track_switch","transport","macro","midi_port","fullscreen","plugin_displays","compressor",
                     "inventory","inventory_walk","inventory_report","unit_probe","pad","pad_navigate",
                     "mixer","channel","eq","plugin_parameters","instrument_parameters","meters",
