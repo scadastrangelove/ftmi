@@ -1,4 +1,4 @@
-"""Read-only Logic bundle metadata. Do not interpret or change binary ProjectData."""
+"""Read-only saved Logic packages. Binary arrangement views are opt-in."""
 from datetime import datetime, timezone
 from pathlib import Path
 import math
@@ -6,26 +6,34 @@ import os
 import plistlib
 import stat
 from typing import Any
+import project_data
 
 MAX_PLIST = 16 * 1024 * 1024
 
 
-def _plist(root: Path, relative: str):
+def _read(root: Path, relative: str, limit: int):
     path = root / relative
     if not path.resolve(strict=True).is_relative_to(root):
-        raise ValueError("Metadata path leaves the Logic project.")
+        raise ValueError("File path leaves the Logic project.")
+    if path.is_symlink():
+        raise ValueError("Expected a regular file inside the Logic project.")
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd, "rb") as src:
         head = os.fstat(fd)
-        if not stat.S_ISREG(head.st_mode) or head.st_size > MAX_PLIST:
-            raise ValueError("Invalid metadata file.")
-        blob = src.read(MAX_PLIST + 1)
-        if len(blob) > MAX_PLIST:
-            raise ValueError("Metadata exceeds size limit.")
-        obj = plistlib.loads(blob)
+        if not stat.S_ISREG(head.st_mode) or head.st_size > limit:
+            raise ValueError(f"Invalid project file or file exceeds {limit} bytes.")
+        blob = src.read(limit + 1)
+        if len(blob) != head.st_size or os.fstat(fd).st_mtime_ns != head.st_mtime_ns:
+            raise ValueError("Project file changed during reading. Wait for the save to finish.")
+    return blob, head.st_mtime
+
+
+def _plist(root: Path, relative: str):
+    blob, mtime = _read(root, relative, MAX_PLIST)
+    obj = plistlib.loads(blob)
     if not isinstance(obj, dict):
         raise ValueError("Expected a metadata dictionary.")
-    return obj, head.st_mtime
+    return obj, mtime
 
 
 def _value(value):
@@ -36,7 +44,8 @@ def _value(value):
     return None
 
 
-def metadata(path: str, alternative: int | None = None, assets: bool = False) -> dict[str, Any]:
+def metadata(path: str, alternative: int | None = None, assets: bool = False, *,
+             view: str = "metadata", lane: int | None = None, offset: int = 0, limit: int = 50) -> dict[str, Any]:
     pkg = Path(path).expanduser().resolve(strict=True)
     if pkg.suffix.lower() != ".logicx" or not pkg.is_dir():
         raise ValueError("Expected a .logicx package directory.")
@@ -81,6 +90,12 @@ def metadata(path: str, alternative: int | None = None, assets: bool = False) ->
             out[name + "_count"] = len(entries)
             if assets:
                 out[name + "_files"] = [Path(f).name[:256] for f in entries[:100] if isinstance(f, str)]
+    if view != "metadata":
+        blob, stamp = _read(pkg, f"Alternatives/{variants[selected]}/ProjectData", project_data.MAX_BYTES)
+        out["arrangement"] = project_data.read(blob, out.get("track_count"), view, lane, offset, limit)
+        out["arrangement"]["modified_utc"] = datetime.fromtimestamp(stamp, timezone.utc).isoformat()
+    elif lane is not None or offset:
+        raise ValueError("Select an arrangement view before filtering or paging.")
     return out
 
 

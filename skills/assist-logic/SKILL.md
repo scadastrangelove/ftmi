@@ -9,7 +9,7 @@ Review [setup and supported operations](../../integrations/logic-mcp/README.md).
 
 ## Start with evidence
 
-1. For a live project read `logic_session` first. Check the exact window, process, transport, selected track number and name. For a saved project use `logic_project` with the requested package path. Use `logic_status` for access problems.
+1. For a local live project read `logic_session` first. For another Mac start with `logic_command_guide` and `logic_remote`. Check the exact window, process, transport, selected track number and name. For a saved project use `logic_project` with the requested package path. Follow the [saved arrangement guide](../../integrations/logic-mcp/SAVED.md) for `view="tracks"`, `regions`, `notes` or `tempo`. Page through `next_offset`. Check the alternative and saved time. Match live rows by unique UUID and check folded stacks before using a number. Use `logic_status` for access problems.
 2. Follow the [inventory guide](../../integrations/logic-mcp/INVENTORY.md). Use `logic_inventory` to distinguish registered Audio Units, saved tracks, observed Inspector strips, current feedback and earlier page scans. Mark pending tracks and hidden stack children unknown. For silence check mute, solo, strip output and routing. A registered unit may never have been loaded.
 3. For background work leave selection, playback, windows and devices alone. Read existing editors with `logic_plugin_displays`. If requested, use `logic_inventory_report` for a local dashboard or private export. Keep the report URL and project details private.
 4. Explain the side effects before a deeper scan. An inventory walk selects tracks and can arm instruments. A unit probe runs vendor code in a fresh instance. Opening LogicPad can prompt for device setup. Page navigation can reveal floating editors even in another Space. Check restoration after a scan.
@@ -33,7 +33,7 @@ Use this for actions the other tools do not cover, for a Logic on another Mac or
 1. Follow the [network guide](../../integrations/logic-mcp/NETWORK.md). List with `logic_remote`, agree with the musician which Logic to use and connect. Logic does not say which project is open, so ask before the first change.
 2. Find commands with `logic_command_inventory`. Read the selection with `logic_remote_state` section `regions` where Logic 11 gives it. Send one command at a time and read `taken` and `effect` before the next.
 3. Treat `effect.changed=null` as unknown. Never repeat a command blindly. Report a dialog and let the musician answer it.
-4. Take back only your own work with `logic_remote_undo`. Pattern steps are switched back with `logic_remote_pattern`, since Logic keeps no undo step for them.
+4. A new edit can replace Redo history. Take back only your own work with `logic_remote_undo`. Check `restore_checks` and `verification_scope`. Compare the relevant before and after snapshots independently. A generic command can report `verified=false` even when its effect is visible. Pattern steps are switched back with `logic_remote_pattern`, since Logic keeps no undo step for them.
 5. The [bridge](../../integrations/logic-mcp/BRIDGE.md) is for Logic Pro X 10.6.2 and only when the musician has started Logic through it. Never quit or relaunch Logic to get it. Avoid sending one change through both routes.
 
 ## Check a take

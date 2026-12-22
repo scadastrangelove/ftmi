@@ -1,13 +1,14 @@
 # FTMI for Logic Pro
 
-Give a music agent a local connection to Logic Pro. Find out which instrument is playing, inspect its controls, try a MIDI variation and record the result. The bridge exposes **67 MCP tools** over stdio on macOS.
+Give a music agent access to Logic Pro on this Mac or another Mac on your network. Find out which instrument is playing, inspect its controls, try a MIDI variation and record the result. The standard server exposes **67 MCP tools** over stdio on macOS. The optional in-process bridge is off by default.
 
 [Set up](#set-up) · [Upgrade](#upgrade-an-existing-connection) · [Pair Mackie Control](MACKIE.md) · [Connect over the network](NETWORK.md) · [See what was tested](#checks-and-limitations)
 
-With Logic closed, you can inspect a saved project, edit MIDI files and render sampler takes. For live work, start with a stopped project and a visible Tracks window. Add a control surface only when your workflow needs one.
+With Logic closed, you can inspect a saved project, edit MIDI files and render sampler takes. For local UI work, start with a stopped project and a visible Tracks window. For another Mac, start with [Remote](NETWORK.md). Add a control surface only when your workflow needs one.
 
 | Workflow | How it works |
 | --- | --- |
+| [Saved arrangement](SAVED.md) | Read a saved track list, stack membership, audio edits, tempo changes and MIDI notes offline. |
 | [Inventory](INVENTORY.md) | Compare registered Audio Units, saved metadata and observed Inspector strips. Export a private map or follow the selected track. |
 | [Mix and sound design](INVENTORY.md#explore-the-current-plug-in) | Browse LogicPad mixer, Channel EQ, effect and instrument pages. Preview a move and check the returned value. |
 | [MIDI editing](MIDI.md) | Read the visible Piano Roll, adjust quantization or write a separate, verified MIDI take. |
@@ -15,12 +16,28 @@ With Logic closed, you can inspect a saved project, edit MIDI files and render s
 | [Check a MIDI import](READBACK.md#verify-a-midi-region-against-a-file) | Read the Event List and compare notes, CC and program changes with the source file. |
 | [Connect Mackie Control](MACKIE.md) | Pair the virtual surface, move faders and pan, then browse and turn effect and instrument controls. |
 | [Instrument A/B](MIDI.md#record-an-ab) | Browse the Library, audition a chord or phrase and capture Logic output to WAV. |
-| [Logic on the network](NETWORK.md) | Connect to Logic 10.6.2 or 11 on this or another Mac as a Logic Remote. Send any key command, read regions and edit patterns. |
+| [Logic on the network](NETWORK.md) | Browse and preview key commands. On Logic 11, inspect the arrangement and edit Step Sequencer patterns with read-back. |
 | [Inside Logic 10.6.2](BRIDGE.md) | Optional. Send key commands without taking the focus and see what they changed. |
 
 The [FTMI plugin](../../plugin.json) packages [assist-logic](../../skills/assist-logic/SKILL.md) and [humanize-midi](../../skills/humanize-midi/SKILL.md) alongside the two rehearsal skills. The player runs independently.
 
 [Studio tools](STUDIO.md) cover track creation, MIDI import, native track automation, plug-in insertion, timed control changes, mix snapshots and ranking recorded sounds. Allow at least 150 seconds for longer audio workflows in the client.
+
+## What Remote can control
+
+The server reads Logic's own command list when it connects. It sends a command number directly to Logic, so a keyboard shortcut assignment is unnecessary. The focused editor and current selection determine the target. For example, a nudge can move a region in Tracks or an event in an editor.
+
+| What you want | What the agent can verify |
+| --- | --- |
+| Create a track on Logic 11 | Compare track UUIDs before and after the command. A new row and renumbered rows are reported separately. |
+| Move a selected region by one beat | Read the arrangement before and after. Compare positions, lengths and selection. A folded stack can show a child region on its parent. |
+| Switch a Step Sequencer step | Use `logic_remote_pattern` to read, change and check the steps. Restore the original steps explicitly. |
+| Quantize a normal MIDI performance | The command can be accepted without exposing the changed notes. Verify through the local [Event List](READBACK.md) or inspect a matching [saved arrangement](SAVED.md) after saving. |
+| Set a fader or compressor threshold to a specific value | Use [Mackie](MACKIE.md) or [LogicPad](INVENTORY.md) on the Mac running Logic. Confirm that the surface exposes the control and check its feedback. |
+
+Our network tests found **2,003 distinct key commands on Logic 11.1.2** and **1,838 on Logic 10.6.2**. The older version's offline catalog also includes internal commands absent from its network list. The connected session determines which commands are available. FTMI blocks Close Window, Close Project, Close Project without Saving and Quit. Undo has its own guarded tool.
+
+Start with `logic_command_guide` and check `logic_command_inventory` for the target version. For example, the shipped Logic 11 findings mark New Audio Track as `ready` and Quantize Selected Regions/Cells/Events as `accepted`. The latter means Logic took the command but the remote could not see its effect. Most commands are untested. Preview with `logic_remote_command`, check focus and selection, then read the result after each requested edit. A dialog can still require someone at the Mac. [Connection, verification and Undo](NETWORK.md)
 
 ## Set up
 
@@ -56,7 +73,9 @@ For a first read, open a project with a visible Tracks window and stop recording
 
 ## Upgrade an existing connection
 
-Update the copy your client launches. From that repository's root, run `integrations/logic-mcp/check.sh` to rebuild the native helpers and test the server. If the Python environment is missing or the lockfile changed, run `integrations/logic-mcp/setup.sh` first. Reconnect the client and check `tools/list`. An older session can keep its cached list until you start a new one.
+Update the copy your client launches. From that repository's root, run `integrations/logic-mcp/check.sh` to rebuild the native helpers and test the server. If the Python environment is missing or the lockfile changed, run `integrations/logic-mcp/setup.sh` first.
+
+If your Codex workspace already has a server named `logic`, run `codex mcp get logic` from that workspace. Keep the existing registration and change its command to the absolute path of `FTMI/integrations/logic-mcp/run.sh`. Avoid running two copies against the same control surfaces. Reconnect the client and check `tools/list`. Look for `logic_remote` and the `view` argument on `logic_project`. An older session can keep its cached list until you start a new one.
 
 The update from 60 to 67 tools adds the [network route](NETWORK.md): `logic_remote`, `logic_remote_state`, `logic_remote_command`, `logic_remote_undo`, `logic_remote_pattern`, `logic_command_inventory` and `logic_command_guide`. Five more tools appear with the optional [bridge](BRIDGE.md) for Logic 10.6.2.
 
@@ -78,7 +97,7 @@ Run `./inventory.sh --live` to follow the selected Inspector strip in a local br
 | --- | --- |
 | `logic_status` | OS, permission and running Logic version |
 | `logic_session` | Current Tracks window, playback state, playhead, collapsed stacks and available saved metadata |
-| `logic_project` | Saved package metadata, alternative and optional asset names from a local .logicx package |
+| `logic_project` | Saved package metadata and assets. [Experimental ProjectData views](SAVED.md) for tracks, regions, notes and tempo |
 | `logic_tracks` | Accessible track headers in pages of up to 100. Offset starts at zero. |
 | `logic_regions` | Region names and musical ranges for one track number |
 | `logic_inspector` | Exposed channel strips, output, inserts and peak displays |

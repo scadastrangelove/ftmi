@@ -36,6 +36,16 @@ Start with `logic_command_guide`. A command acts on what is selected and focused
 - Commands that delete, record, open a dialog or cannot be undone need to be named in `allow`. The names are matched by words, so this is a safety net and not a guarantee. Commands that close the project or quit Logic are never sent.
 - Switching pattern steps is not an undo step in Logic. To take it back, switch the steps back.
 
+## Match a saved project and check Undo
+
+For a project on another Mac start with `logic_command_guide` and `logic_remote`. Use `logic_session` for the local Logic only. Ask which project is open before changing anything. When a matching saved package is available locally, use [the saved arrangement views](SAVED.md) for the MIDI notes and audio sources.
+
+- `row` joins tracks and regions within an unchanged listing. Track numbers can shift. Several mixer rows may have number -1. Match a unique `track_uuid` across listings when available. A collapsed stack can report a child region on its parent.
+- `project_tick` and `duration_ticks` convert the raw overview clock to 960 ticks per quarter. Positions start at the project boundary, which can precede bar 1.
+- Check `redo_notice`. An edit followed by Undo may replace an existing Redo branch. The label alone cannot identify its content.
+- Inspect `track_change` for added, removed and renumbered rows. A track creation can verify a single new arrangement UUID. For other commands `verified=false` may mean there is no specific check. Read `verification_scope` and check the actual result.
+- With a full overview, `logic_remote_undo` compares the visible track list, region positions and selection, transport and Undo label against the pre-command state. Check `restore_checks`. This cannot verify internal notes, mixer parameters or history. Read the relevant sections again before the next change.
+
 ## Limits
 
 - Notes of ordinary MIDI regions, fader moves, plug-in parameters and answers to Logic's dialogs are not available on this route. Use the [Mackie](MACKIE.md), [LogicPad](INVENTORY.md) and [Event List](READBACK.md) tools on the local Mac.

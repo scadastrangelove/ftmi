@@ -172,9 +172,13 @@ Already in REAPER? The skill includes optional Lua actions for inspecting the op
 
 ## Logic Pro
 
-Working from a saved `.logicx` package? [Check the session metadata and audio files](docs/rehearsal-kit.md#optional-logic-checks) without opening Logic. An optional FFmpeg step prepares AIFF takes for listening. Check edits, vocal comping and plug-in processing against a bounce before using the raw files as the final mix.
+Working from a saved `.logicx` package? [Check the session metadata and audio files](docs/rehearsal-kit.md#optional-logic-checks) without opening Logic. On supported saves, [inspect the arrangement](integrations/logic-mcp/SAVED.md) to trace a double through a track stack, follow tempo changes or read the original MIDI notes. An optional FFmpeg step prepares AIFF takes for listening. Check edits, vocal comping and plug-in processing against a bounce before using the raw files as the final mix.
 
-**[FTMI for Logic Pro](integrations/logic-mcp/README.md)** gives your agent 67 local MCP tools on macOS. Try a question about the open session, compare sounds with Logic closed or make a reversible change on a project copy.
+**[FTMI for Logic Pro](integrations/logic-mcp/README.md)** gives your agent 67 MCP tools on macOS. Work on this Mac, inspect a saved project with Logic closed or connect to a second Mac running Logic on the same network.
+
+> On my studio Mac, find the selected regions. Show me what moving them one beat to the right would affect. Wait for me before making the edit.
+
+**How far can Remote go?** FTMI sends Logic a key command by its internal number. You can create a track, nudge selected regions or change region gain without assigning keyboard shortcuts. Logic 11.1.2 advertised 2,003 distinct commands in our test. Many depend on the focused editor and selection. Only a small subset has been tested. [See the coverage and limits](integrations/logic-mcp/README.md#what-remote-can-control).
 
 > Which tracks have a compressor? Show me the instruments installed on this Mac and flag the tracks you haven't seen. Leave my windows and selection alone.
 
@@ -192,7 +196,7 @@ Working from a saved `.logicx` package? [Check the session metadata and audio fi
 | Find an EQ band or a synth parameter and check its value after a move | [Use LogicPad](integrations/logic-mcp/INVENTORY.md#explore-the-current-plug-in) |
 | Select notes in the Piano Roll or create a separate MIDI take | [Edit MIDI](integrations/logic-mcp/MIDI.md) |
 | Listen to both versions and keep the WAVs | [Capture an A/B](integrations/logic-mcp/MIDI.md#record-an-ab) |
-| Reach Logic 10.6.2 or 11 on this or another Mac, send any key command, edit a pattern | [Connect over the network](integrations/logic-mcp/NETWORK.md) |
+| Find a Logic session on the network, preview a command or edit a Step Sequencer pattern | [Connect over the network](integrations/logic-mcp/NETWORK.md) |
 | Work in Logic 10.6.2 without it taking the focus | [Use the bridge](integrations/logic-mcp/BRIDGE.md) |
 
 From the repository root on a Mac with Python 3.12, Xcode Command Line Tools and Node.js installed, run

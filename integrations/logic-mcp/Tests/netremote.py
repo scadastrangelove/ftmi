@@ -270,6 +270,20 @@ class InstalledTests(unittest.TestCase):
 
 
 class WordsTests(unittest.TestCase):
+    def test_row_identity_survives_repeated_numbers_and_missing_flags(self):
+        rows = tools.track_rows({"tn": [3, -1, -1], "n": ["Bass", {"name": "Room"}, "Room"],
+                                 "BgTrackInfoHasArrangeKey": [True, False, False]})
+        self.assertEqual([r["row"] for r in rows], [1, 2, 3])
+        self.assertIsNone(rows[2]["hidden"])
+        self.assertFalse(rows[1]["has_arrange"])
+        self.assertIsNone(tools.track_change(rows, rows))
+        def tracks(ids):
+            return tools.track_rows({"tn": list(range(1, len(ids) + 1)), "n": ["Room"] * len(ids),
+                                     "BgTrackInfoTrackUUIDKey": ids})
+        diff = tools.track_change(tracks(["A", "B"]), tracks(["A", "C", "B"]))
+        self.assertEqual((diff["added"][0]["track_uuid"], diff["renumbered"]), ("C", 1))
+        self.assertIsNone(tools.track_change(tracks(["B", "B"]), tracks(["B"])))
+
     def test_a_question_is_readable_whatever_its_text_is_wrapped_in(self):
         archive = plistlib.dumps({"$archiver": "NSKeyedArchiver", "$version": 100000, "$top": {"root": plistlib.UID(1)}, "$objects": [
             "$null", {"$class": plistlib.UID(3), "NSString": plistlib.UID(2), "NSAttributes": plistlib.UID(0)}, "Your trial ends in 50 days.", {"$classname": "NSAttributedString", "$classes": []}]}, fmt=plistlib.FMT_BINARY)
@@ -316,8 +330,11 @@ class RemoteTests(unittest.TestCase):
             self.assertEqual(sorted(t.name for t in asyncio.run(server.list_tools())), sorted(names))
             tracks = asyncio.run(server.call_tool("logic_remote_state", {"section": "tracks"}))[1]["tracks"]
             lanes = asyncio.run(server.call_tool("logic_remote_state", {"section": "regions"}))[1]
-            strips = asyncio.run(server.call_tool("logic_remote_state", {"section": "strips"}))[1]["strips"]
-        self.assertEqual(tracks[1], {"number": 2, "name": "Vocal", "hidden": True})
+            with patch.dict(self.remote.session.last, {"/allTrackCount": 3, "/mixer/plugins/audio/4": []}):
+                strips = asyncio.run(server.call_tool("logic_remote_state", {"section": "strips"}))[1]["strips"]
+                self.assertEqual([s["strip"] for s in strips], [2])
+        self.assertEqual(tracks[1], {"row": 2, "number": 2, "name": "Vocal", "hidden": True, "has_arrange": True, "track_uuid": None})
+        self.assertEqual(lanes["tracks"][0]["row"], tracks[0]["row"])
         self.assertEqual((lanes["regions"], lanes["selected"], lanes["tracks"][0]["name"]), (2, 0, "Audio 1"))
         self.assertEqual([(r["bar"], r["bars"]) for r in lanes["tracks"][0]["regions"]], [(1.0, 4.0), (9.0, 8.0)])
         self.assertEqual(strips[0]["plugins"][0]["name"], "Compressor")
@@ -365,8 +382,12 @@ class RemoteTests(unittest.TestCase):
             self.remote.command("Join Regions/Notes", ["destructive"], look["token"], True)
         nudge = self.apply(self.remote.command, "371")
         self.assertEqual((nudge["effect"]["changed"], nudge["lanes_after"]["regions"]), (True, 2))
-        self.apply(self.remote.undo)
-        self.assertEqual(self.remote.arrangement()[0]["regions"][1]["bar"], 9.0)
+        undone = self.apply(self.remote.undo)
+        self.assertTrue(undone["verified"], undone.get("restore_checks"))
+        row = self.remote.arrangement()[0]
+        self.assertEqual(row["row"], 1)
+        self.assertEqual(row["regions"][1]["bar"], 9.0)
+        self.assertEqual(row["regions"][1]["project_tick"], 8 * 3840)
         self.logic.push("/undoLabel", self.logic.undo[-1])
 
     def test_3a_a_pattern_is_read_and_its_steps_switched(self):

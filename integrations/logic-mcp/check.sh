@@ -4,6 +4,7 @@ cd "$(dirname "$0")"
 ./build.sh
 ./bridge/build.sh
 .venv/bin/python -I -B Tests/offline.py
+.venv/bin/python -I -B Tests/saved_project.py
 .venv/bin/python -I -B Tests/pad.py
 .venv/bin/python -I -B Tests/music.py
 .venv/bin/python -I -B Tests/studio.py

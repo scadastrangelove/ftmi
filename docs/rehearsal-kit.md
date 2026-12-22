@@ -20,10 +20,14 @@ Before writing the plan, list each source ID, timeline, player, treatment and re
 
 ### Optional Logic checks
 
-For a saved Logic package, the [source inventory](../skills/rehearsal-pack/scripts/logic_sources.py) uses the Logic MCP metadata reader directly. Python 3.10+ suffices for metadata. No server, Logic installation or Accessibility permission is needed. It reports the selected alternative, saved meter and tempo when available, asset names and the files on disk. Use `--alternative N` to select another saved alternative.
+For a saved Logic package, the [source inventory](../skills/rehearsal-pack/scripts/logic_sources.py) uses the Logic MCP metadata reader directly. Python 3.10+ suffices for metadata. No server, Logic installation or Accessibility permission is needed. It reports the selected alternative, saved meter and tempo when available, asset names and the files on disk. Use `--alternative N` to select another saved alternative. For the [experimental arrangement views](../integrations/logic-mcp/SAVED.md), read `saved.arrangement.items` and pass `next_offset` to `--offset` until null. Keep doubles with identical source ranges separate until the musician confirms how they want to play them.
 
 ```sh
 python3 skills/rehearsal-pack/scripts/logic_sources.py "input/Song.logicx"
+python3 skills/rehearsal-pack/scripts/logic_sources.py "input/Song.logicx" --view tracks
+python3 skills/rehearsal-pack/scripts/logic_sources.py "input/Song.logicx" --view regions --lane 3
+python3 skills/rehearsal-pack/scripts/logic_sources.py "input/Song.logicx" --view notes --lane 3 --limit 100
+python3 skills/rehearsal-pack/scripts/logic_sources.py "input/Song.logicx" --view tempo
 python3 skills/rehearsal-pack/scripts/logic_sources.py "input/Song.logicx" --aiff-out output/takes
 npm run --silent practice -- inspect --input output/takes
 ```

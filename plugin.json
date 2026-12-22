@@ -23,7 +23,7 @@
       "interface": {
         "displayName": "FTMI:// Fuck That. Make It.",
         "shortDescription": "Rehearse songs, build REAPER sessions and use Logic Pro",
-        "longDescription": "Map stems to players, draft playable guitar and bass tabs from recordings, check solos against recordings, create minus-one tracks and export MIDI and Guitar Pro. Build a portable REAPER project with muted MIDI and switchable recordings without opening a DAW. On macOS, connect the local Logic Pro MCP to inventory tracks and Audio Units, adjust controls, verify MIDI against the Event List, render sampler takes offline use Mackie Control to adjust faders, pan, effects and instruments, or reach Logic on another Mac as a Logic Remote. Build the bridge once on your Mac.",
+        "longDescription": "Map stems to players, draft playable guitar and bass tabs from recordings, check solos against recordings, create minus-one tracks and export MIDI and Guitar Pro. Build a portable REAPER project with muted MIDI and switchable recordings without opening a DAW. On macOS, connect the local Logic Pro MCP to inventory tracks and Audio Units, adjust controls, verify MIDI against the Event List, render sampler takes offline, use Mackie Control to adjust faders, pan, effects and instruments, or reach Logic on another Mac as a Logic Remote. Build the bridge once on your Mac.",
         "developerName": "scadastrangelove",
         "capabilities": [
           "Read",

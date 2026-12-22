@@ -6,6 +6,8 @@ RULES = [
     "Find commands with logic_command_inventory, by words or group. Logic gives names and groups, no descriptions; the group says which area has to be in focus.",
     "A command acts on what is selected and focused in Logic at that moment. Logic 11 tells its remote which regions are selected: logic_remote_state section=regions, and selection in the preview. From 10.6.2 the network gets nothing of it: make the selection yourself first, or ask the user.",
     "One command at a time. Read the result before the next one, and never repeat a command blindly.",
+    "A new edit may replace the Redo history even if you immediately undo it. On a working project check the Redo label first.",
+    "For a generic key command verified=false means there is no command-specific verification. Inspect effect and read back the intended result. After Undo check restore_checks when available.",
     "Refused (taken=false over the network, executed=false through the bridge): nothing happened. The network gives Logic's reason. Mend what it names, then try once more.",
     "effect.changed=true: the project changed; compare what moved with what you meant.",
     "effect.changed=null: not known, which is not nothing. Views and selections do that, and over the network an action named like the last one. Read the state or ask the user; build nothing on it.",
