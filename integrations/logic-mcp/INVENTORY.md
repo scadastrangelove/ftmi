@@ -1,6 +1,6 @@
 # Explore a Logic setup with FTMI
 
-Start with the [macOS setup](README.md#set-up). Restart the MCP client connection after upgrading. The server exposes 60 tools. Only an explicit request opens a control surface or starts an HTTP listener.
+Start with the [macOS setup](README.md#set-up). Restart the MCP client connection after upgrading. The server exposes 70 tools. Only an explicit request opens a control surface or starts an HTTP listener.
 
 ## Find a sound
 

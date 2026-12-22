@@ -268,6 +268,8 @@ class Tests(unittest.TestCase):
     def test_offline(self):
         self.pad.close()
         self.req.running = False
+        with self.assertRaisesRegex(ValueError, "Logic is closed"):  # the cause, not advice about a window that is not there
+            self.inv.walk(W, [2])
         self.assertEqual(self.inv.query(query="Tape")["total"], 1)
         self.assertFalse(self.inv.probe("aufx/TaPe/Tsts", "Tape")["applied"])
         self.assertEqual(self.inv.snapshot()["tracks"], [])

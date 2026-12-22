@@ -55,9 +55,9 @@ class FakeLogic:
         self.received, self.undo, self.tracks, self.writing = [], ["Undo Renaming"], 27, threading.Lock()
         self.lanes, self.past = [[region(1), region(9, 8)], []], []  # two tracks with a lane, of the three below
         self.editor, self.pattern = False, None
-        self.asking, self.pressed = False, []
+        self.asking, self.pressed, self.again = False, [], 0  # again: how often the same question comes back
         self.muted, self.bypassed = 0, False  # of the selected track, the second one
-        self.process = subprocess.Popen([str(session.PROBE), "accept", "50", "-"], env=dict(os.environ, FTMI_PROTOCOL="9"),
+        self.process = subprocess.Popen([str(session.PROBE), "accept", "150", "-"], env=dict(os.environ, FTMI_PROTOCOL="9"),
                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         threading.Thread(target=self.listen, daemon=True).start()
         threading.Thread(target=self.levels, daemon=True).start()
@@ -121,8 +121,16 @@ class FakeLogic:
             if x < 3 and self.asking:
                 self.asking = False
                 self.push("/dismissAlert", 0)
-                if x == 0:
+                if self.again:
+                    self.again -= 1
+                    self.ask()
+                elif x == 0:
+                    time.sleep(0.8)
                     self.do("Undo Delete")
+
+    def ask(self):
+        self.push("/showAlert", {"AlertTitle": "Delete?", "AlertText": "There are regions.", "Buttons": ["Delete", "", "Cancel"], "CancelButton": "Cancel", "DefaultButton": "Delete"})
+        self.asking = True
 
     def plugins(self):
         self.push("/mixer/plugins/audio/2", [{"pluginSlot": 0, "pluginLongName": "Compressor", "bypassed": self.bypassed, "isInstrument": False}])
@@ -153,7 +161,9 @@ class FakeLogic:
         elif number == 1796:  # as the newer Logic does it: old news at once, the count, and the name well after that
             self.push("/cs/transport/play", 0)
             self.push("/undoLabel", self.undo[-1])
-            time.sleep(0.5)
+            self.push("/gtFaderData", {"t": 0, "g": {"101": {"m": 1}}})  # and the strips before all of it, for a moment
+            time.sleep(1.2)
+            self.push("/gtFaderData", {"t": 0, "g": {"101": {"m": 0}}})
             self.tracks += 2
             self.push("/trackCount", self.tracks)
             time.sleep(1.0)
@@ -164,8 +174,7 @@ class FakeLogic:
             time.sleep(0.9)
             self.do("Undo Create Track", 2)
         elif number == 765:  # a question that waits for its answer
-            self.push("/showAlert", {"AlertTitle": "Delete?", "AlertText": "There are regions.", "Buttons": ["Delete", "", "Cancel"], "CancelButton": "Cancel"})
-            self.asking = True
+            self.ask()
         elif number == 151:
             self.do("Undo Insert")
             self.lanes[1].append(region(5, select=True))
@@ -545,6 +554,25 @@ class RemoteTests(unittest.TestCase):
         self.assertTrue(self.remote.command("Stop", apply=True)["taken"])
         with self.assertRaisesRegex(ValueError, "asked nothing"):  # Logic would keep the number for its next question
             self.remote.answer("Cancel")
+
+    def test_5d_what_an_answer_let_happen_can_be_taken_back(self):
+        self.logic.again = 1
+        self.apply(self.remote.command, "Delete", allow=["destructive"])
+        once = self.apply(self.remote.answer, "Delete")
+        self.assertEqual((once["verified"], once["next_question"]["AlertText"], "effect" in once), (True, "There are regions.", False))
+        twice = self.apply(self.remote.answer, "Delete")
+        self.assertEqual((twice["next_question"], twice["effect"]["changed"], twice["effect"]["undo"][1]), (None, True, "Undo Delete"))
+        self.assertTrue(self.remote.undo(apply=True)["verified"])
+        self.assertFalse(self.remote.undo()["possible"])
+        for way, name, last in ((self.remote.decline, "Cancel", "Undo Renaming"), (self.remote.agree, "Delete", "Undo Delete")):
+            self.logic.again = 2
+            self.apply(self.remote.command, "Delete", allow=["destructive"])
+            self.logic.pressed.clear()
+            self.assertEqual((way(), len(self.logic.pressed)), (name, 3))
+            time.sleep(1.3)
+            self.assertEqual(self.remote.state()["undo"], last)
+        self.logic.act(761)
+        time.sleep(0.4)
 
     def test_5c_an_answer_that_closed_nothing_is_not_left_lying(self):
         self.apply(self.remote.command, "Delete", allow=["destructive"])

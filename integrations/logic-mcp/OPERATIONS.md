@@ -36,7 +36,7 @@ The first call is a preview with a token. The same call with `apply=true` and th
 
 Logic tells its remote the contents of pattern regions only. To read a MIDI region the tool converts it to a pattern, reads every step with its pitch, velocity and offset from the grid, and undoes the conversion. Eight bars take two to three seconds. Two notes of one pitch within the same sixteenth could be told as one.
 
-Notes that overlap can be merged by the conversion, or Logic asks because some of them do not fit into a pattern. An operation answers that question with Cancel, takes back what Logic did all the same, and says the notes could not be read: a proof needs all of them. `logic_remote_notes`, which reads the notes of a track without changing anything, goes on instead and marks the list with `complete=false`.
+Notes that overlap can be merged by the conversion, or Logic asks because some of them do not fit into a pattern. An operation answers that question with Cancel, again if Logic 11 puts the same one a second time, takes back what Logic did all the same, and says the notes could not be read: a proof needs all of them. `logic_remote_notes`, which reads the notes of a track without changing anything, goes on instead and marks the list with `complete=false`.
 
 ## How the mixer is put back
 

@@ -61,6 +61,7 @@ class Remote:
     def __init__(self):
         self.session: Session | None = None
         self.strips: list[Result] = []  # what the last command moved in the mixer
+        self.asked_by: tuple | None = None  # (command, what it answered) of the question that is open: it is not over yet
         self.version, self.rows, self.base, self.own = "", [], None, []  # own: (label, command) of what was sent from here
 
     def need(self) -> Session:
@@ -75,7 +76,7 @@ class Remote:
     def connect(self, peer: str, approval: float) -> Result:
         self.disconnect()
         self.session = Session(peer, approval)
-        self.base, self.own = None, []
+        self.base, self.own, self.asked_by = None, [], None
         self.version = inventory.version_of(int(self.session.last.get("/protocolVersion", 0)))
         self.rows = self.session.table()
         known = inventory.names(self.version) if self.version in inventory.VERSIONS else {}
@@ -216,25 +217,60 @@ class Remote:
             closed = self._press(names.index(button), len(names))
             time.sleep(0.6)  # what the button does comes after it, and so does a second question
             result.update(applied=closed, verified=closed, next_question=self.question(), state=self.state())
+            if closed and result["next_question"] is None and self.asked_by:
+                result.update(effect=self._finished(), state=self.state())
         return result
+
+    def _finished(self) -> Result:
+        """What the command did that had raised the question; from now on it is one that was sent from here, for Undo as well."""
+        (command, sent), self.asked_by = self.asked_by, None
+        old, until = sent["before"]["undo"], time.monotonic() + 2.5
+        while self.state()["undo"] == old and time.monotonic() < until:
+            time.sleep(0.05)
+        if (new := self.state()["undo"]) == old:
+            return dict(changed=None, source=None, why="The undo name has not changed since the command. Compare the regions: Cancel does not always mean that nothing was done.")
+        effect = dict(changed=True, source="undo_label", undo=[old, new])
+        self._remember(dict(sent, effect=effect), command)
+        return effect
 
     def decline(self) -> str | None:
         """Out of a question nobody meant to raise: its Cancel, or the only button there is. Answers what was pressed."""
-        shown = self._shown() or {}
-        names = [words(b) or "" for b in shown.get("Buttons") or []]
-        real, cancel = [n for n in names if n], words(shown.get("CancelButton"))
-        button = cancel if cancel and names.count(cancel) == 1 else real[0] if len(real) == 1 else None
-        return button if button and self._press(names.index(button), len(names)) else None
+        def way_out(shown, names):
+            real, cancel = [n for n in names if n], words(shown.get("CancelButton"))
+            return cancel if cancel and names.count(cancel) == 1 else real[0] if len(real) == 1 else None
+
+        return self._out(way_out)
+
+    def _out(self, choose) -> str | None:
+        """Press what choose names until nothing is asked: Logic 11 puts the question about notes that do not fit into a
+        pattern twice, the second time right after the first is closed (seen 2026-12-23)."""
+        pressed = None
+        for _ in range(5):
+            if not (shown := self._shown()):
+                break
+            names = [words(b) or "" for b in shown.get("Buttons") or []]
+            button = choose(shown, names)
+            if not button or not self._press(names.index(button), len(names)):
+                return None
+            pressed, until = button, time.monotonic() + 0.6
+            while self._shown() is None and time.monotonic() < until:
+                time.sleep(0.05)
+        return pressed if self._shown() is None else None
 
     def agree(self) -> str | None:
         """The default button of the open question, for one whose meaning the caller knows. Answers what was pressed."""
-        shown = self._shown() or {}
-        names, button = [words(b) or "" for b in shown.get("Buttons") or []], words(shown.get("DefaultButton"))
-        return button if button and names.count(button) == 1 and self._press(names.index(button), len(names)) else None
+        meant = words((self._shown() or {}).get("AlertText"))
+
+        def default(shown, names):
+            button = words(shown.get("DefaultButton"))
+            return button if words(shown.get("AlertText")) == meant and button and names.count(button) == 1 else None
+
+        return self._out(default)
 
     def send(self, number: int, wait: float | None = None) -> Result:
         """One command, once. Logic answers a refusal in words and says nothing when it takes one: what it did shows in
         what it pushes next. The undo label is not pushed again when the new action has the name of the last one."""
+        self.asked_by = None
         session, before, lanes = self.need(), self.state(), self.lanes()
         desk = mixer.read(session)
         turned = lambda: mixer.changes(desk, mixer.read(session))
@@ -252,15 +288,19 @@ class Remote:
             if asked and time.monotonic() - asked > 1.2:
                 break
             time.sleep(0.05)
-        if differs(self.state(), before) and self.state()["undo"] == before["undo"] and self.state()["tracks"] != before["tracks"]:
-            session.wait(mark, lambda a, x: a == "/undoLabel" and x != before["undo"], 3)
+        named = lambda a, x: a == "/undoLabel" and x != before["undo"]
         if not differs(self.state(), before) and turned():  # the strip shows it first, the name of the action comes after, if one does
-            session.wait(mark, lambda a, x: a == "/undoLabel" and x != before["undo"], 1)
-        last, since = self.state(), time.monotonic()
-        while time.monotonic() - since < 0.45 and time.monotonic() < until + 6:  # until it has said all of it
-            if differs(self.state(), last):
-                last, since = self.state(), time.monotonic()
-            time.sleep(0.05)
+            session.wait(mark, named, 1)
+        for _ in range(2):  # a track that came late, after its strip, has its name later still
+            if self.state()["undo"] == before["undo"] and self.state()["tracks"] != before["tracks"]:
+                session.wait(mark, named, 3)
+            last, since = self.state(), time.monotonic()
+            while time.monotonic() - since < 0.45 and time.monotonic() < until + 6:  # until it has said all of it
+                if differs(self.state(), last):
+                    last, since = self.state(), time.monotonic()
+                time.sleep(0.05)
+            if self.state()["undo"] != before["undo"] or self.state()["tracks"] == before["tracks"]:
+                break
         events, after = session.since(mark), self.state()
         alert = next((x for a, x in events if a == "/keyCommandAlert"), None)
         result = dict(sent=True, before=before, after=after)
@@ -329,9 +369,11 @@ class Remote:
             result["verification_scope"] = "No command-specific check. Compare effect and read the intended result before proceeding."
             change = result.get("track_change")
             if change and preview["command"]["number"] in (1795, 1796):
-                result.update(verified=bool(result["taken"] and change["added_count"] == 1
-                                            and not change["removed_count"] and change["added"][0]["has_arrange"]),
-                              verification_scope="One new arrangement track UUID and none removed. Inspect regions, routing and sound separately.")
+                lanes = [row for row in change["added"] if row["has_arrange"]]  # an instrument can bring the aux of its reverb along
+                result.update(verified=bool(result["taken"] and len(lanes) == 1 and change["added_count"] <= 32 and not change["removed_count"]),
+                              verification_scope="One new arrangement track UUID and none removed; auxes that came with it are in track_change. Inspect regions, routing and sound separately.")
+            if "dialog" in result:
+                self.asked_by = (preview["command"], {k: result.get(k) for k in ("before", "lanes_before")})
             self._remember(result, preview["command"])
             effect = result["effect"]
             if result["taken"] is False:

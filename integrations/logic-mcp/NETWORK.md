@@ -23,7 +23,7 @@ Logic does not tell a remote which project is open. Ask the musician before the 
 | `logic_remote_state` | Transport, undo names and selected track. Sections add tracks, regions with bars and selection (Logic 11), the mixer (Logic 11), or inputs, outputs and plug-ins |
 | `logic_remote_notes` | The notes of one track's MIDI regions (Logic 11): bar, beat, pitch, velocity and length |
 | `logic_remote_command` | Preview or send one key command by number or exact name. A refusal comes with Logic's own reason |
-| `logic_remote_answer` | Presses a button of a question Logic asked in this session. Preview first, then the token |
+| `logic_remote_answer` | Presses a button of a question Logic asked in this session. Preview first, then the token. What the answer let happen can be taken back with `logic_remote_undo`. Logic may put the same question twice in a row: read the result, a new question has its own token |
 | `logic_remote_undo` | Take back the last action, only if it was sent from this session |
 | `logic_remote_pattern` | Read the selected Step Sequencer pattern, or switch steps and read them back |
 | `logic_remote_operation` | [Copy, quantize, transpose, move or repeat whole tracks](OPERATIONS.md) in several steps, each compared with what it should give, all or nothing (Logic 11) |

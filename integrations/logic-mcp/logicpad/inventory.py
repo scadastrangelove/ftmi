@@ -348,6 +348,8 @@ class Inventory:
         report = self.snapshot()
         project = report["project"]
         sel = project.get("selected", [])
+        if not project.get("window") and report["issues"]:
+            raise ValueError(report["issues"][0])  # no permission, no Logic: not a matter of the window
         if (
             project.get("window") != window
             or len(sel) != 1
