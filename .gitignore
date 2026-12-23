@@ -28,6 +28,7 @@ input/
 *.html
 !templates/**/*.html
 !index.html
+!roadmap.html
 *.mp3
 *.gp
 *.gp5

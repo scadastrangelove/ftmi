@@ -5,7 +5,7 @@
   </picture>
 </a>
 
-**[▶ Play along](https://scadastrangelove.github.io/ftmi/)**　·　**[Watch on YouTube · 1:09](https://youtu.be/lAAwmjvOCDo)**　·　**[Build a rehearsal kit](#build-a-rehearsal-kit)**　·　**[REAPER](#reaper)**　·　**[Logic Pro MCP](integrations/logic-mcp/README.md)**
+**[▶ Play along](https://scadastrangelove.github.io/ftmi/)**　·　**[Workflow roadmap](https://scadastrangelove.github.io/ftmi/roadmap.html)**　·　**[Watch on YouTube · 1:09](https://youtu.be/lAAwmjvOCDo)**　·　**[Build a rehearsal kit](#build-a-rehearsal-kit)**　·　**[REAPER](#reaper)**　·　**[Logic Pro MCP](integrations/logic-mcp/README.md)**
 
 # FTMI for musicians
 
@@ -155,6 +155,12 @@ npm run practice -- review --input output/opening --part "Upper guitar" --from 1
 ```
 
 Listen to `source.wav`. The [review report](docs/rehearsal-kit.md#check-a-passage) puts the written notes, attack times and spectral peaks on the same timeline. Add `--gm` with FluidSynth installed for `compare.wav`, which plays the source followed by the written part. [Test a kit offline](docs/testing.md#rehearsal-kit-acceptance) before sending it to the band. The HTML embeds private recordings.
+
+## Explore the workflow roadmap
+
+[Browse the roadmap](https://scadastrangelove.github.io/ftmi/roadmap.html) or open `roadmap.html` offline. Start with [mix prep](https://scadastrangelove.github.io/ftmi/roadmap.html#prepare), choose a step such as **Trace the signal path** and see where else it applies. Copy the prompt into an agent working in this repository. Open **Status guide** to see how demand, tests, priorities and examples are assessed.
+
+Agents can [read the catalog](roadmap.json) or expand one task with `npm run --silent roadmap -- show prepare --json`. [Using and updating the roadmap](docs/roadmap.md) covers search, private examples and evidence.
 
 ## Work on a mix
 

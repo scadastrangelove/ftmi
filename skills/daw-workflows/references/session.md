@@ -37,6 +37,19 @@ Choose a focal element and [listen](moves.md#listen) to both a dense and sparse 
 
 **Return** a rough bounce or fader plan, the audible reason for each corrective move and the next issue in priority order. Leave final loudness processing for a separate request.
 
+## bus-processing
+
+**Process channels and buses, check summing and compare against a first mix.**
+
+1. Keep the musician's approved balance as A. Duplicate the saved project for B. Record the start, end, rate, faders, pans, region gain and active automation. If A includes outboard gear, random effects or live instruments, print it twice to establish how repeatable it is.
+2. Before inserting processors, [trace the routing](moves.md#route). Group parts that should share a fader or detector. Check each child output against the receiving bus input, then follow the bus to the intended destination. Preserve existing sidechains and parallel paths. Check the original faders again after grouping.
+3. Print the routed version at the same clock, bit depth, pan law and output level. For deterministic PCM use [the null check](../../../docs/roadmap.md#compare-dry-renders) before any loudness matching. An exact null proves the new routing preserved this render. A difference needs investigation. Check for duplicate dry paths, muted tracks, offsets, gain, dither and time-varying processing. Stop here if the difference is unexplained.
+4. [Listen](moves.md#listen) to a sparse verse, the band entrance and a dense phrase. Treat individual problems on their own strips. A low keyboard part can mask the bass only when the arrangement fills out. [Test a band](moves.md#band) and check the quiet opening again. Leave useful drum bleed and natural arrivals intact.
+5. Add shared dynamics only when the parts should move together. Check the [detector](moves.md#detector), audible attack and recovery, Auto Gain, output trim and wet mix. If the kick pulls down the cymbals, back off the drum compressor or change what triggers it. Check the interaction between lead and harmony compressors. For space on a serial insert preserve the direct sound. A fully wet return belongs on a parallel path with an independent dry feed.
+6. Reopen changed processors and read their actual units. Check for disabled bands, quantized times, bypass, changed formats and unexpected auto compensation. Print B including the decay. [Compare](moves.md#compare) several short pairs at matched loudness and the full song at a fixed listening level. [Check mono](moves.md#mono-check) and at least one untreated passage.
+
+**Return** both project paths, the routing check, a channel and bus map with actual settings, matched excerpts with timecodes and one musical trade-off to listen for. Keep the final prints separate from the matched copies.
+
 ## mono
 
 **Check phase cancellation when the mix gets thin in mono after layering.**

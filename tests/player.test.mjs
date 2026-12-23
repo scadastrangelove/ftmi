@@ -104,7 +104,12 @@ test('Pages includes the referenced song files and leaves private and build inpu
   assert.match(page,/property="og:image"/);
   const data=JSON.parse(page.split('<script id="data" type="application\/json">')[1].split('</script>')[0]);
   assert.equal(data.hosted,true);
-  const expected=['index.html','docs/FTMI-live.html','docs/youtube.png',data.sheet,data.draft];
+  assert.match(page,/roadmap\.href='roadmap\.html'/);
+  const road=fs.readFileSync(path.join(out,'roadmap.html'),'utf8');
+  assert.match(road,/const publicWeb=true/);
+  assert.ok(!road.includes("output/") && !road.includes(".private/"));
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(out,'roadmap.json'))),JSON.parse(fs.readFileSync('roadmap.json')));
+  const expected=['index.html','roadmap.html','roadmap.json','docs/FTMI-live.html','docs/youtube.png',data.sheet,data.draft];
   for(const s of data.scores)expected.push('examples/gulyayu/'+s.file,s.gp5);
   for(const v of data.versions)expected.push(...Object.values(v.audio),...Object.values(v.midi||{}));
   const files=fs.readdirSync(out,{recursive:true}).filter(f=>fs.statSync(path.join(out,f)).isFile());

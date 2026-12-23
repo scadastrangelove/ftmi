@@ -60,9 +60,13 @@ npm run build
 npm test
 ```
 
+## Roadmap checks
+
+After rebuilding the [workflow roadmap](roadmap.md), run `python3 tests/roadmap_browser.py` with Playwright and Chrome available. The test opens the offline page at three widths, checks filters, linked steps, history, status guidance and prompt copying with a mock clipboard. The Node suite also checks the generated files, evidence links, shared workflow IDs and the public export.
+
 ## GitHub Pages
 
-[Open the hosted demo](https://scadastrangelove.github.io/ftmi/). A push to `main` runs the [Pages workflow](../.github/workflows/pages.yml). It checks the generated offline player, packages only the hosted demo, its referenced media, a preview image and standalone Live, then deploys the result. GitHub Pages must use GitHub Actions as its source.
+[Open the hosted demo](https://scadastrangelove.github.io/ftmi/). A push to `main` runs the [Pages workflow](../.github/workflows/pages.yml). It checks the generated offline player, packages the hosted demo, its referenced media, a preview image, standalone Live and the [public roadmap](roadmap.md), then deploys the result. GitHub Pages must use GitHub Actions as its source.
 
 Run the following from the project root after installing the Node dependencies. Choose a new destination for each preview.
 

@@ -713,6 +713,11 @@ $('about').onclick=()=>{
     demo&&'Click a name or press 1–6 to change takes at the same time. Click a waveform to seek. The recorded arrangements may differ from the score.']){
     if(line)body.append(make('p',line));
   }
+  if(demo){
+    const roadmap=make('a','Workflow roadmap');
+    roadmap.href='roadmap.html';roadmap.target='_blank';roadmap.rel='noopener noreferrer';
+    body.append(roadmap);
+  }
   if(song.hosted){
     for(const [text,href] of [['Project on GitHub','https://github.com/scadastrangelove/ftmi'],
                              ['Watch the film · 1:09','https://youtu.be/lAAwmjvOCDo']]){
