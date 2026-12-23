@@ -1,4 +1,5 @@
-// Package only the two players and the assets used by the demo.
+// Public demo and roadmap only. Never copy user exports from output/.
+import {buildPage, catalog} from './roadmap.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -39,4 +40,6 @@ const meta=`<title>FTMI:// Play along with Gulyayu</title>
 <meta name="twitter:card" content="summary_large_image">`;
 const page=html({...song,hosted:true}).replace('<title>FTMI · Practice</title>',meta);
 fs.writeFileSync(path.join(out,'index.html'),page);
-console.log('FTMI Pages · '+(files.size+1)+' files · '+out);
+fs.writeFileSync(path.join(out,'roadmap.html'),buildPage({hosted:true}));
+fs.writeFileSync(path.join(out,'roadmap.json'),JSON.stringify(catalog,null,2)+'\n');
+console.log('FTMI Pages · '+(files.size+3)+' files · '+out);

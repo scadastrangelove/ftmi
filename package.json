@@ -13,7 +13,8 @@
     "reaper": "node skills/build-reaper/scripts/reaper.mjs",
     "practice": "node packages/player/cli.mjs",
     "pages": "node tools/pages.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "roadmap": "node tools/roadmap.mjs"
   },
   "dependencies": {
     "@coderline/alphatab": "1.9.0",
