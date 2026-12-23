@@ -10,7 +10,7 @@ from pydantic import Field, StrictBool
 
 from inproc import key_commands as kc
 from studio.mix import confirm, digest
-from . import inventory, mixer, operations, pattern
+from . import desk, inventory, mixer, operations, pattern
 from .guide import RULES, guide
 from .session import RemoteError, Session, browse, words
 
@@ -19,6 +19,9 @@ Query = Annotated[str, Field(max_length=512)]
 Token = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 Steps = Annotated[list[Annotated[int, Field(strict=True, ge=1, le=256)]], Field(max_length=64)]
 Allow = Annotated[list[Literal["irreversible", "destructive", "dialog", "record"]], Field(max_length=4)]
+Track = Annotated[str, Field(min_length=1, max_length=64)]
+Slot = Annotated[int, Field(strict=True, ge=-1, le=14)]
+Name = Annotated[str, Field(min_length=1, max_length=256)]
 READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 ACTION = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True)
 UNDO, STOP = 761, 5
@@ -26,7 +29,7 @@ SEND = "/keyCommand/actionNum"
 PRESS = "/alert/buttonIndex"
 HINTS = (
     ("no key focus window", "That Mac's screen is probably locked, or Logic has no active window there."),
-    ("focused view", "The command needs another area of Logic in focus: a click there, or Cycle Through Window Views (2315)."),
+    ("focused view", "The command needs another area of Logic in focus: a click there, or Cycle Through Window Views (2315). With a plug-in window in front, Cycle Through Windows (545) first."),
 )
 
 def track_rows(listing: Result) -> list[Result]:
@@ -62,6 +65,7 @@ class Remote:
         self.session: Session | None = None
         self.operation = None
         self.strips: list[Result] = []  # what the last command moved in the mixer
+        self.absent: set[tuple] = set()  # plug-ins that did not come up when they were waited for
         self.asked_by: tuple | None = None  # (command, what it answered) of the question that is open: it is not over yet
         self.version, self.rows, self.base, self.own = "", [], None, []  # own: (label, command) of what was sent from here
 
@@ -86,7 +90,7 @@ class Remote:
 
     def disconnect(self) -> None:
         self.operation, self.asked_by, self.base = None, None, None
-        self.own, self.strips = [], []
+        self.own, self.strips, self.absent = [], [], set()
         if self.session is not None:
             self.session.close()
         self.session = None
@@ -429,6 +433,8 @@ class Remote:
 
     def undo(self, token: str | None = None, apply: bool = False) -> Result:
         """Take back the last action, if it is one of this session's."""
+        if self.need() and self.own and "desk" in self.own[-1][1]:
+            return desk.undo(self, token, apply)
         state, labels = self.state(), [label for label, _ in self.own]
         ours = self.base is not None and self.need().last.get("/undoLabel") in labels
         result = dict(state=state, own_actions=labels, until=self.base)
@@ -460,7 +466,7 @@ class Remote:
                     self._note(command, "ready", f"{state['undo']}; Undo brought back the name, the track count" + (" and the regions" if was and now else ""))
                 elif result["after"]["undo"] == command["before"]["undo"]:
                     self._note(command, "caution", f"after its Undo: tracks {command['before']['tracks']} -> {result['after']['tracks']}, regions " + ("as before" if regions_back else "not as before"))
-            if label == self.base:
+            if label == self.base and not any("desk" in command for _, command in self.own):  # those are not known by the name alone
                 self.base, self.own = None, []
             result.update(applied=bool(result["taken"]), back_to_the_start=self.base is None)
         return result
@@ -561,6 +567,48 @@ def register(mcp, lock) -> list[str]:
             return dict(result, **operations.run(remote, tracks, steps)) if apply else result
 
     @mcp.tool(annotations=READ)
+    def logic_remote_plugin_inventory(track: Track | None = None, slot: Slot | None = None, query: Query = "", offset: Annotated[int, Field(ge=0, le=100000)] = 0, limit: Annotated[int, Field(ge=1, le=300)] = 200) -> Result:
+        """Read the plug-ins of the connected Logic and their settings, opening no window. Without track: every channel strip with its plug-ins and slots. With track (a track_uuid): the settings of every plug-in there as text. With track and slot: each parameter with id, value, unit, position, max, default and menu options. query filters by words of a name. slot counts the effects from 0; the instrument is -1. loaded=false marks a plug-in that has not come up on that Mac. Some settings are never told, such as Compressor Output Gain and the side chain input."""
+        with lock:
+            return desk.Desk(remote).inventory(track, slot, query, offset, limit)
+
+    @mcp.tool(annotations=ACTION)
+    def logic_remote_plugin_set(track: Track, slot: Slot, changes: Annotated[list[dict[str, Any]], Field(min_length=1, max_length=64)], plugin: Name | None = None, token: Token | None = None, apply: StrictBool = False) -> Result:
+        """Change parameters of one plug-in and read them back. changes: [{"name": "Ratio", "value": 2.5}, {"id": 14, "value": "On"}, {"id": 1, "position": 54}]. value is what Logic shows, in the unit shown now, or the name of a menu option; the nearest position the plug-in has is found and named in after. position is Logic's own whole number from logic_remote_plugin_inventory. Preview, then apply=true with its token; with plugin given exactly, apply may go at once. If one change fails, all are put back. Not in Logic's Undo menu: put_back in the result is the list of changes that takes it back. also_moved names parameters that went along."""
+        with lock:
+            return desk.Desk(remote).set(track, slot, changes, plugin, token, apply)
+
+    @mcp.tool(annotations=ACTION)
+    def logic_remote_plugin_insert(track: Track, action: Literal["list", "add", "replace", "copy", "move", "remove", "bypass"] = "list", slot: Slot | None = None, plugin: Name | None = None, format: Name | None = None, to_track: Track | None = None, to_slot: Slot | None = None, on: StrictBool | None = None, query: Query = "", token: Token | None = None, apply: StrictBool = False) -> Result:
+        """Change which effects a channel strip has. list: what can be put there, by query. add: plugin into slot, or after the last effect without slot; an effect that is there moves down. replace: plugin in place of the one at slot. copy or move: the one at slot, with its settings, to to_track and to_slot (default: the same track, the end). remove; bypass with on=false, on=true to switch it on again. Names as in list. Preview, then apply=true with its token. The strip is read back. logic_remote_undo takes back all but bypass. The instrument of a track is never replaced here."""
+        with lock:
+            return desk.Desk(remote).insert(action, track, slot, plugin, format, to_track, to_slot, on, query, token, apply)
+
+    @mcp.tool(annotations=ACTION)
+    def logic_remote_plugin_preset(track: Track, slot: Slot, preset: Name | None = None, query: Query = "", offset: Annotated[int, Field(ge=0, le=100000)] = 0, limit: Annotated[int, Field(ge=1, le=300)] = 100, token: Token | None = None, apply: StrictBool = False) -> Result:
+        """List the presets of a plug-in, factory and the user's own, or load one by its full path from the list. Preview, then apply=true with its token while Logic is stopped. The result lists what moved. Loading a preset is not in Logic's Undo menu by itself; this makes an entry for it, so that logic_remote_undo brings back every setting, also those Logic does not tell."""
+        with lock:
+            return desk.Desk(remote).preset(track, slot, preset, query, offset, limit, token, apply)
+
+    @mcp.tool(annotations=ACTION)
+    def logic_remote_routing(track: Track | None = None, way: Literal["output", "input"] = "output", to: Name | None = None, query: Query = "", token: Token | None = None, apply: StrictBool = False) -> Result:
+        """Read where every channel strip gets its signal and where it goes, list the choices of one strip, or set one. Without track: input and output of all. With track: the choices of its output or input. to: one of them, or only its beginning such as "Bus 5" or "No Output". Preview, then apply=true with its token; the choice is read back. A bus without an aux gets one. logic_remote_undo takes it back."""
+        with lock:
+            return desk.Desk(remote).routing(track, way, to, query, token, apply)
+
+    @mcp.tool(annotations=ACTION)
+    def logic_remote_sends(track: Track, slot: Annotated[int | None, Field(strict=True, ge=1, le=8)] = None, to: Name | None = None, mode: Literal["pre fader", "post fader", "post pan"] | None = None, level_db: Annotated[float | None, Field(ge=-90, le=6, allow_inf_nan=False)] = None, on: StrictBool | None = None, query: Query = "", token: Token | None = None, apply: StrictBool = False) -> Result:
+        """Read the sends of a channel strip with bus and mode, or change one: to a bus ("Bus 3"; "No Send" removes it), mode, level_db (-90 is silence), on or off. Without slot, to takes the first free one. A new send starts at silence: give level_db with it. Preview, then apply=true with its token; everything is read back. logic_remote_undo takes back bus and mode. Level and on/off are not in Logic's Undo menu: put_back has their old values. Setting a level selects the track for a moment."""
+        with lock:
+            return desk.Desk(remote).send(track, slot, to, mode, level_db, on, query, token, apply)
+
+    @mcp.tool(annotations=ACTION)
+    def logic_remote_stack(tracks: Annotated[list[Track], Field(min_length=1, max_length=32)], kind: Literal["summing", "folder"] = "summing", token: Token | None = None, apply: StrictBool = False) -> Result:
+        """Put tracks that lie one below the other into a new track stack. A summing stack is a group with its own bus. Preview, then apply=true with its token. The result names the bus and the output of every track, and verified says that all of them go into it and no other track was rerouted. Needs the tracks area in focus. Leaves the stack selected. logic_remote_undo takes it back."""
+        with lock:
+            return desk.Desk(remote).stack(tracks, kind, token, apply)
+
+    @mcp.tool(annotations=READ)
     def logic_command_inventory(version: Literal["protocol-9", "10.6.2"] = "protocol-9", query: Query = "", group: Query = "", status: Literal["", "ready", "seen", "accepted", "caution", "refused", "untested", "blocked"] = "", change: Literal["", "new", "renamed", "gone"] = "", offset: Annotated[int, Field(ge=0, le=100000)] = 0, limit: Annotated[int, Field(ge=1, le=100)] = 50) -> Result:
         """Look through every key command of a Logic version (protocol-9 is the newer one) by words of its name or by group: numbers, names and groups as Logic gives them, no descriptions. With what is known of each from use: ready, seen, accepted, caution, refused, untested or blocked, for the network and, in 10.6.2, for the bridge. Untested is no obstacle: send it and read the effect. change shows what is new, renamed or gone against the other version. counts gives the whole picture. Stored files: no contact with Logic."""
         return inventory.inventory(version, query, group, status, change, offset, limit)
@@ -570,4 +618,6 @@ def register(mcp, lock) -> list[str]:
         """How to work through Logic's key commands, over the network or through the bridge: the rules for reading results, refusals, dialogs and undo, and recipes for what takes several commands or behaves otherwise than its name says (patterns, copy and paste, quantize, split, join, delete, new tracks, refused commands, undo of the mixer). Read it before the first command; name a topic for its recipes. Stored text: no contact with Logic."""
         return guide(topic)
 
-    return ["logic_remote", "logic_remote_state", "logic_remote_command", "logic_remote_answer", "logic_remote_undo", "logic_remote_pattern", "logic_remote_notes", "logic_remote_operation", "logic_command_inventory", "logic_command_guide"]
+    return ["logic_remote", "logic_remote_state", "logic_remote_command", "logic_remote_answer", "logic_remote_undo", "logic_remote_pattern", "logic_remote_notes", "logic_remote_operation",
+            "logic_remote_plugin_inventory", "logic_remote_plugin_set", "logic_remote_plugin_insert", "logic_remote_plugin_preset", "logic_remote_routing", "logic_remote_sends", "logic_remote_stack",
+            "logic_command_inventory", "logic_command_guide"]

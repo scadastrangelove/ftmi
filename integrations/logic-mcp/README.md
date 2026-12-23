@@ -79,7 +79,9 @@ Update the copy your client launches. From that repository's root, run `integrat
 
 If your Codex workspace already has a server named `logic`, run `codex mcp get logic` from that workspace. Keep the existing registration and change its command to the absolute path of `FTMI/integrations/logic-mcp/run.sh`. Avoid running two copies against the same control surfaces. Reconnect the client and check `tools/list`. Look for `logic_remote` and the `view` argument on `logic_project`. An older session can keep its cached list until you start a new one.
 
-The update from 60 to 70 tools adds the [network route](NETWORK.md): `logic_remote`, `logic_remote_state`, `logic_remote_command`, `logic_remote_answer`, `logic_remote_undo`, `logic_remote_pattern`, `logic_remote_notes`, `logic_remote_operation`, `logic_command_inventory` and `logic_command_guide`. Five more tools appear with the optional [bridge](BRIDGE.md) for Logic 10.6.2.
+The update from 70 to 77 tools adds [mixing over the network](MIXING.md): plug-in parameters, inserts, presets, routing, sends and stacks without opening a window: `logic_remote_plugin_inventory`, `logic_remote_plugin_set`, `logic_remote_plugin_insert`, `logic_remote_plugin_preset`, `logic_remote_routing`, `logic_remote_sends` and `logic_remote_stack`.
+
+The update from 60 to 70 tools added the [network route](NETWORK.md): `logic_remote`, `logic_remote_state`, `logic_remote_command`, `logic_remote_answer`, `logic_remote_undo`, `logic_remote_pattern`, `logic_remote_notes`, `logic_remote_operation`, `logic_command_inventory` and `logic_command_guide`. Five more tools appear with the optional [bridge](BRIDGE.md) for Logic 10.6.2.
 
 The update from 49 to 60 tools added three workflows.
 

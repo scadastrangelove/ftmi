@@ -208,7 +208,7 @@ Want your agent to try a mix and put it back? The optional [REAPER MCP trial](in
 
 Working from a saved `.logicx` package? [Check the session metadata and audio files](docs/rehearsal-kit.md#optional-logic-checks) without opening Logic. On supported saves, [inspect the arrangement](integrations/logic-mcp/SAVED.md) to trace a double through a track stack, follow tempo changes or read the original MIDI notes. An optional FFmpeg step prepares AIFF takes for listening. Check edits, vocal comping and plug-in processing against a bounce before using the raw files as the final mix.
 
-**[FTMI for Logic Pro](integrations/logic-mcp/README.md)** gives your agent 70 MCP tools on macOS. The optional Logic 10.6.2 bridge adds five more. Work on this Mac, inspect a saved project with Logic closed or connect to a second Mac running Logic on the same network.
+**[FTMI for Logic Pro](integrations/logic-mcp/README.md)** gives your agent 77 MCP tools on macOS. The optional Logic 10.6.2 bridge adds five more. Work on this Mac, inspect a saved project with Logic closed or connect to a second Mac running Logic on the same network.
 
 > On my studio Mac, duplicate the drum track, quantize the copy to sixteenths and tell me how many notes moved. Leave the original alone.
 

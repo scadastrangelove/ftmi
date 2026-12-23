@@ -77,9 +77,14 @@ RECIPES = [
         watch="Undo is refused too when the focus is in the wrong place; that does not mean there is nothing to undo.",
     ),
     dict(
-        title="Undo a fader or a plug-in", words="undo mixer fader plugin plug-in volume", source="Apple, support.apple.com/101876", commands=[761],
-        steps="Mixer and plug-in changes have their own undo: in the plug-in window, and in the Mixer's Edit menu.",
-        watch="They are in the project's undo history only when 'Include Mixer Undo Steps…' and 'Include Plug-In Undo Steps in Project Undo History' are on. An Undo sent for a fader may take back an edit instead: remember the old value and set it again.",
+        title="Set plug-ins, routing, sends and stacks", words="mix mixer plugin plug-in parameter compressor eq reverb preset insert effect bus output input send stack group", tested="protocol-9 over the network", commands=[1793],
+        steps="Use the tools and no key commands: logic_remote_plugin_inventory for the strips, their track_uuid, plug-ins and parameters, then logic_remote_plugin_set, _plugin_insert, _plugin_preset, logic_remote_routing, _sends or _stack. Preview, apply with the token, read verified and after.",
+        watch="Keep put_back from a change of parameters or of the level of a send: Undo does not have those. logic_remote_undo takes back the rest. A closed stack hides its tracks. Volume, pan, mute and solo are steps of logic_remote_operation.",
+    ),
+    dict(
+        title="Undo a fader or a plug-in", words="undo mixer fader plugin plug-in volume", tested="protocol-9 over the network", commands=[761],
+        steps="What logic_remote_plugin_insert, _plugin_preset, _routing, _sends and _stack did, logic_remote_undo takes back. For parameters call logic_remote_plugin_set with put_back.",
+        watch="By hand: faders and parameters are in the project's undo history only when 'Include Mixer Undo Steps…' and 'Include Plug-In Undo Steps in Project Undo History' are on (Apple, support.apple.com/101876). An Undo sent for a fader may take back an edit instead: remember the old value and set it again.",
     ),
 ]
 
