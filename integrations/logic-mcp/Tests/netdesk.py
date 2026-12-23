@@ -16,8 +16,9 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location("stand_in", Path(__file__).with_name("netremote.py"))
 stand_in = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(stand_in)
-from netremote import desk, inventory, session, tools
+from netremote import desk, inventory, meter, session, tools
 
+stand_in.TABLE = {**stand_in.TABLE, "Transport": [[7, "Record"], [11, "Forward"]]}
 P = desk.P
 CHANGE = "Undo Change Plug-in in Channel Strip"
 EFFECTS = {"Channel EQ": 236, "Compressor": 154, "Limiter": 199, "Unit": 1836213622, "Gone": None}
@@ -45,6 +46,7 @@ class DeskLogic(stand_in.FakeLogic):
         self.strips[4].update(kind=9, arrange=False, input="Bus 3")
         self.selected, self.held, self.redo, self.label_now, self.window, self.up = {0}, None, [], "Undo Renaming", False, set()
         self.steps, self.entries = [], {}
+        self.bar, self.located, self.rolling, self.stuck = 3, 3, False, False
         super().__init__()
 
     @staticmethod
@@ -81,6 +83,8 @@ class DeskLogic(stand_in.FakeLogic):
         self.tell()
 
     def near(self):
+        if (first := self.strips[min(self.selected)])["arrange"]:
+            self.push("/sti", {"tn": min(self.selected) + 1, "n": first["name"]})
         for i, s in enumerate(self.strips, 1):
             self.push(f"/cs/mixer/select/{i}", int(i - 1 in self.selected))
             self.push(f"/cs/mixer/track#{i}", str(i))
@@ -225,7 +229,34 @@ class DeskLogic(stand_in.FakeLogic):
         text = say(at)
         return {**head, P + "ValueCur": at, P + "ValueString": text, P + "UnitString": "s" if label == "Release" and "." in text or text == "1" else unit, **({P + "ValueMax": top, P + "ValueDefault": 0} if kind == 4 else {})}
 
+    def roll(self):
+        """Playing: the place, the meters of the strips that sound, the reduction of every row."""
+        self.push("/cs/transport/play", 1)
+        shown, peak = self.bar - 1, 0.9  # the beat before for a moment, and the peak from last time
+        while self.rolling:
+            self.push(meter.PLACE, f"{shown} 1   1 ")
+            self.push(meter.LEVELS, [dict(ti=0, lmL=0.7353, lmR=0.7353, pklv=0.2512), dict(ti=3, lmL=1.0, lmR=0.4469, pklv=1.2), dict(ti=9, lmL=0.9, lmR=0.9, pklv=0, iMT=True)])
+            self.push(meter.REDUCTION, [0.284 if s["chain"] else 0 for s in self.strips])
+            shown = self.bar
+            time.sleep(0.03)
+        self.push("/cs/transport/play", 0)
+
+    def transport(self, number):
+        if number in (3, 7):
+            self.rolling = True
+            if number == 7:
+                self.push("/cs/transport/record", 1)
+            return threading.Thread(target=self.roll, daemon=True).start()
+        if number == 5:
+            self.rolling = False
+            return self.push("/cs/transport/record", 0)
+        self.bar = {1222: 0, 526: self.located, 11: self.bar + 1, 13: self.bar + 8}[number] if not self.stuck else self.bar
+        self.located = self.bar
+        self.push(meter.PLACE, f"{self.bar} 1   1 ")
+
     def act(self, number):
+        if number in (3, 5, 7, 11, 13, 526, 1222):
+            return self.transport(number)
         if number == 545:
             self.window = False
         if self.window and number != 545:
@@ -260,6 +291,13 @@ class DeskLogic(stand_in.FakeLogic):
 class ParsingTests(unittest.TestCase):
     def test_an_archive_is_what_logic_unpacks(self):
         self.assertEqual(session._unarchive(desk.archive(dict(pluginSlot=3, insert=True))), dict(pluginSlot=3, insert=True))
+
+    def test_the_scales_of_the_meters(self):
+        for shown, db in ((1.0, 0), (0.7353, -12), (64 / 136, -24), (0.4469, -25.6), (0.2245, -40.7)):  # as a tone of -12 dB and a compressor gave them
+            self.assertAlmostEqual(meter.level(shown), db, delta=0.1)
+        self.assertIsNone(meter.level(0))
+        for shown, db in ((1.0, 0), (0.5997, 6.05), (0.284, 13.6), (0.001, 28.73)):
+            self.assertAlmostEqual(meter.reduced(shown), db, delta=0.1)
 
     def test_readings(self):
         for text, unit, value in (("-23.0", "dB", -23), ("-16,3 dB", "", -16.3), ("1.2", "s", 1200), ("300", "ms", 300), ("8.1 kHz", "", 8100), ("4:1", ":1", 4), ("-oo", "dB", -1e9), ("Off", "", None), ("1/4", "", None)):
@@ -453,6 +491,69 @@ class DeskTests(unittest.TestCase):
         finally:
             self.logic.push("/cs/transport/record", 0)
             time.sleep(0.3)
+
+    def measure(self, *tracks, bar=9, seconds=1):
+        args = (self.remote, [uuid(t) for t in tracks], bar, seconds)
+        return meter.measure(*args, meter.measure(*args, None, False)["token"], True)
+
+    def test_measuring_plays_reads_and_stops(self):
+        self.insert("add", 0, plugin="Compressor")
+        self.logic.received.clear()
+        self.assertFalse(meter.measure(self.remote, [], 9, 1, None, False)["applied"])
+        with self.assertRaisesRegex(ValueError, "token"):
+            meter.measure(self.remote, [], 9, 1, None, True)
+        self.assertEqual(self.logic.received, [])
+        done = self.measure()
+        self.assertTrue(done["verified"], done)
+        self.assertEqual(done["passage"], dict(start="9.1", end="9.1"))
+        self.assertEqual([(t["name"], t["peak_db"], t.get("over"), t.get("gain_reduction", {}).get("typical_db")) for t in done["tracks"]], [("Kick", -12.0, None, 13.6), ("Voice", 1.6, True, None)])
+        self.assertAlmostEqual(done["tracks"][0]["level_db"], -12, delta=0.1)
+        self.assertEqual(done["silent"], ["Snare", "Piano", "Reverb"])
+        self.assertEqual(self.sent("actionNum"), [1222, 13, 11, 3, 5, 526])
+        self.assertEqual((self.remote.state()["playing"], self.logic.bar, self.remote.session.tap), (False, 9, None))
+        self.assertEqual([t["name"] for t in self.measure(3)["tracks"]], ["Voice"])
+
+    def test_measuring_what_plays_already_only_listens(self):
+        self.logic.transport(3)
+        try:
+            self.assertTrue(self.desk.until(lambda: self.remote.state()["playing"], 2))
+            with self.assertRaisesRegex(ValueError, "stop it first"):
+                meter.measure(self.remote, [], 9, 1, None, False)
+            done = meter.measure(self.remote, [], None, 1, None, False)
+            self.assertEqual((done["verified"], done["plays"], len(done["tracks"])), (True, False, 2))
+            self.assertEqual(self.sent("actionNum"), [])
+        finally:
+            self.logic.transport(5)
+            self.assertTrue(self.desk.until(lambda: not self.remote.state()["playing"], 2))
+
+    def test_a_place_that_is_not_reached_is_not_played(self):
+        self.logic.stuck = True
+        try:
+            with self.assertRaisesRegex(session.RemoteError, "Nothing was played"):
+                self.measure(bar=2)
+        finally:
+            self.logic.stuck = False
+        self.assertNotIn(3, self.sent("actionNum"))
+        self.assertIsNone(self.remote.session.tap)
+
+    def test_a_listener_that_fails_does_not_end_the_connection(self):
+        self.remote.session.tap = lambda address, argument: 1 / 0
+        self.assertTrue(self.desk.until(lambda: self.remote.session.tap is None, 2))
+        self.logic.push("/cs/transport/bar", "4 1   1 ")
+        self.logic.push("/sti", {"tn": 2, "n": "Snare"})
+        self.assertTrue(self.desk.until(lambda: self.remote.state()["selected"]["name"] == "Snare", 2))
+
+    def test_a_command_for_a_track_and_a_recording_that_can_be_stopped(self):
+        with self.assertRaisesRegex(ValueError, "only in the Mixer"):
+            self.remote.command("Record", ["record"], None, False, uuid(4))
+        seen = self.remote.command("7", ["record"], None, False, uuid(3))
+        self.assertEqual((seen["track"]["name"], self.sent("actionNum"), self.sent("selectTrack")), ("Voice", [], []))
+        self.remote.command("7", ["record"], seen["token"], True, uuid(3))
+        self.assertEqual((self.logic.selected, self.remote.state()["recording"]), ({3}, True))
+        with self.assertRaisesRegex(ValueError, "only Stop"):
+            self.remote.command("11", [], None, True)
+        self.assertTrue(self.remote.command("5", [], None, True)["taken"])
+        self.assertTrue(self.desk.until(lambda: not self.remote.state()["recording"], 2))
 
     def route(self, track, to):
         args = (uuid(track), "output", to, "")

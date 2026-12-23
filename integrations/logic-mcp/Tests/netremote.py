@@ -288,7 +288,8 @@ class GuideTests(unittest.TestCase):
     def test_the_words_of_a_musician_find_the_recipe_first(self):
         for topic, title in (("group the backing vocals", "Group tracks and process them as one"), ("compressor threshold", "Set an EQ or a compressor by value"),
                              ("one shared reverb", "Share one reverb between several tracks"), ("try another preset", "Try another preset and come back"),
-                             ("take the mix back", "Take a mixing pass back"), ("mix the song", "Mix over the network, from reading to taking back")):
+                             ("take the mix back", "Take a mixing pass back"), ("measure the level", "Measure levels, and compare two versions at the same loudness"),
+                             ("bounce the mix", "Print the mix onto a track instead of a bounce"), ("compressor gain reduction", "Set a compressor by the reduction it gives"), ("mix the song", "Mix over the network, from reading to taking back")):
             self.assertEqual(guide.guide(topic)["recipes"][0]["title"], title, topic)
             self.assertLessEqual(len(guide.guide(topic)["recipes"]), 6)
 

@@ -28,6 +28,7 @@ Logic omits the project name. Use the requested Mac and project, the track list 
 | `logic_remote_pattern` | Read the selected Step Sequencer pattern, or switch steps and read them back |
 | `logic_remote_operation` | [Copy, quantize, transpose, move or repeat whole tracks](OPERATIONS.md) in several steps, with readback and recovery status (Logic 11) |
 | [`logic_remote_plugin_inventory`, `_plugin_set`, `_plugin_insert`, `_plugin_preset`, `logic_remote_routing`, `_sends`, `_stack`](MIXING.md) | Plug-ins with their parameters and presets, inputs and outputs, sends and track stacks, with readback |
+| [`logic_remote_measure`](MIXING.md#levels) | Peak, level and gain reduction of the strips while a passage plays |
 | `logic_command_inventory` | Search every key command of either version, with what is known of each from use |
 | `logic_command_guide` | Rules for results, refusals, dialogs and undo, with recipes for tasks that take several commands |
 

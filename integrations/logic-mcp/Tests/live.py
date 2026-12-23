@@ -21,7 +21,7 @@ async def main():
             bridge = {"logic_key_commands", "logic_bridge", "logic_key_command", "logic_dialog", "logic_dialog_answer"}
             assert names & bridge == (bridge if os.environ.get("FTMI_LOGIC_BRIDGE") == "1" else set()), "the bridge tools come with the flag only"
             assert names - bridge == {"logic_"+s for s in ("status","session","project","tracks","regions",
-                    "remote","remote_state","remote_command","remote_answer","remote_notes","remote_undo","remote_pattern","remote_operation","remote_plugin_inventory","remote_plugin_set","remote_plugin_insert","remote_plugin_preset","remote_routing","remote_sends","remote_stack","command_inventory","command_guide",
+                    "remote","remote_state","remote_command","remote_answer","remote_notes","remote_undo","remote_pattern","remote_operation","remote_measure","remote_plugin_inventory","remote_plugin_set","remote_plugin_insert","remote_plugin_preset","remote_routing","remote_sends","remote_stack","command_inventory","command_guide",
                     "inspector","track_switch","transport","macro","midi_port","fullscreen","plugin_displays","compressor",
                     "inventory","inventory_walk","inventory_report","unit_probe","pad","pad_navigate",
                     "mixer","channel","eq","plugin_parameters","instrument_parameters","meters",

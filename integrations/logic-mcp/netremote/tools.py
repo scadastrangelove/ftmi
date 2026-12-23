@@ -10,7 +10,7 @@ from pydantic import Field, StrictBool
 
 from inproc import key_commands as kc
 from studio.mix import confirm, digest
-from . import desk, inventory, mixer, operations, pattern
+from . import desk, inventory, meter, mixer, operations, pattern
 from .guide import RULES, guide
 from .session import RemoteError, Session, browse, words
 
@@ -191,8 +191,8 @@ class Remote:
         kc._refuse_blocked([preview["command"]])
         if preview["missing_allow"]:
             raise ValueError("Name what this command may do in 'allow': " + ", ".join(preview["missing_allow"]))
-        if preview["state"]["recording"]:
-            raise ValueError("Logic is recording. Nothing was sent.")
+        if preview["state"]["recording"] and preview["command"]["number"] != STOP:
+            raise ValueError("Logic is recording: only Stop (5) goes through. Nothing was sent.")
         if (asked := self.question()) is not None:
             raise ValueError(f"Logic is asking its user something, nothing was sent: {asked}")
 
@@ -378,8 +378,25 @@ class Remote:
     def _note(self, command: Result, status: str, note: str) -> None:
         inventory.mark(self.version, "network", command["number"], command["name"], status, note)
 
-    def command(self, query: str, allow=(), token: str | None = None, apply: bool = False) -> Result:
+    def choose(self, strip: Result) -> None:
+        """Select one track, as a click on its header does. Nothing in the project changes by it."""
+        self.need().say(desk.SELECT, strip["id"])
+        end = time.monotonic() + 2.5
+        while (now := desk.Desk(self).selected()) is None or now["track_uuid"] != strip["track_uuid"]:
+            if time.monotonic() > end:
+                raise RemoteError(f"Logic did not select the track {strip['name']!r}. The command was not sent.")
+            time.sleep(0.05)
+        time.sleep(0.15)  # its regions are selected right after
+
+    def command(self, query: str, allow=(), token: str | None = None, apply: bool = False, track: str | None = None) -> Result:
         preview, proof = self.plan(query, allow)
+        strip = None
+        if track is not None:
+            strip = desk.Desk(self).strip(track)
+            if not strip["arrange"] or type(strip["id"]) is not int:
+                raise ValueError(f"{strip['name']!r} has no track to select: it is only in the Mixer.")
+            preview["track"] = {k: strip[k] for k in ("number", "name", "track_uuid")}
+            proof = [*proof, strip["track_uuid"]]
         if preview["command"]["number"] == UNDO:
             raise ValueError("Undo here could take back the user's own work: use logic_remote_undo, which takes back only what was sent from here.")
         if apply:
@@ -388,6 +405,8 @@ class Remote:
                 token = digest(proof)  # nothing to warn of: it may go out at once
         result = dict(preview, **confirm(proof, token, apply))
         if apply:
+            if strip is not None:
+                self.choose(strip)
             result.update(self.send(preview["command"]["number"]))
             result["applied"] = bool(result["taken"])
             result["verification_scope"] = "No command-specific check. Compare effect and read the intended result before proceeding."
@@ -466,8 +485,8 @@ class Remote:
                 _, command = self.own.pop()
                 was, now = command.get("lanes"), result.get("lanes_after")
                 if was and now and was.get("tracks_digest") and now.get("tracks_digest"):
-                    checks = {k: result["after"][k] == command["before"][k]
-                              for k in ("undo", "tracks", "playing", "recording", "cycle", "selected")}
+                    checks = {k: result["after"][k] == command["before"][k] for k in ("undo", "tracks", "selected")}
+                    checks.update({k: result["after"][k] == result["before"][k] for k in ("playing", "recording", "cycle")})  # Undo does not start again what Stop ended
                     checks.update(track_rows=was["tracks_digest"] == now["tracks_digest"],
                                   region_positions=was["digest"] == now["digest"],
                                   region_selection=was["selection_digest"] == now["selection_digest"])
@@ -535,10 +554,10 @@ def register(mcp, lock) -> list[str]:
             return dict(remote.status(), pattern=last.get("/logicSide/abacusSelection"))
 
     @mcp.tool(annotations=ACTION)
-    def logic_remote_command(command: Query, allow: Allow = [], token: Token | None = None, apply: StrictBool = False) -> Result:
-        """Preview or send one key command to the connected Logic by number or exact name, from that Logic's own table. Defaults to preview. With warnings, apply needs them named in allow and the preview's token; without, it may go out at once. taken=false comes with Logic's own reason. effect.changed true names what moved; null means Logic took it and showed nothing. In Logic 11 selection in the preview says which regions it will act on, and the effect counts regions and selection too. Look before sending anything else. Closing the project and quitting are never sent. Undo has its own tool. Never repeat a command blindly."""
+    def logic_remote_command(command: Query, allow: Allow = [], track: Track | None = None, token: Token | None = None, apply: StrictBool = False) -> Result:
+        """Preview or send one key command to the connected Logic by number or exact name, from that Logic's own table. Defaults to preview. With warnings, apply needs them named in allow and the preview's token; without, it may go out at once. taken=false comes with Logic's own reason. effect.changed true names what moved; null means Logic took it and showed nothing. In Logic 11 selection in the preview says which regions it will act on, and the effect counts regions and selection too. Look before sending anything else. track (a track_uuid) selects that track first, for commands that act on the selected one. While Logic records only Stop (5) goes through. Closing the project and quitting are never sent. Undo has its own tool. Never repeat a command blindly."""
         with lock:
-            return remote.command(command, allow, token, apply)
+            return remote.command(command, allow, token, apply, track)
 
     @mcp.tool(annotations=ACTION)
     def logic_remote_answer(button: Annotated[str, Field(min_length=1, max_length=180)], token: Token | None = None, apply: StrictBool = False) -> Result:
@@ -621,6 +640,12 @@ def register(mcp, lock) -> list[str]:
             return fresh(desk.Desk(remote).send(track, slot, to, mode, level_db, on, query, token, apply))
 
     @mcp.tool(annotations=ACTION)
+    def logic_remote_measure(tracks: Annotated[list[Track], Field(max_length=64)] = [], bar: Annotated[int | None, Field(strict=True, ge=1, le=9999)] = None, seconds: Annotated[float, Field(ge=1, le=60)] = 8, token: Token | None = None, apply: StrictBool = False) -> Result:
+        """Play a passage of the connected Logic and read its meters: for every strip that sounds the peak, the average and the loudest level in dB, and how much its compressor takes away. The way to match the level of two versions, to set a threshold by the reduction it gives, and to find overs before a bounce. bar: where to start, else at the playhead. It is heard on that Mac: preview, then apply=true with its token. Plays, stops and goes back to where it started. While Logic is playing already it only listens and needs no apply. Changes nothing in the project. Recipe: logic_command_guide topic='measure level'."""
+        with lock:
+            return meter.measure(remote, tracks, bar, seconds, token, apply)
+
+    @mcp.tool(annotations=ACTION)
     def logic_remote_stack(tracks: Annotated[list[Track], Field(min_length=1, max_length=32)], kind: Literal["summing", "folder"] = "summing", token: Token | None = None, apply: StrictBool = False) -> Result:
         """Put tracks that lie one below the other into a new track stack. A summing stack is a group with its own bus. Preview, then apply=true with its token. The result names the bus and the output of every track, and verified says that all of them go into it and no other track was rerouted. Needs the tracks area in focus. Leaves the stack selected. logic_remote_undo takes it back. Recipe: logic_command_guide topic='group tracks'."""
         with lock:
@@ -637,5 +662,5 @@ def register(mcp, lock) -> list[str]:
         return guide(topic)
 
     return ["logic_remote", "logic_remote_state", "logic_remote_command", "logic_remote_answer", "logic_remote_undo", "logic_remote_pattern", "logic_remote_notes", "logic_remote_operation",
-            "logic_remote_plugin_inventory", "logic_remote_plugin_set", "logic_remote_plugin_insert", "logic_remote_plugin_preset", "logic_remote_routing", "logic_remote_sends", "logic_remote_stack",
+            "logic_remote_plugin_inventory", "logic_remote_plugin_set", "logic_remote_plugin_insert", "logic_remote_plugin_preset", "logic_remote_routing", "logic_remote_sends", "logic_remote_stack", "logic_remote_measure",
             "logic_command_inventory", "logic_command_guide"]

@@ -1,6 +1,6 @@
 # Mix over the network
 
-Seven tools set plug-ins, routing, sends and stacks of a Logic on this Mac or another one, over the [network route](NETWORK.md). They use the messages Logic's own remote has for this. Accessibility is not needed and nothing is loaded into Logic. Reading and setting parameters opens no window. Adding a plug-in can open its window on that Mac.
+Seven tools set plug-ins, routing, sends and stacks of a Logic on this Mac or another one, over the [network route](NETWORK.md). An eighth plays a passage and reads the meters. They use the messages Logic's own remote has for this. Accessibility is not needed and nothing is loaded into Logic. Reading and setting parameters opens no window. Adding a plug-in can open its window on that Mac.
 
 ## A first request for the agent
 
@@ -19,9 +19,12 @@ Connect with `logic_remote`. `logic_remote_plugin_inventory` without arguments l
 | `compressor threshold` | Set an EQ or a compressor by value |
 | `shared reverb` | Share one reverb between several tracks |
 | `another preset` | Try another preset and come back |
+| `measure the level` | Measure levels, and compare two versions at the same loudness |
+| `compressor gain reduction` | Set a compressor by the reduction it gives |
+| `bounce the mix` | Print the mix onto a track instead of a bounce |
 | `take the mix back` | Take a mixing pass back |
 
-The recipes are in `netremote/guide.py`. Their numbers are examples. The request and the ear of the user decide the settings: the agent does not hear the other Mac.
+The recipes are in `netremote/guide.py`. Their numbers are examples. The request and the ear of the user decide the settings: the agent reads the meters of the other Mac but does not hear it.
 
 ## Tools
 
@@ -34,6 +37,8 @@ The recipes are in `netremote/guide.py`. Their numbers are examples. The request
 | `logic_remote_routing` | Inputs and outputs of all strips, the choices of one, or a new input or output | `logic_remote_undo` |
 | `logic_remote_sends` | Bus, mode, level and on or off of a send | `logic_remote_undo` for bus and mode, `put_back` for level and on or off |
 | `logic_remote_stack` | A summing or folder stack from tracks that lie one below the other, with a check of the routing | `logic_remote_undo` |
+
+| `logic_remote_measure` | Plays a passage and reads for every strip that sounds the peak, the average and the loudest level in dB and the gain reduction | Changes nothing. It is heard on that Mac |
 
 A change is a preview first. Send the same call with `apply=true` and the `token` of the preview. `logic_remote_plugin_set` may go at once when `plugin` names the plug-in exactly.
 
@@ -48,6 +53,18 @@ A change is a preview first. Send the same call with `apply=true` and the `token
 - If one change fails, all parameters are put back and the error says so.
 - `slot` counts effects from 0. The instrument is -1. It can be read, set and given a preset, and is never replaced or removed.
 - Two parameters can have the same name. The error then lists their ids.
+
+## Levels
+
+- `bar` and `seconds` choose the passage. Give the same ones for two versions. The playhead is left at that bar.
+- `level_db` is the average of the meter over the passage, not LUFS. `peak_db` is the peak hold of the strip, `over` marks a peak above 0 dB.
+- `gain_reduction` has the typical value while the compressor works, the highest one and the share of the time.
+- The meters are read after the fader, unless Pre-Fader Metering is on in Logic.
+- While Logic plays already, the tool only listens and needs no preview.
+
+## Bounce
+
+Bounce opens a window on that Mac that the network cannot read or close, so no tool sends it. The recipe `bounce the mix` records the mix onto a new track in real time instead. The plug-ins of Stereo Out are not in that recording. For a file in a chosen folder and format, bounce with Command-B on that Mac.
 
 ## What Undo covers
 
@@ -71,3 +88,5 @@ A change is a preview first. Send the same call with `apply=true` and the `token
 ## What was checked
 
 On 23 December 2026 with Logic Pro 11.1.2 on another Mac: 108 plug-ins of 20 kinds read in one second, and every action of the table done on trial tracks and taken back, one parameter during playback. After each run all plug-in settings, routing, sends and faders of the 27 strips were equal to those before. With Logic Pro X 10.6.2: reading 23 plug-ins, whose settings agreed with an earlier inventory made over Accessibility, and moving five parameters and back. The recipes were followed on the same Mac by an agent that had only this server: ten vocals grouped, EQ and compressor on the group, one new reverb for three of them, another preset with its level matched. It needed no other help on the way there. Taking it back failed at the first send to a new bus. That was corrected, and the same pass was then taken back step by step, with the connection closed in between. The other actions were not tried in 10.6.2, and the previews there say so. `Tests/netdesk.py` runs the tools against a stand-in Logic.
+
+The scales of the meters come from a tone of -12 dB and a compressor at 14 thresholds. A passage measured twice agreed within 0.1 dB on most strips and within 0.7 dB on a vocal. A compressor was brought from 12.5 dB of reduction to the wanted 4.0 dB in two corrections, and its level matched within 0.1 dB. A mix of 25 strips was recorded onto a track: played back it was 0.1 dB from the original in level and 0.4 dB in peak. Afterwards the project was again equal to the one before. These recipes were not yet followed by another agent.

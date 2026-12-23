@@ -690,7 +690,8 @@ class Desk:
 
     def routing(self, track: str | None, way: str, to: str | None, query: str, token: str | None, apply: bool) -> Result:
         last = self.session.last
-        table = lambda: [dict(track_uuid=s["track_uuid"], name=s["name"], row=s["row"], **{w: (last.get(f"/mixer/io/{w}name/{s['row']}") or {}).get(w + "Name") for w in ("input", "output")}) for s in self.strips()]
+        wide = (last.get("/ati") if isinstance(last.get("/ati"), dict) else {}).get("nc") or []
+        table = lambda: [dict(track_uuid=s["track_uuid"], name=s["name"], row=s["row"], **(dict(channels=wide[s["row"] - 1]) if s["row"] <= len(wide) else {}), **{w: (last.get(f"/mixer/io/{w}name/{s['row']}") or {}).get(w + "Name") for w in ("input", "output")}) for s in self.strips()]
         if track is None:
             if to is not None or apply:
                 raise ValueError("Name the track to route.")
