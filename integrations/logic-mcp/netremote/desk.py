@@ -275,10 +275,29 @@ class Desk:
         if "routing" in look:
             seen["routing"] = [[s["track_uuid"], *((last.get(f"/mixer/io/{way}name/{s['row']}") or {}).get(way + "Name") for way in ("input", "output"))] for s in rows]
         if "sends" in look:
-            seen["sends"] = [[s["track_uuid"], [[x["slot"], x["to"], x["mode"]] for x in self.sends(s)]] for s in rows]
+            seen["sends"] = [[s["track_uuid"], [[x["slot"], short(x["to"]), x["mode"]] for x in self.sends(s)]] for s in rows]
         if "settings" in look and rows:
             held = any(p["slot"] == slot for p in self.chain(rows[0]))
             seen["settings"] = [[p["id"], p.get("position")] for p in self.parameters(rows[0], slot)] if held else None
+        return seen
+
+    def differing(self, now: Result, left: Result) -> list[str]:
+        """In words, what is not as a step left it."""
+        names = {s["track_uuid"]: s["name"] for s in self.strips()}
+        called = lambda uuid: repr(names.get(uuid, "a strip that is gone"))
+        said = [f"{called(u)} was not there" for u in now["tracks"] if u not in left["tracks"]] + [f"{len(gone)} strip(s) gone" for gone in [[u for u in left["tracks"] if u not in now["tracks"]]] if gone]
+        for part, what in (("chain", "plug-ins"), ("routing", "input and output"), ("sends", "sends")):
+            then = {row[0]: row[1:] for row in left.get(part, [])}
+            said += [f"{what} of {called(u)}: {then[u]} then, {rest} now" for u, *rest in now.get(part, []) if u in then and rest != then[u]]
+        return said or (["the order of the strips"] if now["tracks"] != left["tracks"] else [])
+
+    def settled(self, looked: Result, still: float = 0.5, timeout: float = 4) -> Result:
+        """The picture once Logic has told all of it: the aux it makes for a new bus, and its name, come after the change."""
+        seen, since, end = self.picture(**looked), time.monotonic(), time.monotonic() + timeout
+        while time.monotonic() - since < still and time.monotonic() < end:
+            time.sleep(0.08)
+            if (now := self.picture(**looked)) != seen:
+                seen, since = now, time.monotonic()
         return seen
 
     def remember(self, what: str, before: str, looked: Result, states: list[Result]) -> None:
@@ -701,7 +720,7 @@ class Desk:
             raise ValueError(f"Logic did not take the {way}: it still shows {(self.way(self._here(strip), way)[-1] or ('nothing',))[0]!r}.")
         self.named(mark)
         self.until(lambda: self.picture(**looked) != states[0], 1)
-        states.append(self.picture(**looked))
+        states.append(self.settled(looked))
         self.remember(f"{way} of {strip['name']} to {name}", label, looked, states)
         shown = next(r for r in table() if r["track_uuid"] == strip["track_uuid"])
         return dict(result, applied=True, verified=True, after={w: shown[w] for w in ("input", "output")}, undo="logic_remote_undo takes it back.",
@@ -806,7 +825,7 @@ class Desk:
                 return seen["mode"] == mode if part == "mode" else (seen["to"] is None) == (code == -1) and (code == -1 or short(seen["to"]) == short(name))
 
             fine = self.until(right, 3)
-            if (seen := self.picture(**looked)) != states[-1]:
+            if (seen := self.settled(looked)) != states[-1]:
                 states.append(seen)
             if not fine:
                 self.named(mark)
@@ -905,16 +924,17 @@ def undo(remote, token: str | None, apply: bool) -> Result:
     entry, desk, state = command["desk"], Desk(remote), remote.state()
     try:
         plain = lambda seen: {k: v for k, v in seen.items() if k != "settings"}  # parameters set since then go with it
-        result = dict(state=state, own_actions=[name for name, _ in remote.own], until=remote.base, takes_back=entry["what"], entries=len(entry["states"]) - 1)
+        result = dict(state=state, own_actions=remote.mine(), until=remote.base, takes_back=entry["what"], entries=len(entry["states"]) - 1)
         look = dict(entry["look"], look=[x for x in entry["look"]["look"] if x != "settings"])
         left = plain(entry["states"][-1])
         desk.until(lambda: remote.state()["undo"] == label and desk.picture(**look) == left, 1.5)  # Logic may still be telling
         now, state = desk.picture(**look), remote.state()
         result["state"] = state
         if state["undo"] != label or now != left:
+            differs = desk.differing(now, left) + ([f"the last action in Logic is {state['undo']!r}, not {label!r}"] if state["undo"] != label else [])
             if apply:
-                raise ValueError(f"The last action is {state['undo']!r} and the strips are not as they were left here: somebody else has changed something since. Nothing was sent.")
-            return dict(result, possible=False)
+                raise ValueError("Nothing was sent: the strips are not as this step left them. " + "; ".join(differs)[:900] + ". See logic_command_guide topic='undo refused'.")
+            return dict(result, possible=False, differs=differs)
         proof = ["undo", remote.session.peer, label, now, entry["what"]]
         result.update(possible=True, **confirm(proof, token or (digest(proof) if apply else None), apply))
         if not apply:
@@ -939,7 +959,7 @@ def undo(remote, token: str | None, apply: bool) -> Result:
         remote.own.pop()
         if not remote.own:
             remote.base = None
-        return dict(result, applied=True, verified=True, after=remote.state(), back_to_the_start=remote.base is None,
+        return dict(result, applied=True, verified=True, own_actions=remote.mine(), after=remote.state(), back_to_the_start=remote.base is None,
                     verification_scope="Plug-ins, routing, sends and settings that Logic tells its remote, on the strips concerned. Not sound, side chains or track names.")
     finally:
         desk.release()

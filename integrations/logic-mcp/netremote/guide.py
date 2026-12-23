@@ -1,6 +1,10 @@
 """How to work through Logic's key commands: the rules, and recipes for what takes several of them or behaves otherwise than
 its name says. For the agent; logic_command_guide hands it out. "tested" names the Logic it was done in (2026-12-22),
-"source" what it was read from instead."""
+"source" what it was read from instead. The recipes for mixing carry "calls": the tools in their order with their arguments."""
+
+import re
+
+CALLS = "A recipe with calls: send them in order. <…> stands for a value from an earlier answer or from the user. A call that changes something is sent twice: as written for the preview, then the same with its token and apply=true. Go on only after verified=true."
 
 RULES = [
     "Find commands with logic_command_inventory, by words or group. Logic gives names and groups, no descriptions; the group says which area has to be in focus.",
@@ -17,6 +21,7 @@ RULES = [
     "For a dialog raised in this session, use logic_remote_answer or logic_dialog_answer on the bridge. Use the exact button label when the request determines the choice. Ask for unresolved choices. Each new network question needs its own preview. Check next_question and effect.",
     "Use logic_remote_undo for one command or logic_remote_operation with action=take_back for a sequence in this connection. Check recovery status before continuing.",
     "allow: name irreversible, destructive, dialog or record only when the user asked for what the preview warns of. Irreversible is not brought back by Undo.",
+    CALLS,
     "Logic omits the project name. Use the requested Mac, track list and selection. Ask only if the target is still unclear.",
 ]
 
@@ -77,9 +82,85 @@ RECIPES = [
         watch="Undo is refused too when the focus is in the wrong place; that does not mean there is nothing to undo.",
     ),
     dict(
-        title="Set plug-ins, routing, sends and stacks", words="mix mixer plugin plug-in parameter compressor eq reverb preset insert effect bus output input send stack group", tested="protocol-9 over the network", commands=[1793],
-        steps="Use the tools and no key commands: logic_remote_plugin_inventory for the strips, their track_uuid, plug-ins and parameters, then logic_remote_plugin_set, _plugin_insert, _plugin_preset, logic_remote_routing, _sends or _stack. Preview, apply with the token, read verified and after.",
-        watch="Keep put_back from a change of parameters or of the level of a send: Undo does not have those. logic_remote_undo takes back the rest. A closed stack hides its tracks. Volume, pan, mute and solo are steps of logic_remote_operation.",
+        title="Mix over the network, from reading to taking back", words="mix mixing mixer first pass balance channel strip plugin plug-in parameter routing sends whole song", tested="protocol-9 over the network", commands=[],
+        steps="One pass: read, group what belongs together, shape the group, share one room, set the balance, let the user listen, then keep it or take it back. Each part has its own recipe: ask for group, compressor, reverb, preset, take back. Do only the parts the request needs.",
+        calls=[
+            dict(tool="logic_remote_state", args=dict(section="mixer"), read="Volume, pan, mute and solo of every strip. Keep this answer: it is the state before."),
+            dict(tool="logic_remote_plugin_inventory", args={}, read="track_uuid, row and plug-ins of every strip. Names repeat: tell tracks apart by row, and confirm which are meant when the request does not say."),
+            dict(tool="logic_remote_routing", args={}, read="Only if inputs matter, the outputs are in the first answer. A strip whose input is a bus is a return or a group."),
+            dict(tool="logic_remote_operation", args=dict(tracks=["<track_uuid>"], steps=[dict(do="volume", db=-1.5)]), read="db is the level the fader goes to, not by how much. The answer has the fader as Logic reads it."),
+        ],
+        check="Read mixer and routing again and compare with the first answers: only what you meant has moved.",
+        back="Recipe 'Take a mixing pass back'.",
+        watch="Nothing is heard here. Do not call a setting better by its numbers: say what changed, name the bar to listen at, and let the user judge. Stop playback before presets and stacks.",
+    ),
+    dict(
+        title="Group tracks and process them as one", words="group vocals backing drums guitars stems bus subgroup submix summing stack glue route output mix", tested="protocol-9 over the network, ten vocals", commands=[1793],
+        steps="Put the tracks into a summing stack, prove that all of them go into its bus, then insert effects on the group only.",
+        calls=[
+            dict(tool="logic_remote_routing", args={}, read="The tracks have to lie one below the other: their rows follow each other."),
+            dict(tool="logic_remote_stack", args=dict(tracks=["<track_uuid>", "<track_uuid>"], kind="summing"), read="stack[0] is the group: its track_uuid, and input is its bus. after: the output of every track is that bus."),
+            dict(tool="logic_remote_plugin_insert", args=dict(track="<group>", action="add", plugin="Channel EQ"), read="after: the chain of the group."),
+            dict(tool="logic_remote_plugin_insert", args=dict(track="<group>", action="add", plugin="Compressor"), read="It comes after the EQ. Set both with the recipe for EQ and compressor."),
+        ],
+        check="logic_remote_routing: every member goes to the bus of the group, the group to where the members went before, all other strips as they were. The sends of the members stay.",
+        back="logic_remote_undo with apply=true, once for each effect and once for the stack.",
+        watch="Members that went to different outputs all go into the group: compare the outputs in the preview first. Rows below the group move by one, track_uuid stays: never keep row numbers. A folder stack has no bus and is closed at once, so its tracks are not listed any more.",
+    ),
+    dict(
+        title="Set an EQ or a compressor by value", words="equalizer channel eq compressor compression threshold ratio attack release gain frequency low cut mud harsh parameter plug-in plugin mix", tested="protocol-9 over the network", commands=[],
+        steps="Read the parameters with their units, change several in one call by name and value, read what Logic shows.",
+        calls=[
+            dict(tool="logic_remote_plugin_inventory", args=dict(track="<track_uuid>", slot=0), read="Name, value, unit and choices of each parameter; query narrows it down, for example 'peak 2'. Two with one name: use their ids."),
+            dict(tool="logic_remote_plugin_set", args=dict(track="<track_uuid>", slot=0, plugin="Channel EQ", changes=[dict(name="Low Cut On/Off", value="On"), dict(name="Low Cut Frequency", value=90), dict(name="Peak 2 Frequency", value=300), dict(name="Peak 2 Gain", value=-2.5), dict(name="Peak 2 Q-Factor", value=1.0)]), read="after is what Logic shows. Keep put_back."),
+            dict(tool="logic_remote_plugin_set", args=dict(track="<track_uuid>", slot=1, plugin="Compressor", changes=[dict(name="Auto Gain", value="Off"), dict(name="Threshold", value=-18), dict(name="Ratio", value=2), dict(name="Attack", value=30)]), read="Keep put_back."),
+        ],
+        check="Every row of changes has the wanted value in after, or the nearest step: Attack goes from 29 to 31 ms or so.",
+        back="logic_remote_plugin_set with changes=<put_back>. Undo in Logic does not have parameters.",
+        watch="The values are an example, not advice: take them from the request or from listening. A new Compressor has Auto Gain on, which makes it louder: switch it off, or louder is taken for better. The bands of a new Channel EQ are very wide (Q 0.3): set Q along with the gain. The remote is not told the Output Gain and the side chain input of the Compressor. For a comparison by ear use logic_remote_plugin_insert with action=bypass and on true and false.",
+    ),
+    dict(
+        title="Share one reverb between several tracks", words="reverb room space hall plate delay send sends return aux bus wet dry shared vocals mix", tested="protocol-9 over the network, three vocals", commands=[],
+        steps="One reverb on a return, and a send to it from each track, so all of them stand in one room. If a return with a fitting reverb is there already, send to that one and insert nothing.",
+        calls=[
+            dict(tool="logic_remote_sends", args=dict(track="<track_uuid>", query="Bus"), read="The sends there are, and the buses: 'Bus 3 → Plate' leads to a strip, 'Bus 20' alone is free."),
+            dict(tool="logic_remote_sends", args=dict(track="<track_uuid>", to="Bus 20", mode="post pan", level_db=-14), read="strips_added=1: Logic made the return. level_after is the level it reads. The same call for each further track adds no strip."),
+            dict(tool="logic_remote_routing", args=dict(query="Bus 20"), read="The strip whose input is Bus 20 is the return: take its track_uuid."),
+            dict(tool="logic_remote_plugin_insert", args=dict(track="<return>", action="add", plugin="ChromaVerb"), read="after: the reverb is alone in the chain."),
+            dict(tool="logic_remote_plugin_inventory", args=dict(track="<return>", slot=0, query="dry"), read="Dry has to be 0 % (ChromaVerb) or Mute (Space Designer): both came so on a return."),
+            dict(tool="logic_remote_plugin_set", args=dict(track="<return>", slot=0, plugin="ChromaVerb", changes=[dict(name="Low Cut On/Off", value="On"), dict(name="Low Cut Freq", value=180)]), read="Optional: keeps the lows out of the room. Keep put_back."),
+        ],
+        check="logic_remote_sends for every track: bus, mode, level. logic_remote_routing: the outputs of the tracks are as before, so the dry way is whole.",
+        back="logic_remote_undo with apply=true, once for each step. The return goes with the first send.",
+        watch="If Dry is not off, set it off: the dry sound would be there twice. A send after the fader follows the fader of its track, not that of a group above it: the return plays on when the group is turned down. Setting a level selects the track for a moment.",
+    ),
+    dict(
+        title="Try another preset and come back", words="preset patch setting sound character try compare audition listen reverb eq compressor a/b", tested="protocol-9 over the network", commands=[3, 5],
+        steps="Read the settings now, load one preset, make its level equal to what was there, let the user listen, then keep it or undo it.",
+        calls=[
+            dict(tool="logic_remote_plugin_inventory", args=dict(track="<track_uuid>", slot=0), read="The settings before. Mind the levels: Wet, Dry, Mix, Gain."),
+            dict(tool="logic_remote_plugin_preset", args=dict(track="<track_uuid>", slot=0, query="vocal"), read="Full paths, such as 'Rooms/Vocal Room'."),
+            dict(tool="logic_remote_plugin_preset", args=dict(track="<track_uuid>", slot=0, preset="Rooms/Vocal Room"), read="changes: what the preset moved."),
+            dict(tool="logic_remote_plugin_set", args=dict(track="<track_uuid>", slot=0, changes=[dict(name="Wet", value=50)]), read="The level parameter back to its value before, if the preset moved it."),
+            dict(tool="logic_remote_command", args=dict(command="3"), read="Play, if the user is at that Mac and wants to hear it now: first tell them the sound starts there. Stop is 5."),
+        ],
+        check="changes of the preset against the settings before: a level that moved makes the comparison unfair.",
+        back="logic_remote_undo with apply=true: the whole strip as it was before the preset.",
+        watch="Two ChromaVerb presets moved Wet from 50 to 24 and to 30 %: without that last step the user compares loudness. What was set on this strip after the preset goes with the undo as well. Load presets one after another only if each is undone first, or remember how many there are. A preset of an instrument can rename its track.",
+    ),
+    dict(
+        title="Take a mixing pass back", words="take back undo refused blocked possible restore revert original mix pass reset before", tested="protocol-9 over the network", commands=[796],
+        steps="In the connection the pass was made in, newest first: the fader moves, then one undo after another until own_actions is empty.",
+        calls=[
+            dict(tool="logic_remote_operation", args=dict(action="take_back", apply=True), read="Only for the last operation, and only if nothing was done after it. No preview. Otherwise set the old values from the state before."),
+            dict(tool="logic_remote_undo", args={}, read="takes_back names the step, own_actions all that can be taken back. possible=false: differs says why."),
+            dict(tool="logic_remote_undo", args=dict(apply=True), read="verified=true, then again until own_actions is empty."),
+            dict(tool="logic_remote_plugin_set", args=dict(track="<track_uuid>", slot=0, changes="<put_back>"), read="For parameters of plug-ins that were there before the pass. Those of new plug-ins go with them."),
+            dict(tool="logic_remote_sends", args=dict(track="<track_uuid>", slot=1, level_db="<put_back>"), read="The same for the level of a send that was there before."),
+        ],
+        check="logic_remote_state section=mixer, logic_remote_routing and logic_remote_plugin_inventory against the answers from the start.",
+        back="logic_remote_command with Redo (796), as long as nothing new was done.",
+        watch="If undo is refused, differs names what is not as you left it. If it is the user's work, stop there: tell them what of yours is still in the project and how many steps of Undo that is in Logic's own menu, two for a preset and one for every other step. Do not take the rest apart with new edits: each is one more step, and the redo is lost. logic_remote_command never sends Undo. The list outlives a lost connection for plug-ins, routing, sends and stacks: connect again and go on. Logic keeps one connection from this Mac, so a second program that connects ends yours.",
     ),
     dict(
         title="Undo a fader or a plug-in", words="undo mixer fader plugin plug-in volume", tested="protocol-9 over the network", commands=[761],
@@ -89,10 +170,14 @@ RECIPES = [
 ]
 
 
+SMALL = {"and", "the", "with", "for", "not", "this", "that", "from", "how", "into", "one", "some", "out", "all", "logic", "are", "were"}
+
+
 def guide(topic: str = "") -> dict:
     """The rules, and the recipes that have to do with the topic; without one, their titles."""
-    asked = {w for w in topic.casefold().replace("/", " ").split() if len(w) > 2}
+    asked = {w[:-1] if len(w) > 4 and w.endswith("s") else w for w in re.findall(r"\w+", topic.casefold()) if len(w) > 2 and w not in SMALL}
     if not asked:
         return dict(rules=RULES, recipes=[r["title"] for r in RECIPES])
-    found = [r for r in RECIPES if any(w in f"{r['title']} {r['words']}".casefold() for w in asked)]
-    return dict(rules=RULES, recipes=[{k: v for k, v in r.items() if k != "words"} for r in found])
+    hits = [(sum((w in r["title"].casefold()) + (w in r["words"]) for w in asked), r) for r in RECIPES]
+    found = [r for n, r in sorted(hits, key=lambda hit: -hit[0]) if n]  # the closest first
+    return dict(how=CALLS, rules="Without a topic this gives the rules for key commands and dialogs; logic_remote gives them on connecting.", recipes=[{k: v for k, v in r.items() if k != "words"} for r in found[:6]], **({"more": [r["title"] for r in found[6:]]} if found[6:] else {}))

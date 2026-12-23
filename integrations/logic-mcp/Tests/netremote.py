@@ -285,6 +285,37 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(len(guide.guide()["recipes"]), len(guide.RECIPES))
         self.assertEqual(guide.guide("weather")["recipes"], [])
 
+    def test_the_words_of_a_musician_find_the_recipe_first(self):
+        for topic, title in (("group the backing vocals", "Group tracks and process them as one"), ("compressor threshold", "Set an EQ or a compressor by value"),
+                             ("one shared reverb", "Share one reverb between several tracks"), ("try another preset", "Try another preset and come back"),
+                             ("take the mix back", "Take a mixing pass back"), ("mix the song", "Mix over the network, from reading to taking back")):
+            self.assertEqual(guide.guide(topic)["recipes"][0]["title"], title, topic)
+            self.assertLessEqual(len(guide.guide(topic)["recipes"]), 6)
+
+    def test_a_long_request_finds_all_its_recipes(self):
+        """As a fresh agent asked it, commas and all."""
+        found = [r["title"] for r in guide.guide("group vocals, EQ and compressor on the group, shared reverb, try a preset, take a pass back")["recipes"]]
+        for title in ("Group tracks", "Set an EQ", "Share one reverb", "Try another preset", "Take a mixing pass back"):
+            self.assertTrue(any(f.startswith(title) for f in found), title)
+        self.assertIn("Take a mixing pass back", [r["title"] for r in guide.guide("undo refused")["recipes"][:2]])
+
+    def test_the_calls_of_a_recipe_fit_the_tools(self):
+        from mcp.server.fastmcp import FastMCP
+        server = FastMCP("recipes")
+        tools.register(server, threading.RLock())
+        known = {t.name: t for t in server._tool_manager.list_tools()}
+        steps = [(r["title"], c) for r in guide.RECIPES for c in r.get("calls", [])]
+        self.assertGreater(len(steps), 20)
+        for title, call in steps:
+            tool, args = known[call["tool"]], dict(call["args"])
+            if args.get("changes") == "<put_back>":
+                args["changes"] = [{"id": 1, "position": 0}]
+            if args.get("level_db") == "<put_back>":
+                args["level_db"] = -12
+            self.assertLessEqual(set(args), set(tool.parameters["properties"]), (title, call["tool"]))
+            tool.fn_metadata.arg_model.model_validate(args)
+            self.assertTrue(call["read"], title)
+
 
 class InstalledTests(unittest.TestCase):
     def test_the_probe_runs_from_outside_the_project_and_follows_its_builds(self):

@@ -8,6 +8,7 @@ import copy
 import importlib.util
 from pathlib import Path
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -187,7 +188,7 @@ class DeskLogic(stand_in.FakeLogic):
         elif what == "sends/sendsMenuForSlot":
             bus, mode, *_ = s["sends"].get(x + 1, (None, None))
             item = lambda name, i, on: dict(pluginMenuItemName=name, pluginMenuIndex=i, **(dict(pMIChecked=True) if on else {}))
-            self.push(f"/mixer/sends/sendmenu/{last}", [dict(pluginMenuItemName="-", pluginMenuSubMenu=[item("Post Pan", -4, mode == -4), item("Pre Fader", -2, mode == -2), item("No Send", -1, not bus), item("Bus 1", 2, bus == 1), item("Bus 3 \u2192 Reverb", 4, bus == 3)])])
+            self.push(f"/mixer/sends/sendmenu/{last}", [dict(pluginMenuItemName="-", pluginMenuSubMenu=[item("Post Pan", -4, mode == -4), item("Pre Fader", -2, mode == -2), item("No Send", -1, not bus), item("Bus 1", 2, bus == 1), item("Bus 3 \u2192 Reverb", 4, bus == 3), item("Bus 40 \u2192 Aux 2" if any(s["name"] == "Aux 2" for s in self.strips) else "Bus 40", 41, bus == 40)])])
         elif what == "sends/busMenu/changeMenuIndex":
             slot, index = x["sendsSlotKey"] + 1, x["sendsBusMenuIndexKey"]
             if index == -1:
@@ -198,6 +199,8 @@ class DeskLogic(stand_in.FakeLogic):
                 s["sends"][slot] = [index - 1, -4, 0, 0]
             self.did("Undo Change Send in Channel Strip")
             self.tell()
+            if index == 41 and not any(s["name"] == "Aux 2" for s in self.strips):  # the aux for a new bus comes a little later
+                threading.Timer(0.3, lambda: (self.strips.append(dict(self.strip(9, "Aux 2"), kind=9, arrange=False, input="Bus 40")), self.listing())).start()
 
     def generic(self, what, last, x):
         if what == "connect":
@@ -433,7 +436,8 @@ class DeskTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "stale token"):
             self.desk.insert(*args, token, True)
         self.assertFalse(self.remote.undo()["possible"])
-        with self.assertRaisesRegex(ValueError, "somebody else"):
+        self.assertRegex(self.remote.undo()["differs"][0], "plug-ins of 'Kick'")
+        with self.assertRaisesRegex(ValueError, "Nothing was sent.*plug-ins of 'Kick'.*then.*now"):
             self.remote.undo(apply=True)
         self.logic.strips[0]["chain"][0]["place"] = 0
         self.logic.tell()
@@ -476,6 +480,25 @@ class DeskTests(unittest.TestCase):
         self.assertTrue(self.change_send(4, to="Bus 1", level_db=-90)["verified"])  # an aux goes by the letters of its name
         with self.assertRaisesRegex(ValueError, "no send at slot 2"):
             self.change_send(1, slot=2, level_db=-3)
+
+    def test_the_first_send_to_a_new_bus_can_be_taken_back(self):
+        done = self.change_send(1, to="Bus 40", mode="post pan", level_db=-14)
+        self.assertEqual((done["verified"], done["strips_added"]), (True, 1))
+        self.assertTrue(self.change_send(2, to="Bus 40", mode="post pan", level_db=-14)["verified"])
+        self.assertEqual(self.remote.mine(), [f"send 1 of {self.logic.strips[i]['name']}" for i in (1, 2)])
+        self.assertEqual(self.remote.undo(apply=True)["own_actions"], [f"send 1 of {self.logic.strips[1]['name']}"])
+        self.assertTrue(self.remote.undo(apply=True)["verified"])
+
+    def test_what_was_done_can_be_taken_back_after_a_lost_connection(self):
+        self.insert("add", 0, plugin="Compressor")
+        self.insert("add", 0, plugin="Limiter")
+        self.remote.disconnect()
+        self.assertEqual(self.remote.status()["own_actions"], [])
+        time.sleep(0.5)
+        self.assertIn("note", self.remote.connect(stand_in.NAME, 20))
+        self.assertEqual(len(self.remote.own), 2)
+        self.assertTrue(self.remote.undo(apply=True)["verified"])
+        self.assertTrue(self.remote.undo(apply=True)["back_to_the_start"])
 
     def test_a_stack(self):
         ask = lambda *tracks: self.desk.stack([uuid(t) for t in tracks], "summing", None, False)
