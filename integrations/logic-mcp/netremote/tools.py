@@ -343,6 +343,8 @@ class Remote:
         placed = bool(lanes and now and lanes["digest"] != now["digest"])  # a region came, went, moved or changed its length
         if "undo" in moved or "tracks" in moved or placed:
             effect = dict(changed=True, source="undo_label" if "undo" in moved or "tracks" in moved else "regions", **moved)
+        elif strips and before["selected"] != after["selected"] and all(s["what"] == "record" for s in strips):
+            effect = dict(changed=False, source="selection", note="Logic arms the track that is selected.", **moved)
         elif strips and not (before["playing"] or after["playing"]):
             effect = dict(changed=True, source="mixer", note="The Undo menu does not show this: to take it back, switch it back or set the old value.", **moved)
         elif strips:
@@ -475,7 +477,7 @@ class Remote:
             if apply:
                 raise ValueError(f"The last action is {state['undo']!r}, not one sent from here. Nothing was sent.")
             return dict(result, possible=False)
-        result.update(possible=True, **confirm(["undo", self.session.peer, state, labels, self.base], token or (digest(["undo", self.session.peer, state, labels, self.base]) if apply else None), apply))
+        result.update(possible=True, takes_back=labels[-1], **confirm(["undo", self.session.peer, state, labels, self.base], token or (digest(["undo", self.session.peer, state, labels, self.base]) if apply else None), apply))
         if apply:
             if (asked := self.question()) is not None:
                 raise ValueError(f"Logic is asking its user something, nothing was sent: {asked}")
@@ -551,7 +553,8 @@ def register(mcp, lock) -> list[str]:
                     plugins = [dict(slot=p.get("pluginSlot"), name=p.get("pluginLongName"), bypassed=bool(p.get("bypassed")), instrument=bool(p.get("isInstrument"))) for p in value or [] if isinstance(p, dict)]
                     strips.append(dict(strip=int(n), plugins=plugins, input=(snapshot.get(f"/mixer/io/inputname/{n}") or {}).get("inputName"), output=(snapshot.get(f"/mixer/io/outputname/{n}") or {}).get("outputName")))
                 return dict(state=state, strips=strips)
-            return dict(remote.status(), pattern=last.get("/logicSide/abacusSelection"))
+            tempo = last.get("/logicClock/currentTempo")
+            return dict(remote.status(), playhead=dict(bar=".".join(str(n) for n in meter.bar_of(remote.session.place) or ()) or None, tempo=round(tempo / 10000, 2) if type(tempo) is int else None), pattern=last.get("/logicSide/abacusSelection"))
 
     @mcp.tool(annotations=ACTION)
     def logic_remote_command(command: Query, allow: Allow = [], track: Track | None = None, token: Token | None = None, apply: StrictBool = False) -> Result:
@@ -640,10 +643,10 @@ def register(mcp, lock) -> list[str]:
             return fresh(desk.Desk(remote).send(track, slot, to, mode, level_db, on, query, token, apply))
 
     @mcp.tool(annotations=ACTION)
-    def logic_remote_measure(tracks: Annotated[list[Track], Field(max_length=64)] = [], bar: Annotated[int | None, Field(strict=True, ge=1, le=9999)] = None, seconds: Annotated[float, Field(ge=1, le=60)] = 8, token: Token | None = None, apply: StrictBool = False) -> Result:
-        """Play a passage of the connected Logic and read its meters: for every strip that sounds the peak, the average and the loudest level in dB, and how much its compressor takes away. The way to match the level of two versions, to set a threshold by the reduction it gives, and to find overs before a bounce. bar: where to start, else at the playhead. It is heard on that Mac: preview, then apply=true with its token. Plays, stops and goes back to where it started. While Logic is playing already it only listens and needs no apply. Changes nothing in the project. Recipe: logic_command_guide topic='measure level'."""
+    def logic_remote_measure(tracks: Annotated[list[Track], Field(max_length=64)] = [], bar: Annotated[int | None, Field(strict=True, ge=1, le=9999)] = None, to_bar: Annotated[int | None, Field(strict=True, ge=2, le=9999)] = None, seconds: Annotated[float, Field(ge=1, le=60)] = 8, times: Annotated[int, Field(strict=True, ge=1, le=5)] = 1, token: Token | None = None, apply: StrictBool = False) -> Result:
+        """Play a passage of the connected Logic and read its meters: for every strip that sounds the peak, the average and the loudest level in dB, and how much its compressor takes away. The way to match the level of two versions, to set a threshold by the reduction it gives, and to find overs before a bounce. bar: where to start, else at the playhead. to_bar: where to end, the first bar not in it (bar 9 to_bar 13 is bars 9 to 12), else after seconds. times repeats it and tells the mean and spread_db, how far the runs lie apart: a difference smaller than that means nothing. Up to 100 seconds a call. It is heard on that Mac: preview, then apply=true with its token. Plays, stops and goes back to where it started. While Logic plays or records already it only listens, needs no apply, and with to_bar answers as soon as that bar is reached. Changes nothing in the project. Recipe: logic_command_guide topic='measure level'."""
         with lock:
-            return meter.measure(remote, tracks, bar, seconds, token, apply)
+            return meter.measure(remote, tracks, bar, seconds, token, apply, to_bar, times)
 
     @mcp.tool(annotations=ACTION)
     def logic_remote_stack(tracks: Annotated[list[Track], Field(min_length=1, max_length=32)], kind: Literal["summing", "folder"] = "summing", token: Token | None = None, apply: StrictBool = False) -> Result:

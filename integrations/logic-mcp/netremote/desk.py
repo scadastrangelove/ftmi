@@ -65,6 +65,11 @@ def short(name: str) -> str:
     return re.split(r"\s+[\u2190\u2192]\s+", name)[0]
 
 
+def plain(name: Any) -> str:
+    """A name for comparing: Logic writes some with two spaces ("Master  Gain") or with a fixed one."""
+    return " ".join(str(name).split()).casefold()
+
+
 def leaves(menu, path=()):
     """(path, entry) of everything in a menu that can be chosen."""
     for entry in menu or []:
@@ -107,11 +112,11 @@ def reading(row: Result) -> str:
 
 def among(choices: list[tuple], wanted: str, what: str):
     """The one choice called wanted: (names it goes by, value) pairs. The same value may be listed several times."""
-    wanted = wanted.strip().casefold()
-    found = {str(value): value for names, value in choices if wanted in [n.casefold() for n in names]}
+    wanted = plain(wanted)
+    found = {str(value): value for names, value in choices if wanted in [plain(n) for n in names]}
     if len(found) == 1:
         return next(iter(found.values()))
-    near = sorted({names[-1] for names, _ in choices if (not found or wanted in [n.casefold() for n in names]) and wanted in names[-1].casefold()})
+    near = sorted({names[-1] for names, _ in choices if (not found or wanted in [plain(n) for n in names]) and wanted in plain(names[-1])})
     raise ValueError(f"{wanted!r} names {len(found)} {what}, one is needed." + (f" Close to it: {', '.join(near[:12])}" if near else ""))
 
 
@@ -349,9 +354,10 @@ class Desk:
         if not isinstance(change, dict) or not set(change) <= {"id", "name", "value", "position"} or ("id" in change) == ("name" in change) or ("value" in change) == ("position" in change):
             raise ValueError(f"A change is an id or a name with a value or a position: {change!r}")
         key = "id" if "id" in change else "name"
-        found = [p for p in rows if (p["id"] == change["id"] if key == "id" else str(p["name"]).casefold() == str(change["name"]).strip().casefold())]
+        found = [p for p in rows if (p["id"] == change["id"] if key == "id" else plain(p["name"]) == plain(change["name"]))]
         if len(found) != 1:
-            raise ValueError(f"{change[key]!r} names {len(found)} parameters, one is needed" + (": " + ", ".join(f"id {p['id']} {p['name']} {reading(p)}" for p in found) if found else ". logic_remote_plugin_inventory lists them") + ".")
+            near = [] if found or key == "id" else [p for p in rows if p["kind"] != "button" and set(plain(change["name"]).split()) & set(plain(p["name"]).split())]
+            raise ValueError(f"{change[key]!r} names {len(found)} parameters, one is needed" + (": " + ", ".join(f"id {p['id']} {p['name']} {reading(p)}" for p in found) if found else ". Close to it: " + ", ".join(f"id {p['id']} {p['name']} {reading(p)}" for p in near[:12]) if near else ". logic_remote_plugin_inventory lists them") + ".")
         row, value = found[0], change.get("value")
         if row["kind"] not in ("menu", "switch", "number"):
             raise ValueError(f"{row['name']!r} can only be read here.")
@@ -714,7 +720,7 @@ class Desk:
         if now and now[1] == index:
             return dict(result, applied=False, verified=True, why="It is routed there already. Nothing was sent.")
         self.ready()
-        count, label, mark = len(self.strips()), last.get("/undoLabel"), self.session.count
+        old, label, mark = {s["track_uuid"]: s["name"] for s in self.strips()}, last.get("/undoLabel"), self.session.count
         self.session.say(f"/mixer/io/change{way.capitalize()}/{strip['gindex']}", index)
         there = lambda: (self.way(self._here(strip), way)[-1] or (None, None))[1] == index
         if not self.until(there, 3):
@@ -724,8 +730,11 @@ class Desk:
         states.append(self.settled(looked))
         self.remember(f"{way} of {strip['name']} to {name}", label, looked, states)
         shown = next(r for r in table() if r["track_uuid"] == strip["track_uuid"])
+        new = {s["track_uuid"]: s["name"] for s in self.strips()}
+        came, gone = [n for u, n in new.items() if u not in old], [n for u, n in old.items() if u not in new]
         return dict(result, applied=True, verified=True, after={w: shown[w] for w in ("input", "output")}, undo="logic_remote_undo takes it back.",
-                    **(dict(strips_added=len(self.strips()) - count, note="Logic made an aux for a bus that had none.") if len(self.strips()) > count else {}))
+                    **(dict(strips_added=came, note="An aux Logic made for a bus that had none, or a strip that has something routed to it again.") if came else {}),
+                    **(dict(strips_gone=gone, warning="Nothing is routed to them any more, and Logic leaves such strips out of its list. They come back when something is routed to them.") if gone else {}))
 
     # ---- sends
 
@@ -814,7 +823,7 @@ class Desk:
             return result
         self.ready()
         looked = dict(tracks=[strip["track_uuid"]], look=["sends"])
-        states, label, mark, count = [self.picture(**looked)], self.session.last.get("/undoLabel"), self.session.count, len(self.strips())
+        states, label, mark, old = [self.picture(**looked)], self.session.last.get("/undoLabel"), self.session.count, {s["track_uuid"] for s in self.strips()}
         what = f"send {slot} of {strip['name']}"
         for part, code in (("to", index), ("mode", MODES[mode] if mode else None)):
             if code is None or part == "to" and held and held["to"] == name or part == "mode" and (next((s for s in self.sends(self._here(strip)) if s["slot"] == slot), None) or {}).get("mode") == mode:
@@ -856,7 +865,8 @@ class Desk:
                 result["undo"] = (result["undo"] + " " if "undo" in result else "") + "To take back level and on or off call this again with put_back. Logic's Undo menu has them only when it is set to include mixer steps."
             if back and back["track_uuid"] != strip["track_uuid"]:
                 self.session.say(SELECT, back["id"])
-        return dict(result, applied=True, verified=fine, sends=self.sends(self._here(strip)), **(dict(strips_added=len(self.strips()) - count, note="Logic made an aux for a bus that had none.") if len(self.strips()) > count else {}))
+        came = [s["name"] for s in self.strips() if s["track_uuid"] not in old]
+        return dict(result, applied=True, verified=fine, sends=self.sends(self._here(strip)), **(dict(strips_added=came, note="An aux Logic made for a bus that had none, or a strip that has something routed to it again.") if came else {}))
 
     # ---- stacks
 

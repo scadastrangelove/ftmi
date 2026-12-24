@@ -16,15 +16,16 @@ import time
 from typing import Any
 
 from studio.mix import confirm
-from .session import RemoteError
+from .session import PLACE, RemoteError
 
 Result = dict[str, Any]
-LEVELS, REDUCTION, PLACE, RESET = "/mixerLevels", "/mixer/gainReductionData", "/cs/transport/bar", "/mixer/levelMeterDisplay/resetAll"
+LEVELS, REDUCTION, RESET = "/mixerLevels", "/mixer/gainReductionData", "/mixer/levelMeterDisplay/resetAll"
 SEND, PLAY, STOP, START, BACK = "/keyCommand/actionNum", 3, 5, 1222, 526  # START: Go to Beginning, BACK: Go to Last Locate Position
 BAR, BARS = 11, 13  # Forward and Fast Forward, a bar and eight: those named after bars (2672, 2676) need an editor in focus
 CURVE = ((1.0, 0.0), (0.9224, 0.76), (0.8853, 1.51), (0.8145, 2.27), (0.7807, 3.02), (0.6857, 4.54), (0.5997, 6.05), (0.5220, 7.56),
          (0.3515, 11.34), (0.2840, 13.61), (0.2015, 16.63), (0.1385, 19.66), (0.0915, 22.68), (0.0576, 25.71), (0.0342, 28.73))
 KINK, STEPS = 64 / 136, 136
+LONGEST = 100  # seconds one call may play or listen
 ACTIVE = 0.5  # dB of reduction from which a compressor counts as working
 
 
@@ -44,9 +45,10 @@ def reduced(shown: float) -> float:
 
 
 class Ear:
-    """Gathers what the meters say from the moment the playhead moves."""
+    """Gathers what the meters say from the moment the playhead moves until it gets to the bar called end."""
 
-    def __init__(self):
+    def __init__(self, end: int | None = None):
+        self.end, self.over = end, False
         self.lock = threading.Lock()
         self.now: dict[int, float] = {}
         self.power: dict[int, float] = {}
@@ -58,9 +60,12 @@ class Ear:
 
     def __call__(self, address: str, argument: Any) -> None:
         with self.lock:
+            if self.over:
+                return
             if address == PLACE:
                 self.place = str(argument)
                 self.first = self.first or self.place
+                self.over = self.end is not None and (at := bar_of(self.place)) is not None and at[0] >= self.end
             elif self.first is None:
                 return
             elif address == LEVELS and isinstance(argument, list):
@@ -87,7 +92,7 @@ class Ear:
                 return None
             told = dict(peak_db=round(20 * math.log10(peak), 1) if peak > 0 else None, level_db=round(10 * math.log10(power / self.ticks), 1), loudest_db=round(self.top[row], 1))
             if peak > 1:
-                told["over"] = True
+                told["over"] = True  # above 0 dB
             cuts = self.cut.get(row, [])
             if any(cuts):  # all 0: no compressor there
                 dbs = [reduced(c) for c in cuts]
@@ -136,7 +141,48 @@ def go(remote, bar: int) -> None:
         session.tap = None
 
 
-def measure(remote, tracks: list[str], bar: int | None, seconds: float, token: str | None, apply: bool) -> Result:
+def listen(remote, seconds: float, end: int | None, play: bool) -> Ear:
+    """What the meters say for so long, or until the playhead gets to the bar called end. With play it starts and stops Logic."""
+    session, ear = remote.need(), Ear(end)
+    session.say(RESET, 0)
+    if not play:
+        time.sleep(0.2)  # what is on its way still holds the peaks from before
+    session.tap = ear
+    try:
+        if play:
+            session.say(SEND, PLAY)
+        limit = time.monotonic() + 3
+        while ear.first is None and time.monotonic() < limit:
+            time.sleep(0.02)
+        if ear.first is None:
+            raise RemoteError("Logic did not start to play. Look at its state.")
+        limit = time.monotonic() + (LONGEST if end else seconds)
+        while not ear.over and time.monotonic() < limit:
+            time.sleep(0.02)
+    finally:
+        session.tap = None
+        if play:
+            session.say(SEND, STOP)
+            limit = time.monotonic() + 2
+            while remote.state()["playing"] and time.monotonic() < limit:
+                time.sleep(0.02)
+            session.say(SEND, BACK)
+            time.sleep(0.15)
+    return ear
+
+
+def together(told: list[Result]) -> Result:
+    """One strip in several runs: the mean, and how far the runs lie apart."""
+    if len(told) == 1:
+        return told[0]
+    mean = lambda values: round(statistics.fmean(values), 1)
+    levels, peaks, cuts = [t["level_db"] for t in told], [t["peak_db"] for t in told if t["peak_db"] is not None], [t["gain_reduction"] for t in told if "gain_reduction" in t]
+    return dict(peak_db=max(peaks, default=None), level_db=mean(levels), loudest_db=max(t["loudest_db"] for t in told), spread_db=round(max(levels) - min(levels), 1),
+                **(dict(over=True) if any(t.get("over") for t in told) else {}),
+                **(dict(gain_reduction=dict(typical_db=mean(c["typical_db"] for c in cuts), most_db=max(c["most_db"] for c in cuts), share_of_time=round(statistics.fmean(c["share_of_time"] for c in cuts), 2))) if cuts else {}))
+
+
+def measure(remote, tracks: list[str], bar: int | None, seconds: float, token: str | None, apply: bool, to_bar: int | None = None, times: int = 1) -> Result:
     session, state = remote.need(), remote.state()
     listing = session.last.get("/ati") if isinstance(session.last.get("/ati"), dict) else {}
     names, ids = listing.get("n") or [], listing.get("BgTrackInfoTrackUUIDKey") or []
@@ -144,51 +190,43 @@ def measure(remote, tracks: list[str], bar: int | None, seconds: float, token: s
     asked = [u.strip().upper() for u in tracks]
     if missing := [u for u in asked if u not in [r["track_uuid"] for r in rows]]:
         raise ValueError(f"No strip has the track_uuid {missing[0]!r}.")
-    if state["recording"]:
-        raise ValueError("Logic is recording. Nothing was sent.")
-    running = state["playing"]
-    if running and bar is not None:
-        raise ValueError("Logic is playing: stop it first, or leave bar out to measure what is playing now.")
-    result = dict(state=state, bar=bar, seconds=seconds, plays=not running)
+    running = state["playing"] or state["recording"]
+    if running and (bar is not None or times > 1):
+        raise ValueError(f"Logic is {'recording' if state['recording'] else 'playing'}: leave bar and times out to listen to what is running now, or stop it first.")
+    at = bar if bar is not None else (bar_of(session.place) or (None,))[0]
+    if to_bar is not None and at is not None and to_bar <= at:
+        raise ValueError(f"to_bar {to_bar} has to come after bar {at}: it is where the passage ends, the first bar that is not in it.")
+    result = dict(state=state, bar=bar, **(dict(to_bar=to_bar) if to_bar else dict(seconds=seconds)), times=times, plays=not running)
     if not running:
-        result.update(confirm(["measure", session.peer, bar, seconds, asked, ids], token, apply), heard="Logic plays this passage aloud on its Mac.")
+        result.update(confirm(["measure", session.peer, bar, to_bar, seconds, times, asked, ids], token, apply), heard="Logic plays this passage aloud on its Mac.")
         if not apply:
             return result
         if (question := remote.question()) is not None:
             raise ValueError(f"Logic is asking its user something, nothing was sent: {question}")
+    ears, begun = [], time.monotonic()
+    for _ in range(times):
+        if ears and time.monotonic() - begun + (time.monotonic() - begun) / len(ears) > LONGEST:
+            break  # another one would take too long for one call
         if bar is not None:
             go(remote, bar)
-    ear = Ear()
-    session.say(RESET, 0)
-    if running:
-        time.sleep(0.2)  # what is on its way still holds the peaks from before
-    session.tap = ear
-    try:
-        if not running:
-            session.say(SEND, PLAY)
-        end = time.monotonic() + 3
-        while ear.first is None and time.monotonic() < end:
-            time.sleep(0.02)
-        if ear.first is None:
-            raise RemoteError("Logic did not start to play. Look at its state.")
-        time.sleep(seconds)
-    finally:
-        session.tap = None
-        if not running:
-            session.say(SEND, STOP)
-            end = time.monotonic() + 2
-            while remote.state()["playing"] and time.monotonic() < end:
-                time.sleep(0.02)
-            session.say(SEND, BACK)
-            time.sleep(0.15)
-    read = [(r, ear.strip(r["row"] - 1)) for r in rows if not asked or r["track_uuid"] in asked]
+        ears.append(listen(remote, seconds, to_bar, not running))
+    notes = []
     if not (stopped := running or not remote.state()["playing"]):
-        result["note"] = "Logic still says it is playing. Send Stop (5)."
+        notes.append("Logic still says it is playing. Send Stop (5).")
+    if not (whole := to_bar is None or all(ear.over for ear in ears)):
+        notes.append(f"Bar {to_bar} was not reached in {LONGEST} seconds." + (" Call again to go on listening." if running else " Take a shorter passage."))
+    if len(ears) < times:
+        notes.append(f"Only {len(ears)} of {times} runs fit into one call.")
+    if state["cycle"]:
+        notes.append("Cycle is on: Logic may have played from its start and repeated it.")
+    read = [(r, [t for t in (ear.strip(r["row"] - 1) for ear in ears) if t]) for r in rows if not asked or r["track_uuid"] in asked]
     same = [r["track_uuid"] for r in rows] == [u.upper() for u in (session.last.get("/ati") or {}).get("BgTrackInfoTrackUUIDKey") or [] if isinstance(u, str)]
     where = lambda place: ".".join(str(n) for n in bar_of(place) or ())
-    first = bar_of(ear.first)
+    first, last = bar_of(ears[0].first), ears[-1]
     there = bar is None or first is not None and bar - 1 <= first[0] <= bar  # it shows the beat before for a moment
-    return dict(result, **(dict(applied=True) if not running else {}), verified=ear.ticks > seconds * 10 and same and there and stopped, passage=dict(start=f"{bar}.1" if bar and there else where(ear.first), end=where(ear.place)), readings=ear.ticks,
-                tracks=[dict(r, **told) for r, told in read if told], silent=[r["name"] for r, told in read if not told],
+    enough = all(ear.ticks > 10 * (1 if to_bar else seconds) for ear in ears)
+    return dict(result, **(dict(applied=True) if not running else {}), verified=enough and same and there and stopped and whole and len(ears) == times,
+                passage=dict(start=f"{bar}.1" if bar and there else where(ears[0].first), end=where(last.place)), readings=sum(ear.ticks for ear in ears),
+                tracks=[dict(r, **together(told)) for r, told in read if told], silent=[r["name"] for r, told in read if not told],
                 scope="What the meters in the Mixer show, after the fader unless Pre-Fader Metering is on. level_db is the average over the passage, for comparing the same passage twice. It is not LUFS.",
-                **(dict(cycle="Cycle is on: Logic may have played from its start and repeated it.") if state["cycle"] else {}))
+                **(dict(notes=notes) if notes else {}))

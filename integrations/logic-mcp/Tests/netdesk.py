@@ -18,7 +18,7 @@ stand_in = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(stand_in)
 from netremote import desk, inventory, meter, session, tools
 
-stand_in.TABLE = {**stand_in.TABLE, "Transport": [[7, "Record"], [11, "Forward"]]}
+stand_in.TABLE = {**stand_in.TABLE, "Transport": [[7, "Record"], [11, "Forward"], [1273, "Select Next Track"]]}
 P = desk.P
 CHANGE = "Undo Change Plug-in in Channel Strip"
 EFFECTS = {"Channel EQ": 236, "Compressor": 154, "Limiter": 199, "Unit": 1836213622, "Gone": None}
@@ -35,7 +35,7 @@ def settings(name):
                        3: ["Circuit", 3, 0, ["Platinum", "VCA", "FET"], None, ""], 4: ["Gain", 4, 5, 10, lambda p: str(p), "dB"], 5: ["Gain", 4, 5, 10, lambda p: str(p), "dB"], 6: ["Reduction", 5, 0, 0, lambda p: "0", "dB"]},
         "Unit": {1: ["Mix", 4, 5, 10, lambda p: str(p * 10), "%"]},
         "Gone": {},
-        "Limiter": {1: ["Ceiling", 4, 10, 10, lambda p: str(p - 10), "dB"]},
+        "Limiter": {1: ["Output  Ceiling", 4, 10, 10, lambda p: str(p - 10), "dB"]},
     }[name]
 
 
@@ -47,6 +47,7 @@ class DeskLogic(stand_in.FakeLogic):
         self.selected, self.held, self.redo, self.label_now, self.window, self.up = {0}, None, [], "Undo Renaming", False, set()
         self.steps, self.entries = [], {}
         self.bar, self.located, self.rolling, self.stuck = 3, 3, False, False
+        self.pace, self.runs = None, [0.7353]  # seconds a bar takes, and the meter of the first strip in one run after the other
         super().__init__()
 
     @staticmethod
@@ -87,6 +88,7 @@ class DeskLogic(stand_in.FakeLogic):
             self.push("/sti", {"tn": min(self.selected) + 1, "n": first["name"]})
         for i, s in enumerate(self.strips, 1):
             self.push(f"/cs/mixer/select/{i}", int(i - 1 in self.selected))
+            self.push(f"/cs/mixer/record/{i}", int(i - 1 in self.selected))  # Logic arms the track that is selected
             self.push(f"/cs/mixer/track#{i}", str(i))
             self.push(f"/cs/mixer/trackname{i}", s["name"] if s["arrange"] else s["name"][0] + s["name"][-2:])
             self.push(f"/cs/mixer/volume/volume{i}", 90 / 127)
@@ -184,7 +186,13 @@ class DeskLogic(stand_in.FakeLogic):
             item = lambda name, i: dict(pluginMenuItemName=name, pluginMenuIndex=i, **(dict(pMIChecked=True) if s["output"] == i else {}))
             self.push(f"/mixer/io/outputmenu/{last}", [dict(pluginMenuItemName="-", pluginMenuSubMenu=[item("No Output", -1), item("Stereo Output", 0), item("Surround", -2), dict(pluginMenuItemName="Bus", pluginMenuSubMenu=[item("Bus 3 \u2192 Reverb", 3), item("Bus 30", 30)])]), dict(pluginMenuItemName="Pan", pluginMenuIndex=-4, pMIChecked=True)])
         elif what == "io/changeOutput":
-            s["output"] = x
+            old, s["output"] = s["output"], x
+            fed = [t for t in self.strips if t["output"] == 3]
+            if old == 3 and not fed:  # a strip nothing goes to is left out of the list
+                self.unfed = [t for t in self.strips if t["input"] == "Bus 3"]
+                self.strips = [t for t in self.strips if t["input"] != "Bus 3"]
+            elif x == 3 and not any(t["input"] == "Bus 3" for t in self.strips):
+                self.strips += self.unfed
             if x == 30:
                 self.strips.append(dict(self.strip(9, "Aux 1"), kind=9, arrange=False, input="Bus 30"))
             self.did("Undo Change Output in Channel Strip")
@@ -232,12 +240,13 @@ class DeskLogic(stand_in.FakeLogic):
     def roll(self):
         """Playing: the place, the meters of the strips that sound, the reduction of every row."""
         self.push("/cs/transport/play", 1)
-        shown, peak = self.bar - 1, 0.9  # the beat before for a moment, and the peak from last time
+        shown, since, loud = self.bar - 1, time.monotonic(), self.runs[0]  # the beat before for a moment
+        self.runs = self.runs[1:] + self.runs[:1]
         while self.rolling:
             self.push(meter.PLACE, f"{shown} 1   1 ")
-            self.push(meter.LEVELS, [dict(ti=0, lmL=0.7353, lmR=0.7353, pklv=0.2512), dict(ti=3, lmL=1.0, lmR=0.4469, pklv=1.2), dict(ti=9, lmL=0.9, lmR=0.9, pklv=0, iMT=True)])
+            self.push(meter.LEVELS, [dict(ti=0, lmL=loud, lmR=loud, pklv=0.2512), dict(ti=3, lmL=1.0, lmR=0.4469, pklv=1.2), dict(ti=9, lmL=0.9, lmR=0.9, pklv=0, iMT=True)])
             self.push(meter.REDUCTION, [0.284 if s["chain"] else 0 for s in self.strips])
-            shown = self.bar
+            shown = self.bar + (int((time.monotonic() - since) / self.pace) if self.pace else 0)
             time.sleep(0.03)
         self.push("/cs/transport/play", 0)
 
@@ -257,6 +266,9 @@ class DeskLogic(stand_in.FakeLogic):
     def act(self, number):
         if number in (3, 5, 7, 11, 13, 526, 1222):
             return self.transport(number)
+        if number == 1273:
+            self.selected = {min(self.selected) + 1}
+            return self.near()
         if number == 545:
             self.window = False
         if self.window and number != 545:
@@ -492,9 +504,40 @@ class DeskTests(unittest.TestCase):
             self.logic.push("/cs/transport/record", 0)
             time.sleep(0.3)
 
-    def measure(self, *tracks, bar=9, seconds=1):
+    def measure(self, *tracks, bar=9, seconds=1, **more):
         args = (self.remote, [uuid(t) for t in tracks], bar, seconds)
-        return meter.measure(*args, meter.measure(*args, None, False)["token"], True)
+        return meter.measure(*args, meter.measure(*args, None, False, **more)["token"], True, **more)
+
+    def test_measuring_to_a_bar_several_times(self):
+        self.logic.pace, self.logic.runs = 0.5, [0.7353, 0.7353 - 3 / 136]
+        try:
+            done = self.measure(0, to_bar=11, times=2)
+            self.assertTrue(done["verified"], done)
+            self.assertEqual((done["passage"], done["tracks"][0]["spread_db"], done["tracks"][0]["level_db"]), (dict(start="9.1", end="11.1"), 1.0, -12.5))
+            self.assertEqual(self.sent("actionNum").count(3), 2)
+            with self.assertRaisesRegex(ValueError, "has to come after"):
+                self.measure(to_bar=9)
+            with patch.object(meter, "LONGEST", 0.6):
+                late = self.measure(to_bar=20, times=3)
+            self.assertEqual((late["verified"], len(late["notes"])), (False, 2), late["notes"])
+        finally:
+            self.logic.pace, self.logic.runs = None, [0.7353]
+
+    def test_listening_while_logic_records(self):
+        self.logic.pace = 0.4
+        self.logic.transport(1222)
+        self.logic.transport(7)
+        try:
+            self.assertTrue(self.desk.until(lambda: self.remote.state()["recording"], 2))
+            with self.assertRaisesRegex(ValueError, "recording: leave bar"):
+                meter.measure(self.remote, [], 9, 1, None, False)
+            done = meter.measure(self.remote, [], None, 8, None, False, 4)
+            self.assertEqual((done["verified"], done["passage"]["end"], self.remote.state()["recording"]), (True, "4.1", True), done)
+            self.assertNotIn(5, self.sent("actionNum"))
+        finally:
+            self.logic.transport(5)
+            self.logic.pace = None
+            self.assertTrue(self.desk.until(lambda: not self.remote.state()["playing"], 2))
 
     def test_measuring_plays_reads_and_stops(self):
         self.insert("add", 0, plugin="Compressor")
@@ -564,8 +607,26 @@ class DeskTests(unittest.TestCase):
         self.assertEqual((shown["now"], shown["choices"]), ("Stereo Output", ["No Output", "Stereo Output", "Bus 3 \u2192 Reverb", "Bus 30"]))
         self.assertEqual(self.route(0, "bus 3")["after"]["output"], "Bus 3")
         self.assertTrue(self.remote.undo(apply=True)["verified"])
-        self.assertEqual(self.route(0, "Bus 30")["strips_added"], 1)
+        self.assertEqual(self.route(0, "Bus 30")["strips_added"], ["Aux 1"])
         self.assertFalse(self.route(1, "Stereo Output")["applied"])
+
+    def test_a_strip_that_nothing_goes_to_any_more(self):
+        self.route(0, "Bus 3")
+        done = self.route(0, "Stereo Output")
+        self.assertEqual((done["verified"], done["strips_gone"], "strips_added" in done), (True, ["Reverb"], False))
+        self.assertIn("come back", done["warning"])
+        self.assertEqual(self.route(0, "Bus 3")["strips_added"], ["Reverb"])
+
+    def test_names_with_two_spaces_and_what_is_close(self):
+        self.insert("add", 0, plugin="Limiter")
+        self.assertTrue(self.desk.set(uuid(0), 0, [dict(name="output ceiling", value=-3)], "Limiter", None, True)["verified"])
+        with self.assertRaisesRegex(ValueError, "Close to it: id 1 Output  Ceiling"):
+            self.desk.set(uuid(0), 0, [dict(name="Ceiling", value=-3)], "Limiter", None, True)
+
+    def test_selecting_is_no_change_though_it_arms_the_track(self):
+        done = self.remote.command("1273", [], None, True)
+        self.assertEqual((done["effect"]["changed"], done["effect"]["source"], self.logic.selected), (False, "selection", {1}), done["effect"])
+        self.remote.choose(self.desk.strip(uuid(0)))
 
     def change_send(self, track, slot=None, to=None, mode=None, level_db=None, on=None):
         args = (uuid(track), slot, to, mode, level_db, on, "")
@@ -584,7 +645,7 @@ class DeskTests(unittest.TestCase):
 
     def test_the_first_send_to_a_new_bus_can_be_taken_back(self):
         done = self.change_send(1, to="Bus 40", mode="post pan", level_db=-14)
-        self.assertEqual((done["verified"], done["strips_added"]), (True, 1))
+        self.assertEqual((done["verified"], done["strips_added"]), (True, ["Aux 2"]))
         self.assertTrue(self.change_send(2, to="Bus 40", mode="post pan", level_db=-14)["verified"])
         self.assertEqual(self.remote.mine(), [f"send 1 of {self.logic.strips[i]['name']}" for i in (1, 2)])
         self.assertEqual(self.remote.undo(apply=True)["own_actions"], [f"send 1 of {self.logic.strips[1]['name']}"])

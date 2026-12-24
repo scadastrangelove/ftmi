@@ -478,6 +478,7 @@ class RemoteTests(unittest.TestCase):
         self.assertEqual((nudge["effect"]["changed"], nudge["lanes_after"]["regions"]), (True, 2))
         undone = self.apply(self.remote.undo)
         self.assertTrue(undone["verified"], undone.get("restore_checks"))
+        self.assertTrue(undone["takes_back"].startswith("Undo "), undone["takes_back"])
         row = self.remote.arrangement()[0]
         self.assertEqual(row["row"], 1)
         self.assertEqual(row["regions"][1]["bar"], 9.0)

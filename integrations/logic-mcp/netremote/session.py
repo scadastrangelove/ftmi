@@ -24,6 +24,7 @@ import zlib
 
 PROBE = Path(__file__).resolve().parents[1] / "remote" / "build" / "mcprobe"
 INSTALLED = Path.home() / "Library" / "Application Support" / "FTMI" / "mcprobe"
+PLACE = "/cs/transport/bar"
 NOISE = re.compile(r"[lL]evels|gainReduction|/cs/transport/(bar|time)$|^/Workspace/|^/mixer/eq/|/logicClock/locator")  # many a second, or large
 Result = dict[str, Any]
 
@@ -132,6 +133,7 @@ class Session:
         self.peer, self.lock = peer, threading.Condition()
         self.last: Result = {}
         self.alert: tuple[int, str, Result] | None = None
+        self.place: str | None = None  # of the playhead, as Logic shows it: "9 1   1 "
         self.tap: Any = None  # called with every message, also with those that are too many to keep
         self.faders: dict[str, Result] = {}  # Logic sends the whole list once and then only what moved
         self.events: collections.deque = collections.deque(maxlen=5000)  # (number, address, argument)
@@ -192,6 +194,8 @@ class Session:
                         tap(address, _unarchive(argument) if isinstance(argument, bytes) else argument)
                     except Exception:  # who listens in must not end the connection
                         self.tap = None
+                if address == PLACE:
+                    self.place = str(argument)
                 if NOISE.search(address):
                     continue
                 if isinstance(argument, bytes):
