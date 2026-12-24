@@ -8,7 +8,7 @@ This runs FTMI code inside Logic. A fault in it can take Logic down with unsaved
 
 1. Run `bridge/build.sh`.
 2. Save and quit Logic, then run `bridge/launch_logic.sh`. It checks the version and refuses while Logic is running. The application itself is not modified: started the usual way, Logic runs without the bridge.
-3. Set `FTMI_LOGIC_BRIDGE=1` in the environment of the MCP server and reconnect the client. `tools/list` grows from 78 to 83.
+3. Set `FTMI_LOGIC_BRIDGE=1` in the environment of the MCP server and reconnect the client. `tools/list` grows from 80 to 85.
 4. Call `logic_bridge` to confirm that the bridge answers.
 
 ## Tools

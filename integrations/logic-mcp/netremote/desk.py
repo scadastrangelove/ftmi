@@ -739,7 +739,10 @@ class Desk:
     # ---- sends
 
     def send_menu(self, strip: Result, slot: int) -> tuple[list[tuple], Result]:
-        shown = self.listed(f"/mixer/sends/sendsMenuForSlot/{strip['gindex']}", slot - 1, "/mixer/sends/sendmenu")
+        return self.send_rows(self.listed(f"/mixer/sends/sendsMenuForSlot/{strip['gindex']}", slot - 1, "/mixer/sends/sendmenu"), slot)
+
+    @staticmethod
+    def send_rows(shown: list, slot: int) -> tuple[list[tuple], Result]:
         rows, now = [], dict(slot=slot, to=None, mode=None)
         for path, entry in leaves(shown):
             index = entry.get("pluginMenuIndex")
@@ -754,15 +757,21 @@ class Desk:
         return list(dict.fromkeys(rows)), now if now["to"] else dict(now, mode=None)
 
     def sends(self, strip: Result) -> list[Result]:
-        return [now for _, now in (self.send_menu(strip, slot) for slot in range(1, SENDS + 1)) if now["to"]]
+        """All of a strip. The eight menus are asked for at once and come in that order: three times faster than one by one."""
+        address, mark = f"/mixer/sends/sendmenu/{strip['gindex']}", self.session.count
+        for place in range(SENDS):
+            self.session.say(f"/mixer/sends/sendsMenuForSlot/{strip['gindex']}", place)
+        told = lambda: [x for a, x in self.session.since(mark) if a == address and isinstance(x, list)]
+        if not self.until(lambda: len(told()) >= SENDS, 8):
+            raise RemoteError("Logic does not answer: it may be busy. Read the strip again before anything else.")
+        return [now for _, now in (self.send_rows(shown, slot) for slot, shown in enumerate(told()[-SENDS:], 1)) if now["to"]]
 
     def near(self, strip: Result) -> str:
         """The place of a strip among the eleven Logic tells everything about: they follow the selection, so it is selected.
-        An aux has no number there and a shortened name: it is known by the letters of its name, its fader and its sends."""
+        Its number, its name and its fader say that it is the one."""
         if type(strip["id"]) is not int:
             raise ValueError(f"No number is known for {strip['name']!r}.")
         self.session.say(SELECT, strip["id"])
-        letters = lambda short, name: all(c in rest for rest in [iter(name)] for c in short)
         found: list[str] = []
 
         def there():
@@ -771,21 +780,25 @@ class Desk:
             if len(on) != 1:
                 return False
             level, fader = last.get(f"{mixer.STRIP}volume/volume{on[0]}"), self.session.faders.get(str(strip["gindex"]), {}).get("vL")
-            same = str(last.get(f"{mixer.STRIP}track#{on[0]}")) == str(strip["number"]) if strip["arrange"] else letters(str(last.get(f"{mixer.STRIP}trackname{on[0]}") or "?"), str(strip["name"]))
-            if not same or type(level) not in (int, float) or fader is None or abs(level - fader / mixer.FULL) > 0.004:
+            if mixer.places(last).get(strip["row"]) != on[0] or type(level) not in (int, float) or fader is None or abs(level - fader / mixer.FULL) > 0.004:
                 return False
             found[:] = on
             return True
 
+        if not self.until(there, 1.2):  # it was selected already, and the eleven stand elsewhere: they move only with a new selection
+            if away := next((s for s in self.strips() if s["arrange"] and s["track_uuid"] != strip["track_uuid"] and type(s["id"]) is int), None):
+                self.session.say(SELECT, away["id"])
+                time.sleep(0.25)
+            self.session.say(SELECT, strip["id"])
         if not self.until(there, 2.5):
-            raise ValueError(f"Logic does not show the channel strip of {strip['name']!r} to its remote. The level of a send can only be read and set there.")
+            raise ValueError(f"Logic does not show the channel strip of {strip['name']!r} to its remote. Its fader, the levels of its sends and the meter of a return can only be reached there.")
         time.sleep(0.15)
         return found[0]
 
     def level(self, place: str, slot: int) -> Result:
         last = self.session.last
         value = last.get(f"{mixer.STRIP}sends/send{slot}{place}")
-        return dict(level_db=mixer.decibels(value) if type(value) in (int, float) else None, reads=last.get(f"{mixer.STRIP}sends/sendval{slot}{place}"), on=not last.get(f"{mixer.STRIP}sends/sendbypass{slot}{place}"))
+        return dict(level_db=mixer.decibels(value, 2) if type(value) in (int, float) else None, reads=last.get(f"{mixer.STRIP}sends/sendval{slot}{place}"), on=not last.get(f"{mixer.STRIP}sends/sendbypass{slot}{place}"))
 
     def _put(self, address: str, value: float) -> bool:
         self.session.say(address, value)
@@ -867,6 +880,96 @@ class Desk:
                 self.session.say(SELECT, back["id"])
         came = [s["name"] for s in self.strips() if s["track_uuid"] not in old]
         return dict(result, applied=True, verified=fine, sends=self.sends(self._here(strip)), **(dict(strips_added=came, note="An aux Logic made for a bus that had none, or a strip that has something routed to it again.") if came else {}))
+
+    # ---- faders and pan
+
+    def faders(self, changes: list[Result], token: str | None, apply: bool) -> Result:
+        """Faders and pans of any strips, tracks or not. Logic takes them for the eleven strips around the selected one, so one
+        selection serves all of the asked that are among them. The way back is exact: the positions Logic had."""
+        shown = lambda strip: self.session.faders.get(str(strip["gindex"]), {}).get("vL")
+        same = lambda a, b: a is not None and b is not None and abs(a - b) < 1e-5  # less than a thousandth of a dB
+        rows, playing = [], self.remote.state()["playing"]
+        for change in changes:
+            ways = [k for k in ("by", "db", "position") if isinstance(change, dict) and change.get(k) is not None]
+            if not isinstance(change, dict) or not set(change) <= {"track", "by", "db", "position", "pan"} or not isinstance(change.get("track"), str) or len(ways) > 1 or not ways and change.get("pan") is None:
+                raise ValueError(f"A change is a track with one of by (dB more or less), db (dB to go to) or position, with pan, or both: {change!r}")
+            strip, value, pan = self.strip(change["track"]), change.get(ways[0]) if ways else None, change.get("pan")
+            if (level := shown(strip)) is None:
+                raise ValueError(f"Logic does not tell the fader of {strip['name']!r}.")
+            now, to = level / mixer.FULL, None
+            if ways and (type(value) not in (int, float) or not math.isfinite(value)):
+                raise ValueError(f"{ways[0]} of {strip['name']!r} is a number, not {value!r}.")
+            if pan is not None and (type(pan) is not int or not -64 <= pan <= 63):
+                raise ValueError(f"pan of {strip['name']!r} is a whole number from -64 to 63, not {pan!r}.")
+            if ways == ["by"]:
+                if not now:
+                    raise ValueError(f"The fader of {strip['name']!r} is all the way down: give db instead of by.")
+                to = now * 10 ** (value / 40)
+            elif ways:
+                to = value if ways == ["position"] else 0.0 if value <= SILENCE else mixer.UNITY * 10 ** (value / 40)
+            if to is not None and not 0 <= to <= 1.0001:
+                raise ValueError(f"The fader of {strip['name']!r} stands at {mixer.decibels(now, 2)} dB and goes up to {mixer.decibels(1.0, 2)} dB. Nothing was sent.")
+            rows.append(dict(strip=strip, now=now, to=None if to is None else min(to, 1.0), pan=pan))
+        if len({r["strip"]["track_uuid"] for r in rows}) != len(rows):
+            raise ValueError("Name every strip once.")
+        proof = ["faders", self.session.peer, [[r["strip"]["track_uuid"], r["now"]] for r in rows], changes]
+        told = [dict(track_uuid=r["strip"]["track_uuid"], name=r["strip"]["name"], before_db=mixer.decibels(r["now"], 2), **(dict(to_db=mixer.decibels(r["to"], 2)) if r["to"] is not None else {}), **(dict(pan=r["pan"]) if r["pan"] is not None else {})) for r in rows]
+        result = self.preview(changes=told, selects="Tracks are selected one after another for this, and the one that was selected again after it.", **confirm(proof, token, apply))
+        result.pop("redo_notice", None)  # a fader is no edit: Redo was still there after it
+        if not apply:
+            return result
+        self.ready()
+        others = {s["track_uuid"]: (s["name"], shown(s)) for s in self.strips() if s["track_uuid"] not in {r["strip"]["track_uuid"] for r in rows}}
+        chosen, left, done = self.selected(), list(rows), []
+        try:
+            while left:
+                first = left[0]
+                self.near(self._here(first["strip"]))
+                at, last = mixer.places(self.session.last.copy()), self.session.last.copy()
+                for row in list(left):
+                    place = at.get(self._here(row["strip"])["row"])
+                    value = lambda name: last.get(f"{mixer.STRIP}{name}{place}")
+                    if place is None or type(value("volume/volume")) not in (int, float) or not playing and not same(value("volume/volume"), shown(row["strip"]) / mixer.FULL):
+                        if row is first:
+                            raise RemoteError(f"Logic shows two levels for {row['strip']['name']!r}.")
+                        continue  # not among the eleven, or not told anew yet: it gets a turn of its own
+                    mode = value("automation/")
+                    if playing and (mixer.AUTOMATION.get(mode, mode) in WRITING or type(mixer.AUTOMATION.get(mode, mode)) is int):
+                        raise ValueError(f"Logic is playing and {row['strip']['name']!r} writes automation: this would be recorded.")
+                    row.update(was=value("volume/volume"), was_pan=value("volume/pan"))
+                    left.remove(row)
+                    done.append(row)
+                    if row["to"] is not None and not same(shown(row["strip"]) / mixer.FULL, row["to"]):  # one that is linked to another may be there already
+                        if not self._put(f"{mixer.STRIP}volume/volume{place}", row["to"]) or not playing and not self.until(lambda: same(shown(row["strip"]) / mixer.FULL, row["to"]), 2):
+                            raise RemoteError(f"The fader of {row['strip']['name']!r} was sent, and Logic does not show it.")
+                    if row["pan"] is not None and not self._put(f"{mixer.STRIP}volume/pan{place}", (row["pan"] + 64) / 127):
+                        raise RemoteError(f"The pan of {row['strip']['name']!r} was sent, and Logic does not show it.")
+        except (ValueError, RemoteError) as exc:
+            back = not done or self._faders_back(done, shown, same)
+            raise ValueError(f"{exc} {'Every fader is back where it was.' if back else 'Not every fader could be put back: ' + ', '.join(str(r['strip']['name']) for r in done) + '. Read the mixer.'}") from exc
+        finally:
+            if chosen and self.session.alive:
+                self.remote.choose(chosen)
+        time.sleep(0.15)
+        for row, line in zip(rows, told):
+            line["after_db"] = mixer.decibels(shown(row["strip"]) / mixer.FULL, 2)
+        moved = [] if playing else [name for uuid, (name, level) in others.items() if level is not None and any(s["track_uuid"] == uuid and not same(shown(s) / mixer.FULL, level / mixer.FULL) for s in self.strips())]
+        right = playing or all(r["to"] is None or same(shown(r["strip"]) / mixer.FULL, r["to"]) for r in rows)
+        return dict(result, applied=True, verified=right and not moved, **(dict(also_moved=moved, warning="These strips moved along: a group in the Mixer links them. Take it back with put_back and tell the user.") if moved else {}),
+                    **(dict(note="Logic is playing: where the volume is automated the fader goes back to its curve.") if playing else {}),
+                    put_back=[dict(track=r["strip"]["track_uuid"], **(dict(position=r["was"]) if r["to"] is not None else {}), **(dict(pan=round(r["was_pan"] * 127) - 64) if r["pan"] is not None else {})) for r in rows],
+                    undo="To take it back call this with changes=put_back. Logic's Undo menu has faders only when it is set to include mixer steps.")
+
+    def _faders_back(self, rows: list[Result], shown, same) -> bool:
+        try:
+            for row in reversed(rows):
+                place = self.near(self._here(row["strip"]))
+                for name, value, asked in (("volume/volume", row["was"], row["to"]), ("volume/pan", row["was_pan"], row["pan"])):
+                    if asked is not None and not self._put(f"{mixer.STRIP}{name}{place}", value):
+                        return False
+            return self.until(lambda: all(r["to"] is None or same(shown(r["strip"]) / mixer.FULL, r["was"]) for r in rows), 1)
+        except (ValueError, RemoteError):
+            return False
 
     # ---- stacks
 

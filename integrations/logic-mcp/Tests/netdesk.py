@@ -7,6 +7,7 @@ was seen to on 2026-12-23: the real probe on both ends, the real wire format, no
 import copy
 import importlib.util
 from pathlib import Path
+import re
 import tempfile
 import threading
 import time
@@ -16,7 +17,7 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location("stand_in", Path(__file__).with_name("netremote.py"))
 stand_in = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(stand_in)
-from netremote import desk, inventory, meter, session, tools
+from netremote import desk, inventory, meter, mixer, session, snapshot, tools
 
 stand_in.TABLE = {**stand_in.TABLE, "Transport": [[7, "Record"], [11, "Forward"], [1273, "Select Next Track"]]}
 P = desk.P
@@ -43,7 +44,10 @@ class DeskLogic(stand_in.FakeLogic):
     def __init__(self):
         self.strips = [self.strip(n, name) for n, name in enumerate(["Kick", "Snare", "Piano", "Voice", "Reverb"])]
         self.strips[2].update(kind=2, chain=[self.plug("Piano", 213, 0)])
-        self.strips[4].update(kind=9, arrange=False, input="Bus 3")
+        self.strips[4].update(kind=9, arrange=False, input="Bus 3", id=mixer.AUX + 2)  # counted apart: Snare is number 2 as well
+        self.wet = 0  # how far up the meter of the return is: told only while it is among the eleven, as Logic does
+        self.linked, self.deaf = set(), None  # strips of one Mixer group; one whose fader does not move
+        self.wide, self.bank = 11, []  # how many strips Logic tells everything about, and which
         self.selected, self.held, self.redo, self.label_now, self.window, self.up = {0}, None, [], "Undo Renaming", False, set()
         self.steps, self.entries = [], {}
         self.bar, self.located, self.rolling, self.stuck = 3, 3, False, False
@@ -52,7 +56,7 @@ class DeskLogic(stand_in.FakeLogic):
 
     @staticmethod
     def strip(n, name):
-        return dict(name=name, uuid=uuid(n), gindex=88 + 4 * n, id=1000 + n, kind=1, arrange=True, chain=[], input="No Input", output=0, sends={})
+        return dict(name=name, uuid=uuid(n), gindex=88 + 4 * n, id=1000 + n, kind=1, arrange=True, chain=[], input="No Input", output=0, sends={}, volume=90 / 127, pan=(64 + n) / 127, regions=[stand_in.region(1 + n)])
 
     @staticmethod
     def plug(name, number, place):
@@ -80,18 +84,25 @@ class DeskLogic(stand_in.FakeLogic):
         number = lambda i, s: i + 1 if s["arrange"] else -1
         self.push("/ati", {"tn": [number(i, s) for i, s in enumerate(self.strips)], "n": [dict(name=s["name"], gindex=s["gindex"]) for s in self.strips], "t": [s["kind"] for s in self.strips],
                            "BgTrackInfoTrackUUIDKey": [s["uuid"] for s in self.strips], "BgTrackInfoTrackIDKey": [s["id"] for s in self.strips], "BgTrackInfoHasArrangeKey": [s["arrange"] for s in self.strips], "BgTrackInfoArrangeHiddenKey": [False for _ in self.strips]})
-        self.push("/gtFaderData", {"t": 1, "g": {str(s["gindex"]): {"vL": 90 << 24, "m": 0, "s": 0} for s in self.strips}})
+        self.push("/gtFaderData", {"t": 1, "g": {str(s["gindex"]): {"vL": round(s["volume"] * mixer.FULL), "m": 0, "s": 0} for s in self.strips}})
         self.tell()
 
     def near(self):
         if (first := self.strips[min(self.selected)])["arrange"]:
             self.push("/sti", {"tn": min(self.selected) + 1, "n": first["name"]})
-        for i, s in enumerate(self.strips, 1):
-            self.push(f"/cs/mixer/select/{i}", int(i - 1 in self.selected))
-            self.push(f"/cs/mixer/record/{i}", int(i - 1 in self.selected))  # Logic arms the track that is selected
-            self.push(f"/cs/mixer/track#{i}", str(i))
+        first = max(0, min(min(self.selected), len(self.strips) - self.wide))
+        self.bank = self.strips[first:first + self.wide]
+        for i in range(len(self.bank) + 1, 12):
+            self.push(f"/cs/mixer/track#{i}", "")
+        for i, s in enumerate(self.bank, 1):
+            row = first + i - 1
+            self.push(f"/cs/mixer/select/{i}", int(row in self.selected))
+            self.push(f"/cs/mixer/record/{i}", int(row in self.selected))  # Logic arms the track that is selected
+            self.push(f"/cs/mixer/track#{i}", str(row + 1 if s["arrange"] else s["id"] & 0xFFFF))
             self.push(f"/cs/mixer/trackname{i}", s["name"] if s["arrange"] else s["name"][0] + s["name"][-2:])
-            self.push(f"/cs/mixer/volume/volume{i}", 90 / 127)
+            self.push(f"/cs/mixer/volume/volume{i}", s["volume"])
+            self.push(f"/cs/mixer/volume/pan{i}", s["pan"])
+            self.push(f"/cs/mixer/automation/{i}", 1)
             for slot in range(1, 9):
                 bus, mode, level, off = s["sends"].get(slot, (None, None, 0, 0))
                 for what, value in (("sendname", f"Bus {bus}" if bus else "--"), ("send", level), ("sendval", ""), ("sendbypass", off)):
@@ -114,7 +125,9 @@ class DeskLogic(stand_in.FakeLogic):
             return self.listing()
         if address.startswith("/keyCommand/") and address != "/keyCommand/actionNum":
             return super().answer(address, x)
-        if address in ("/arrangeOverview/request", "/alert/buttonIndex"):
+        if address == "/arrangeOverview/request":
+            return self.push("/arrangeOverview/arrangeRepresentation", [s["regions"] for s in self.strips if s["arrange"]])
+        if address == "/alert/buttonIndex":
             return
         self.received.append((address, x))
         self.before = copy.deepcopy(self.strips)
@@ -126,9 +139,24 @@ class DeskLogic(stand_in.FakeLogic):
             self.tell()
             self.selected = {next(i for i, s in enumerate(self.strips) if s["id"] == x)}
             return self.near()
+        if address.startswith("/cs/mixer/volume/"):
+            what, i = re.fullmatch(r"(volume|pan)(\d+)", last).groups()
+            s = self.bank[int(i) - 1]
+            if what == "pan":
+                s["pan"] = x
+                return self.push(address, x)
+            if s["name"] == self.deaf:
+                return
+            for t in self.strips:
+                if t is not s and {s["name"], t["name"]} <= self.linked:
+                    t["volume"] *= x / s["volume"]
+                    self.push("/gtFaderData", {"t": 0, "g": {str(t["gindex"]): {"vL": round(t["volume"] * mixer.FULL)}}})
+            s["volume"] = x
+            self.push("/gtFaderData", {"t": 0, "g": {str(s["gindex"]): {"vL": round(x * mixer.FULL)}}})
+            return self.near()
         if address.startswith("/cs/mixer/sends/"):
             what, slot, i = last[:-2], int(last[-2]), int(last[-1])
-            self.strips[i - 1]["sends"][slot][3 if what == "sendbypass" else 2] = x
+            self.bank[i - 1]["sends"][slot][3 if what == "sendbypass" else 2] = x
             return self.push(address, x)
         if head.startswith("/plugins/generic"):
             return self.generic(head.rsplit("/", 1)[1], last, x)
@@ -194,7 +222,7 @@ class DeskLogic(stand_in.FakeLogic):
             elif x == 3 and not any(t["input"] == "Bus 3" for t in self.strips):
                 self.strips += self.unfed
             if x == 30:
-                self.strips.append(dict(self.strip(9, "Aux 1"), kind=9, arrange=False, input="Bus 30"))
+                self.strips.append(dict(self.strip(9, "Aux 1"), id=mixer.AUX + 9, kind=9, arrange=False, input="Bus 30"))
             self.did("Undo Change Output in Channel Strip")
             self.listing()
         elif what == "sends/sendsMenuForSlot":
@@ -212,7 +240,7 @@ class DeskLogic(stand_in.FakeLogic):
             self.did("Undo Change Send in Channel Strip")
             self.tell()
             if index == 41 and not any(s["name"] == "Aux 2" for s in self.strips):  # the aux for a new bus comes a little later
-                threading.Timer(0.3, lambda: (self.strips.append(dict(self.strip(9, "Aux 2"), kind=9, arrange=False, input="Bus 40")), self.listing())).start()
+                threading.Timer(0.3, lambda: (self.strips.append(dict(self.strip(9, "Aux 2"), id=mixer.AUX + 9, kind=9, arrange=False, input="Bus 40")), self.listing())).start()
 
     def generic(self, what, last, x):
         if what == "connect":
@@ -244,7 +272,9 @@ class DeskLogic(stand_in.FakeLogic):
         self.runs = self.runs[1:] + self.runs[:1]
         while self.rolling:
             self.push(meter.PLACE, f"{shown} 1   1 ")
-            self.push(meter.LEVELS, [dict(ti=0, lmL=loud, lmR=loud, pklv=0.2512), dict(ti=3, lmL=1.0, lmR=0.4469, pklv=1.2), dict(ti=9, lmL=0.9, lmR=0.9, pklv=0, iMT=True)])
+            aux = self.strips[4]
+            wet = [dict(ti=4, lmL=self.wet, lmR=self.wet, pklv=0.1)] if self.wet and aux in self.bank else []
+            self.push(meter.LEVELS, wet + [dict(ti=0, lmL=loud, lmR=loud, pklv=0.2512), dict(ti=3, lmL=1.0, lmR=0.4469, pklv=1.2), dict(ti=9, lmL=0.9, lmR=0.9, pklv=0, iMT=True)])
             self.push(meter.REDUCTION, [0.284 if s["chain"] else 0 for s in self.strips])
             shown = self.bar + (int((time.monotonic() - since) / self.pace) if self.pace else 0)
             time.sleep(0.03)
@@ -314,6 +344,40 @@ class ParsingTests(unittest.TestCase):
     def test_readings(self):
         for text, unit, value in (("-23.0", "dB", -23), ("-16,3 dB", "", -16.3), ("1.2", "s", 1200), ("300", "ms", 300), ("8.1 kHz", "", 8100), ("4:1", ":1", 4), ("-oo", "dB", -1e9), ("Off", "", None), ("1/4", "", None)):
             self.assertEqual(desk.figure(text, unit), value, text)
+
+
+class SnapshotTests(unittest.TestCase):
+    """What is different between two snapshots, without a Logic."""
+
+    def one(self, *strips, regions=None, **more):
+        full = lambda s: dict(dict(track_uuid=s["name"], volume_db=0.0, mute=False, solo=False, input="No Input", output="Stereo Output", pan=0, automation="read", plugins=[], sends=[]), **s)
+        return dict(dict(peer="M", at="", undo="", playhead="1.1", tempo=120.0, of=[], strips=[full(s) for s in strips], regions=regions or {}, missing=[]), **more)
+
+    def told(self, *shots):
+        rows, unknown = snapshot.differences(*shots)
+        return [(r.get("name"), r["what"], r["before"], r["after"]) for r in rows], unknown
+
+    @staticmethod
+    def plug(slot, name, **settings):
+        return dict(slot=slot, name=name, id=name, bypassed=False, settings={k: dict(name=k, kind="number", position=v, reads=str(v)) for k, v in settings.items()})
+
+    def test_plug_ins_that_moved_or_made_room(self):
+        eq, comp, limiter = self.plug(0, "EQ", gain=1), self.plug(1, "Comp", ratio=2), self.plug(2, "Limiter")
+        was = self.one(dict(name="A", plugins=[eq, comp]))
+        self.assertEqual(self.told(was, self.one(dict(name="A", plugins=[dict(limiter, slot=0), dict(eq, slot=1), dict(comp, slot=2)])))[0], [("A", "plugin", None, "Limiter")])
+        self.assertEqual(self.told(was, self.one(dict(name="A", plugins=[dict(comp, slot=0), dict(eq, slot=1)])))[0], [("A", "plugin moved", "slot 1", "slot 0")])
+        self.assertEqual(self.told(was, self.one(dict(name="A", plugins=[eq, dict(comp, slot=4)])))[0], [("A", "plugin moved", "slot 1", "slot 4")])
+        self.assertEqual(self.told(was, self.one(dict(name="A", plugins=[eq, self.plug(1, "Comp", ratio=4)])))[0], [("A", "setting", "2", "4")])
+
+    def test_strips_regions_and_what_is_not_known(self):
+        region = lambda start, reads: dict(start=start, length=4, loop=False, reads=reads)
+        was = self.one(dict(name="A"), dict(name="B", mute=None), dict(name="C"), regions={"A": [region(0, "bar 1"), region(4, "bar 5")]})
+        now = self.one(dict(name="B", pan=None), dict(name="A"), dict(name="D"), regions={"A": [region(0, "bar 1"), region(8, "bar 9")]}, tempo=100.0)
+        rows, unknown = self.told(was, now)
+        self.assertEqual(rows, [("C", "strip", "there", None), (None, "order of strips", ["A", "B"], ["B", "A"]), ("A", "regions", 2, 2), ("D", "strip", None, "there"), (None, "tempo", 120.0, 100.0)])
+        self.assertEqual(unknown, ["mute of 1 strips", "pan and automation mode of 1 strips"])
+        moved = next(r for r in snapshot.differences(was, now)[0] if r["what"] == "regions")
+        self.assertEqual((moved["gone"], moved["came"]), (["bar 5"], ["bar 9"]))
 
 
 class DeskTests(unittest.TestCase):
@@ -549,12 +613,59 @@ class DeskTests(unittest.TestCase):
         done = self.measure()
         self.assertTrue(done["verified"], done)
         self.assertEqual(done["passage"], dict(start="9.1", end="9.1"))
-        self.assertEqual([(t["name"], t["peak_db"], t.get("over"), t.get("gain_reduction", {}).get("typical_db")) for t in done["tracks"]], [("Kick", -12.0, None, 13.6), ("Voice", 1.6, True, None)])
+        self.assertEqual([(t["name"], t["peak_db"], t["over"], t.get("gain_reduction", {}).get("typical_db")) for t in done["tracks"]], [("Kick", -12.0, False, 13.6), ("Voice", 1.6, True, None)])
         self.assertAlmostEqual(done["tracks"][0]["level_db"], -12, delta=0.1)
-        self.assertEqual(done["silent"], ["Snare", "Piano", "Reverb"])
+        self.assertEqual([(r["row"], r["name"], r["track_uuid"]) for r in done["silent"]], [(2, "Snare", uuid(1)), (3, "Piano", uuid(2)), (5, "Reverb", uuid(4))])
+        self.assertNotIn("not_metered", done)
         self.assertEqual(self.sent("actionNum"), [1222, 13, 11, 3, 5, 526])
         self.assertEqual((self.remote.state()["playing"], self.logic.bar, self.remote.session.tap), (False, 9, None))
         self.assertEqual([t["name"] for t in self.measure(3)["tracks"]], ["Voice"])
+
+    def test_the_meter_of_a_return_is_told_only_near_the_selected_strip(self):
+        self.logic.wide, self.logic.wet = 2, 0.8
+        self.addCleanup(lambda: (setattr(self.logic, "wide", 11), setattr(self.logic, "wet", 0), self.logic.near()))
+        self.remote.choose(self.desk.strip(uuid(1)))
+        self.remote.choose(self.desk.strip(uuid(0)))
+        self.logic.received.clear()
+        self.assertIn("selected again", meter.measure(self.remote, [], 9, 1, None, False)["selects"])
+        self.assertEqual(self.logic.received, [])  # a preview selects nothing
+        done = self.measure()
+        self.assertEqual((done["verified"], [t["name"] for t in done["tracks"]], "not_metered" in done), (True, ["Kick", "Voice", "Reverb"], False))
+        self.assertEqual(self.sent("selectTrack"), [mixer.AUX + 2, 1000])
+        self.logic.received.clear()
+        self.assertEqual([t["name"] for t in self.measure(0)["tracks"]], ["Kick"])
+        self.assertEqual(self.sent("selectTrack"), [])  # no return is asked for
+        with patch.object(desk.Desk, "near", side_effect=ValueError("not shown")):
+            done = self.measure()
+        self.assertEqual(([r["name"] for r in done["not_metered"]], [r["name"] for r in done["silent"]]), (["Reverb"], ["Snare", "Piano"]))
+        self.assertIn("not silence", done["notes"][0])
+        self.logic.received.clear()
+        self.logic.transport(3)
+        try:
+            self.assertTrue(self.desk.until(lambda: self.remote.state()["playing"], 2))
+            done = meter.measure(self.remote, [], None, 1, None, False)
+        finally:
+            self.logic.transport(5)
+            self.assertTrue(self.desk.until(lambda: not self.remote.state()["playing"], 2))
+        self.assertEqual(([r["name"] for r in done["not_metered"]], self.sent("selectTrack")), (["Reverb"], []))
+
+    def test_a_strip_that_is_selected_while_the_eleven_stand_elsewhere(self):
+        self.logic.wide = 2
+        self.addCleanup(lambda: (setattr(self.logic, "wide", 11), self.logic.near()))
+        self.remote.choose(self.desk.strip(uuid(3)))
+        self.remote.choose(self.desk.strip(uuid(0)))
+        real, moved = self.logic.near, []
+
+        def near():  # Logic moves the eleven only when the selection changes
+            if self.logic.selected != {0} or moved:
+                moved.append(set(self.logic.selected))
+                real()
+        for i in (1, 2):
+            self.logic.push(f"/cs/mixer/select/{i}", 0)
+        self.assertTrue(self.desk.until(lambda: not self.remote.session.last.get("/cs/mixer/select/1"), 2))
+        with patch.object(self.logic, "near", near):
+            self.assertEqual(self.desk.near(self.desk.strip(uuid(0))), "1")
+        self.assertEqual((moved[-1], self.sent("selectTrack")[-3:]), ({0}, [1000, 1001, 1000]))
 
     def test_measuring_what_plays_already_only_listens(self):
         self.logic.transport(3)
@@ -650,6 +761,129 @@ class DeskTests(unittest.TestCase):
         self.assertEqual(self.remote.mine(), [f"send 1 of {self.logic.strips[i]['name']}" for i in (1, 2)])
         self.assertEqual(self.remote.undo(apply=True)["own_actions"], [f"send 1 of {self.logic.strips[1]['name']}"])
         self.assertTrue(self.remote.undo(apply=True)["verified"])
+
+    def shot(self, action, name, **more):
+        given = dict(to=None, tracks=[], select_tracks=False, offset=0, limit=100, **{k: more.pop(k) for k in list(more) if k not in ("to", "tracks", "select_tracks", "offset", "limit")})
+        return snapshot.tool(self.remote, action, name, **{**given, **more})
+
+    def test_a_snapshot_finds_what_changed_and_nothing_else(self):
+        self.addCleanup(self.remote.snapshots.clear)
+        self.remote.choose(self.desk.strip(uuid(0)))
+        self.logic.received.clear()
+        self.insert("add", 0, plugin="Compressor")
+        self.change_send(1, to="Bus 3", mode="pre fader", level_db=-12)
+        taken = self.shot("take", "start")
+        self.assertEqual({k: taken[k] for k in ("strips", "plugins", "settings", "sends", "regions", "not_told")}, dict(strips=5, plugins=2, settings=7, sends=1, regions=4, not_told=[]))
+        self.assertEqual((self.shot("compare", "start")["same"], self.sent("selectTrack")), (True, [1001, 1000]))  # those of the send: a snapshot selects nothing
+        self.insert("add", 0, slot=0, plugin="Limiter")
+        done = self.desk.set(uuid(0), 1, [dict(name="Threshold", value=-30)], "Compressor", None, True)
+        self.insert("bypass", 0, slot=1, on=False)
+        self.change_send(1, slot=1, level_db=-20)
+        self.route(3, "Bus 3")
+        told = self.shot("compare", "start")
+        rows = [(r["name"], r["what"], r["before"], r["after"]) for r in told["differences"]]
+        self.assertEqual(rows, [("Kick", "plugin", None, "Limiter"), ("Kick", "bypass", False, True), ("Kick", "setting", "-20,0 dB", "-30,0 dB"), ("Snare", "send level_db", -12.0, -20.0), ("Voice", "output", "Stereo Output", "Bus 3")])
+        self.assertEqual((told["same"], told["differences"][2]["put_back"], told["differences"][2]["slot"]), (False, done["put_back"][0], 1))
+        self.assertTrue(self.shot("take", "loud")["name"] in self.remote.snapshots)
+        self.remote.undo(apply=True)
+        self.change_send(1, slot=1, level_db=-12)
+        self.insert("bypass", 0, slot=1, on=True)
+        self.desk.set(uuid(0), 1, [told["differences"][2]["put_back"]], "Compressor", None, True)
+        self.assertTrue(self.remote.undo(apply=True)["verified"])
+        self.assertEqual(self.shot("compare", "start")["differences"], [])
+        self.assertEqual([r["what"] for r in self.shot("compare", "start", to="loud", offset=3, limit=1)["differences"]], ["send level_db"])
+
+    def test_strips_out_of_sight_are_named_and_read_when_asked(self):
+        self.addCleanup(self.remote.snapshots.clear)
+        self.logic.wide = 2
+        self.addCleanup(lambda: (setattr(self.logic, "wide", 11), self.logic.near()))
+        self.remote.choose(self.desk.strip(uuid(1)))
+        self.remote.choose(self.desk.strip(uuid(0)))
+        self.assertIn("levels of sends of 3 strips", self.shot("take", "near")["not_told"][0])
+        self.assertEqual(self.shot("compare", "near")["not_compared"], ["pan and automation mode of 3 strips"])
+        self.logic.received.clear()
+        self.assertEqual(self.shot("take", "all", select_tracks=True)["not_told"], [])
+        self.assertEqual([s["pan"] for s in self.remote.snapshots["all"]["strips"]], [0, 1, 2, 3, 4])
+        self.assertEqual((self.sent("selectTrack")[-1], self.logic.selected), (1000, {0}))
+        self.logic.strips[3]["pan"] = 40 / 127
+        self.addCleanup(self.logic.strips[3].update, pan=67 / 127)
+        told = self.shot("compare", "all")["differences"]
+        self.logic.strips[3]["pan"] = 67 / 127
+        self.assertEqual([(r["name"], r["what"], r["before"], r["after"]) for r in told], [("Voice", "pan", 3, -24)])
+
+    def test_when_no_snapshot_is_taken(self):
+        self.addCleanup(self.remote.snapshots.clear)
+        with self.assertRaisesRegex(ValueError, "None was taken"):
+            self.shot("compare", "start")
+        self.shot("take", "start", tracks=[uuid(0)])
+        self.assertEqual([len(s["strips"]) for s in self.remote.snapshots.values()], [1])
+        with self.assertRaisesRegex(ValueError, "There is a snapshot 'start'"):
+            self.shot("take", "start")
+        with patch.dict(self.remote.session.last, {"/cs/transport/play": 1}), self.assertRaisesRegex(ValueError, "Stop it first"):
+            self.shot("take", "more")
+        with patch.object(snapshot, "MOST", 1), self.assertRaisesRegex(ValueError, "Forget one first: start"):
+            self.shot("take", "more")
+        with patch.object(snapshot, "_still", side_effect=[1, 2]), self.assertRaisesRegex(ValueError, "changed while it was read"):
+            self.shot("take", "more")
+        with patch.dict(self.remote.snapshots["start"], peer="Another"), self.assertRaisesRegex(ValueError, "taken from 'Another'"):
+            self.shot("compare", "start")
+        self.assertEqual((self.shot("forget", "start")["snapshots"], self.shot("list", None)["snapshots"]), ([], []))
+
+    def fade(self, *changes):
+        changes = list(changes)
+        return self.desk.faders(changes, self.desk.faders(changes, None, False)["token"], True)
+
+    def test_faders_of_tracks_and_of_an_aux(self):
+        self.addCleanup(self.remote.snapshots.clear)
+        self.remote.choose(self.desk.strip(uuid(0)))
+        self.logic.wide = 2
+        self.addCleanup(lambda: (setattr(self.logic, "wide", 11), self.logic.near()))
+        self.remote.choose(self.desk.strip(uuid(1)))
+        self.remote.choose(self.desk.strip(uuid(0)))
+        self.shot("take", "start", select_tracks=True)
+        self.logic.received.clear()
+        done = self.fade(dict(track=uuid(0), by=-3), dict(track=uuid(1), by=-3, pan=-20), dict(track=uuid(4), db=-8))
+        self.assertEqual((done["verified"], [r["after_db"] for r in done["changes"]], "also_moved" in done), (True, [-3.0, -3.0, -8.0], False))
+        self.assertEqual(self.sent("selectTrack"), [1000, mixer.AUX + 2, 1000])  # two strips by one selection, the aux by another, and back
+        told = self.shot("compare", "start")["differences"]
+        self.assertEqual([(r["name"], r["what"], r["after"]) for r in told], [("Kick", "volume_db", -3.0), ("Snare", "volume_db", -3.0), ("Snare", "pan", -20), ("Reverb", "volume_db", -8.0)])
+        self.assertTrue(self.fade(*done["put_back"])["verified"])
+        self.assertTrue(self.shot("compare", "start")["same"])
+        for row in told:  # as the comparison hands them out, one by one
+            self.assertTrue(self.fade(row["put_back"])["verified"])
+
+    def test_a_fader_that_does_not_move_and_a_group_that_does(self):
+        self.logic.deaf = "Snare"
+        with patch.object(desk.Desk, "until", lambda self, right, timeout=4, real=desk.Desk.until: real(self, right, min(timeout, 0.6))), self.assertRaisesRegex(ValueError, "'Snare' was sent.*Every fader is back"):
+            self.fade(dict(track=uuid(0), by=-3), dict(track=uuid(1), by=-3))
+        self.logic.deaf, self.logic.linked = None, {"Kick", "Snare"}
+        done = self.fade(dict(track=uuid(0), by=-3))
+        self.assertEqual((done["verified"], done["also_moved"]), (False, ["Snare"]))
+        self.assertEqual(self.fade(*done["put_back"])["also_moved"], ["Snare"])
+        done = self.fade(dict(track=uuid(0), by=-3), dict(track=uuid(1), by=-3))  # both asked: not twice
+        self.assertEqual((done["verified"], [r["after_db"] for r in done["changes"]]), (True, [-3.0, -3.0]))
+        self.fade(*done["put_back"])
+        self.logic.linked = set()
+        for strip in self.logic.strips:
+            strip["volume"] = 90 / 127  # what a factor there and back leaves in the last digit
+        self.logic.listing()
+        time.sleep(0.3)
+
+    def test_what_a_fader_does_not_take(self):
+        for change, why in ((dict(track=uuid(0), by=9), "goes up to 5.98"), (dict(track=uuid(0)), "one of by"), (dict(track=uuid(0), by=1, db=0), "one of by"), (dict(track=uuid(0), pan=70), "from -64 to 63"),
+                            (dict(track=uuid(0), db=True), "is a number"), (dict(track="nobody", by=1), "names no channel strip"), (dict(track=uuid(0), to=1), "one of by")):
+            with self.assertRaisesRegex(ValueError, why):
+                self.desk.faders([change], None, False)
+        with self.assertRaisesRegex(ValueError, "every strip once"):
+            self.desk.faders([dict(track=uuid(0), by=1), dict(track=uuid(0), pan=1)], None, False)
+        self.assertEqual(self.sent("/cs/mixer/volume/"), [])
+
+    def test_an_aux_with_the_number_of_a_track(self):
+        rows = {r["name"]: r for r in mixer.read(self.remote.session)["tracks"]}
+        self.assertEqual((rows["Snare"]["pan"], rows["Reverb"]["pan"]), (1, 4))
+        last = {k: v for k, v in self.remote.session.last.items() if not k.endswith("/cs/mixer/track#2")}  # only the aux is in sight
+        self.assertEqual(mixer.places(last), {1: "1", 3: "3", 4: "4", 5: "5"})
+        self.assertTrue(mixer.fits("GhstInThHal", "Ghost in the Hallway") and mixer.fits("Вокл", "Вокал") and not mixer.fits("SmPl/1.3sNi", "Stereo Out"))
 
     def test_what_was_done_can_be_taken_back_after_a_lost_connection(self):
         self.insert("add", 0, plugin="Compressor")

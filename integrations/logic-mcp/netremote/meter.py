@@ -2,7 +2,8 @@
 
 Seen in Logic 11.1.2 on 2026-12-23, some thirty times a second while it plays:
 - /mixerLevels: a list with ti (the row of the strip, from 0), lmL and lmR (how far the meter is up, 0 to 1), pklv (the peak
-  hold, as a sample value) and iMT (the master). Only strips whose meter moves are in it.
+  hold, as a sample value) and iMT (the master). Only strips whose meter moves are in it. Tracks are always told, a strip
+  that is only in the Mixer, such as a return, while it is among the eleven around the selected one (2026-12-24).
 - /mixer/gainReductionData: one number for each row. 1 is no reduction, 0 a strip that has nothing to show.
 Both scales were read off with a steady tone: the meter has 3 steps for each dB down to -24 and 2 below, 136 in all, and the
 gain reduction meter follows CURVE. The tone of -12 dB read -12.0, reductions agree within 0.3 dB."""
@@ -16,6 +17,8 @@ import time
 from typing import Any
 
 from studio.mix import confirm
+from . import mixer
+from .desk import Desk
 from .session import PLACE, RemoteError
 
 Result = dict[str, Any]
@@ -26,6 +29,7 @@ CURVE = ((1.0, 0.0), (0.9224, 0.76), (0.8853, 1.51), (0.8145, 2.27), (0.7807, 3.
          (0.3515, 11.34), (0.2840, 13.61), (0.2015, 16.63), (0.1385, 19.66), (0.0915, 22.68), (0.0576, 25.71), (0.0342, 28.73))
 KINK, STEPS = 64 / 136, 136
 LONGEST = 100  # seconds one call may play or listen
+MASTER = 6  # the kind of the Master strip
 ACTIVE = 0.5  # dB of reduction from which a compressor counts as working
 
 
@@ -91,8 +95,7 @@ class Ear:
             if not self.ticks or not power:
                 return None
             told = dict(peak_db=round(20 * math.log10(peak), 1) if peak > 0 else None, level_db=round(10 * math.log10(power / self.ticks), 1), loudest_db=round(self.top[row], 1))
-            if peak > 1:
-                told["over"] = True  # above 0 dB
+            told["over"] = peak > 1  # above 0 dB
             cuts = self.cut.get(row, [])
             if any(cuts):  # all 0: no compressor there
                 dbs = [reduced(c) for c in cuts]
@@ -178,15 +181,16 @@ def together(told: list[Result]) -> Result:
     mean = lambda values: round(statistics.fmean(values), 1)
     levels, peaks, cuts = [t["level_db"] for t in told], [t["peak_db"] for t in told if t["peak_db"] is not None], [t["gain_reduction"] for t in told if "gain_reduction" in t]
     return dict(peak_db=max(peaks, default=None), level_db=mean(levels), loudest_db=max(t["loudest_db"] for t in told), spread_db=round(max(levels) - min(levels), 1),
-                **(dict(over=True) if any(t.get("over") for t in told) else {}),
+                over=any(t["over"] for t in told),
                 **(dict(gain_reduction=dict(typical_db=mean(c["typical_db"] for c in cuts), most_db=max(c["most_db"] for c in cuts), share_of_time=round(statistics.fmean(c["share_of_time"] for c in cuts), 2))) if cuts else {}))
 
 
 def measure(remote, tracks: list[str], bar: int | None, seconds: float, token: str | None, apply: bool, to_bar: int | None = None, times: int = 1) -> Result:
     session, state = remote.need(), remote.state()
-    listing = session.last.get("/ati") if isinstance(session.last.get("/ati"), dict) else {}
-    names, ids = listing.get("n") or [], listing.get("BgTrackInfoTrackUUIDKey") or []
-    rows = [dict(row=i + 1, name=n.get("name") if isinstance(n, dict) else None, track_uuid=ids[i].upper() if i < len(ids) and isinstance(ids[i], str) else None) for i, n in enumerate(names)]
+    desk = Desk(remote)
+    strips = {s["row"]: s for s in desk.strips()}
+    rows = [{k: s[k] for k in ("row", "name", "track_uuid")} for s in strips.values()]
+    ids = [r["track_uuid"] for r in rows]
     asked = [u.strip().upper() for u in tracks]
     if missing := [u for u in asked if u not in [r["track_uuid"] for r in rows]]:
         raise ValueError(f"No strip has the track_uuid {missing[0]!r}.")
@@ -196,21 +200,42 @@ def measure(remote, tracks: list[str], bar: int | None, seconds: float, token: s
     at = bar if bar is not None else (bar_of(session.place) or (None,))[0]
     if to_bar is not None and at is not None and to_bar <= at:
         raise ValueError(f"to_bar {to_bar} has to come after bar {at}: it is where the passage ends, the first bar that is not in it.")
+    rows = [r for r in rows if (r["track_uuid"] in asked if asked else strips[r["row"]]["kind"] != MASTER)]
+    returns = [strips[r["row"]] for r in rows if not strips[r["row"]]["arrange"] and strips[r["row"]]["kind"] != MASTER]
+    unseen = lambda: [s for s in returns if s["row"] not in mixer.places(session.last.copy())]
     result = dict(state=state, bar=bar, **(dict(to_bar=to_bar) if to_bar else dict(seconds=seconds)), times=times, plays=not running)
     if not running:
-        result.update(confirm(["measure", session.peer, bar, to_bar, seconds, times, asked, ids], token, apply), heard="Logic plays this passage aloud on its Mac.")
+        result.update(confirm(["measure", session.peer, bar, to_bar, seconds, times, asked, ids], token, apply), heard="Logic plays this passage aloud on its Mac.",
+                      **(dict(selects="Logic tells the meter of a return only while it is near the selected strip: one is selected for that, and the track that was selected again after it.") if unseen() else {}))
         if not apply:
             return result
         if (question := remote.question()) is not None:
             raise ValueError(f"Logic is asking its user something, nothing was sent: {question}")
-    ears, begun = [], time.monotonic()
-    for _ in range(times):
-        if ears and time.monotonic() - begun + (time.monotonic() - begun) / len(ears) > LONGEST:
-            break  # another one would take too long for one call
-        if bar is not None:
-            go(remote, bar)
-        ears.append(listen(remote, seconds, to_bar, not running))
+    chosen, ears = None, []
+    try:
+        if not running and unseen():
+            chosen = desk.selected()
+            for one in (returns[-1], returns[0]):  # the eleven end or begin with the selected one, by the side they come from
+                try:
+                    desk.near(one)
+                except ValueError:
+                    pass  # it is named below
+                if not unseen():
+                    break
+        dark = [s["row"] for s in unseen()] + [r["row"] for r in rows if strips[r["row"]]["kind"] == MASTER]
+        begun = time.monotonic()
+        for _ in range(times):
+            if ears and time.monotonic() - begun + (time.monotonic() - begun) / len(ears) > LONGEST:
+                break  # another one would take too long for one call
+            if bar is not None:
+                go(remote, bar)
+            ears.append(listen(remote, seconds, to_bar, not running))
+    finally:
+        if chosen and session.alive:
+            remote.choose(chosen)
     notes = []
+    if dark:
+        notes.append("not_metered is not silence: Logic tells the meter of a return only while it is among the eleven strips around the selected one" + (", and nothing is selected while it runs." if running else ". Ask for the rest with tracks in another call.") + " Master shows what Stereo Out shows.")
     if not (stopped := running or not remote.state()["playing"]):
         notes.append("Logic still says it is playing. Send Stop (5).")
     if not (whole := to_bar is None or all(ear.over for ear in ears)):
@@ -219,14 +244,15 @@ def measure(remote, tracks: list[str], bar: int | None, seconds: float, token: s
         notes.append(f"Only {len(ears)} of {times} runs fit into one call.")
     if state["cycle"]:
         notes.append("Cycle is on: Logic may have played from its start and repeated it.")
-    read = [(r, [t for t in (ear.strip(r["row"] - 1) for ear in ears) if t]) for r in rows if not asked or r["track_uuid"] in asked]
-    same = [r["track_uuid"] for r in rows] == [u.upper() for u in (session.last.get("/ati") or {}).get("BgTrackInfoTrackUUIDKey") or [] if isinstance(u, str)]
+    read = [(r, [t for t in (ear.strip(r["row"] - 1) for ear in ears) if t]) for r in rows if r["row"] not in dark]
+    same = ids == [u.upper() for u in (session.last.get("/ati") or {}).get("BgTrackInfoTrackUUIDKey") or [] if isinstance(u, str)]
     where = lambda place: ".".join(str(n) for n in bar_of(place) or ())
     first, last = bar_of(ears[0].first), ears[-1]
     there = bar is None or first is not None and bar - 1 <= first[0] <= bar  # it shows the beat before for a moment
     enough = all(ear.ticks > 10 * (1 if to_bar else seconds) for ear in ears)
     return dict(result, **(dict(applied=True) if not running else {}), verified=enough and same and there and stopped and whole and len(ears) == times,
                 passage=dict(start=f"{bar}.1" if bar and there else where(ears[0].first), end=where(last.place)), readings=sum(ear.ticks for ear in ears),
-                tracks=[dict(r, **together(told)) for r, told in read if told], silent=[r["name"] for r, told in read if not told],
+                tracks=[dict(r, **together(told)) for r, told in read if told], silent=[r for r, told in read if not told],
+                **(dict(not_metered=[r for r in rows if r["row"] in dark]) if dark else {}),
                 scope="What the meters in the Mixer show, after the fader unless Pre-Fader Metering is on. level_db is the average over the passage, for comparing the same passage twice. It is not LUFS.",
                 **(dict(notes=notes) if notes else {}))

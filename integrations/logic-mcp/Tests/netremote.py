@@ -289,7 +289,7 @@ class GuideTests(unittest.TestCase):
         for topic, title in (("group the backing vocals", "Group tracks and process them as one"), ("compressor threshold", "Set an EQ or a compressor by value"),
                              ("one shared reverb", "Share one reverb between several tracks"), ("try another preset", "Try another preset and come back"),
                              ("take the mix back", "Take a mixing pass back"), ("measure the level", "Measure levels, and compare two versions at the same loudness"),
-                             ("bounce the mix", "Print the mix onto a track instead of a bounce"), ("compressor gain reduction", "Set a compressor by the reduction it gives"), ("mix the song", "Mix over the network, from reading to taking back")):
+                             ("balance the tracks", "Balance the tracks with faders and leave headroom"), ("listen to the chorus and rebalance: vocal back 2 dB, bass and drums up 1 dB, reverb return down", "Balance the tracks with faders and leave headroom"), ("the master clips", "Balance the tracks with faders and leave headroom"), ("vocal louder, guitars quieter", "Balance the tracks with faders and leave headroom"), ("snapshot", "Take a snapshot of the mixer, and see what is different"), ("what changed in the mixer", "Take a snapshot of the mixer, and see what is different"), ("bounce the mix", "Print the mix onto a track instead of a bounce"), ("compressor gain reduction", "Set a compressor by the reduction it gives"), ("mix the song", "Mix over the network, from reading to taking back")):
             self.assertEqual(guide.guide(topic)["recipes"][0]["title"], title, topic)
             self.assertLessEqual(len(guide.guide(topic)["recipes"]), 6)
 
@@ -310,7 +310,7 @@ class GuideTests(unittest.TestCase):
         for title, call in steps:
             tool, args = known[call["tool"]], dict(call["args"])
             if args.get("changes") == "<put_back>":
-                args["changes"] = [{"id": 1, "position": 0}]
+                args["changes"] = [{"track": "A", "position": 0.5}] if tool.name == "logic_remote_faders" else [{"id": 1, "position": 0}]
             if args.get("level_db") == "<put_back>":
                 args["level_db"] = -12
             self.assertLessEqual(set(args), set(tool.parameters["properties"]), (title, call["tool"]))

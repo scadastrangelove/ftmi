@@ -83,14 +83,16 @@ RECIPES = [
     ),
     dict(
         title="Mix over the network, from reading to taking back", words="mix mixing mixer first pass balance channel strip plugin plug-in parameter routing sends whole song", tested="protocol-9 over the network", commands=[],
-        steps="One pass: read, group what belongs together, shape the group, share one room, set the balance, let the user listen, then keep it or take it back. Each part has its own recipe: ask for group, compressor, reverb, preset, take back. Do only the parts the request needs.",
+        steps="One pass: read, group what belongs together, shape the group, share one room, set the balance, let the user listen, then keep it or take it back. Each part has its own recipe: ask for group, compressor, reverb, balance, preset, take back. Do only the parts the request needs.",
         calls=[
-            dict(tool="logic_remote_state", args=dict(section="mixer"), read="Volume, pan, mute and solo of every strip. Keep this answer: it is the state before."),
+            dict(tool="logic_remote_snapshot", args=dict(action="take", name="before the pass", select_tracks=True), read="Everything the last step compares with. not_told is empty, or name to the user what is in it."),
+            dict(tool="logic_remote_state", args=dict(section="mixer"), read="Volume, mute and solo of every strip, pan of those near the selected one."),
             dict(tool="logic_remote_plugin_inventory", args={}, read="track_uuid, row and plug-ins of every strip. Names repeat: tell tracks apart by row, and confirm which are meant when the request does not say."),
             dict(tool="logic_remote_routing", args={}, read="Only if inputs matter, the outputs are in the first answer. A strip whose input is a bus is a return or a group."),
-            dict(tool="logic_remote_operation", args=dict(tracks=["<track_uuid>"], steps=[dict(do="volume", db=-1.5)]), read="db is the level the fader goes to, not by how much. The answer has the fader as Logic reads it."),
+            dict(tool="logic_remote_faders", args=dict(changes=[dict(track="<track_uuid>", by=-1.5)]), read="by is dB more or less than now, db the level to go to. Any strip, up to 64 in one call. Keep put_back."),
+            dict(tool="logic_remote_snapshot", args=dict(action="compare", name="before the pass"), read="With the playhead where it was for the first one. All that the pass changed, strip by strip. Tell the user this."),
         ],
-        check="Read mixer and routing again and compare with the first answers: only what you meant has moved.",
+        check="The differences of the last call: only what you meant is in it.",
         back="Recipe 'Take a mixing pass back'.",
         watch="Nothing is heard here. Do not call a setting better by its numbers: say what changed, name the bar to listen at, and let the user judge. Stop playback before presets and stacks.",
     ),
@@ -149,6 +151,36 @@ RECIPES = [
         watch="Two ChromaVerb presets moved Wet from 50 to 24 and to 30 %: without that last step the user compares loudness. What was set on this strip after the preset goes with the undo as well. Load presets one after another only if each is undone first, or remember how many there are. A preset of an instrument can rename its track.",
     ),
     dict(
+        title="Balance the tracks with faders and leave headroom", words="balance rebalance level fader volume pan louder quieter loud quiet raise lower forward front down lead vocal bass drum guitar chorus verse db headroom room slammed zero clip clipping overload red over peak too loud master rough static first gain staging", tested="protocol-9 over the network", commands=[],
+        steps="Measure the loudest passage, move the faders the request is about, measure again, then bring the whole mix down until Stereo Out has the room that is wanted.",
+        calls=[
+            dict(tool="logic_remote_measure", args=dict(bar=33, to_bar=37, times=2), read="The chorus or what else is loudest, all strips. level_db of each, and peak_db and over of Stereo Out."),
+            dict(tool="logic_remote_snapshot", args=dict(action="take", name="before the balance", select_tracks=True), read="The way to say at the end what was moved. After the first measurement, which leaves the playhead at its bar: the comparison is made from the same place then."),
+            dict(tool="logic_remote_faders", args=dict(changes=[dict(track="<vocal>", by=2), dict(track="<guitar>", by=-1.5, pan=-20)]), read="What the request asks for: 1 to 2 dB are heard, 3 are a lot. The highest a fader goes is 6 dB: if one is there already, bring the others down instead. A return with post-fader sends follows its tracks by itself."),
+            dict(tool="logic_remote_measure", args=dict(bar=33, to_bar=37, times=2), read="Each strip whose fader was moved went by as much, within 0.3 dB or spread_db if that is more. If one is far off, its volume is probably automated: tell the user. A return has no fader of its own in this: it goes with its tracks, or by its own fader as well."),
+            dict(tool="logic_remote_faders", args=dict(changes=[dict(track="<stereo_out>", by=-4)]), read="by: the peak that is wanted minus peak_db of Stereo Out now. -6 dB is usual before mastering, -1 for a mix that is only to be heard. One fader: the balance and what the plug-ins of Stereo Out do stay as they are. With a limiter there tell the user that the room comes after it: it works as hard as before."),
+            dict(tool="logic_remote_measure", args=dict(bar=33, to_bar=37, times=2), read="Stereo Out: peak_db as wanted, no over. The other strips as in the measurement before."),
+            dict(tool="logic_remote_snapshot", args=dict(action="compare", name="before the balance"), read="Only faders and pans that were meant. Tell the user these, and the bars to listen at."),
+        ],
+        check="The last two calls.",
+        back="logic_remote_faders with put_back of each step, the last one first. Or the put_back of the comparison, all in one call.",
+        watch="Which track is too loud is for the request and the user's ear: level_db orders the strips, it does not judge them. Measure a verse as well: what is right in the chorus can bury the vocal there. over on another strip than Stereo Out does no harm by itself. If the room is wanted before the plug-ins of Stereo Out, move by the same dB every strip that goes to Stereo Output, but not a return that has only post-fader sends: it would go down twice. A compressor on Stereo Out then does less, so measure again.",
+    ),
+    dict(
+        title="Take a snapshot of the mixer, and see what is different", words="snapshot remember save state mixer before after compare difference diff what changed same prove recall go back two versions a/b", tested="protocol-9 over the network", commands=[],
+        steps="Take a snapshot before the work. Compare after it: that is the list of what was done. Compare once more after taking it back: same=true is the proof.",
+        calls=[
+            dict(tool="logic_remote_snapshot", args=dict(action="take", name="version A", select_tracks=True), read="How much was read, and not_told. Without select_tracks pan and levels of sends come for eleven strips only, and no track is selected."),
+            dict(tool="logic_remote_snapshot", args=dict(action="compare", name="version A"), read="same, counts and differences. More than limit: go on with offset."),
+            dict(tool="logic_remote_snapshot", args=dict(action="take", name="version B", select_tracks=True), read="Only to keep a second version. compare with name and to tells the two apart later."),
+            dict(tool="logic_remote_plugin_set", args=dict(track="<track_uuid>", slot=0, changes="<put_back>"), read="Back to version A: the put_back of all differences with what=setting that have the same track and slot, in one call."),
+            dict(tool="logic_remote_faders", args=dict(changes="<put_back>"), read="The put_back of all differences with what=volume_db or pan, all strips in one call. One strip with both is one change: {track, position, pan}."),
+        ],
+        check="compare with version A: same=true and not_compared empty.",
+        back="A snapshot changes nothing. forget drops one: twelve are kept.",
+        watch="Take back what logic_remote_undo knows first (plug-ins, routing, sends, stacks), then set the rest by hand. Differences with read_only=true follow something else, such as the tempo at the playhead: put the playhead where it stood. logic_remote_measure leaves it at its bar, command 1222 takes it to the beginning. Notes, automation, audio, Compressor Output Gain and the side chain are not in it. Snapshots are gone when the MCP server is restarted. Logic has to be stopped, and nobody should work in the project meanwhile.",
+    ),
+    dict(
         title="Measure levels, and compare two versions at the same loudness", words="measure level loudness loud meter peak clip clipping over headroom match equal a/b version quieter louder db hear listen", tested="protocol-9 over the network", commands=[3, 5],
         steps="Measure a passage, make the change, measure the same passage again, take the difference in level out, measure once more. Then judge.",
         calls=[
@@ -199,15 +231,16 @@ RECIPES = [
     ),
     dict(
         title="Take a mixing pass back", words="take back undo refused blocked possible restore revert original mix pass reset before", tested="protocol-9 over the network", commands=[796],
-        steps="In the connection the pass was made in, newest first: the fader moves, then one undo after another until own_actions is empty.",
+        steps="In the connection the pass was made in: one undo after another until own_actions is empty, then the put_back lists of what Undo does not know, the last call of the pass first.",
         calls=[
-            dict(tool="logic_remote_operation", args=dict(action="take_back", apply=True), read="Only for the last operation, and only if nothing was done after it. No preview. Otherwise set the old values from the state before."),
-            dict(tool="logic_remote_undo", args={}, read="takes_back names the step, own_actions all that can be taken back. possible=false: differs says why."),
+            dict(tool="logic_remote_operation", args=dict(action="take_back", apply=True), read="Only if the very last thing done was a logic_remote_operation. No preview."),
+            dict(tool="logic_remote_undo", args={}, read="takes_back names the step, own_actions all that can be taken back. possible=false: differs or why gives the reason. Nothing in own_actions: go on with the next call."),
             dict(tool="logic_remote_undo", args=dict(apply=True), read="verified=true, then again until own_actions is empty."),
+            dict(tool="logic_remote_faders", args=dict(changes="<put_back>"), read="Faders and pans, exactly to where they stood. The last call of a pass first."),
             dict(tool="logic_remote_plugin_set", args=dict(track="<track_uuid>", slot=0, changes="<put_back>"), read="For parameters of plug-ins that were there before the pass. Those of new plug-ins go with them."),
             dict(tool="logic_remote_sends", args=dict(track="<track_uuid>", slot=1, level_db="<put_back>"), read="The same for the level of a send that was there before."),
         ],
-        check="logic_remote_state section=mixer, logic_remote_routing and logic_remote_plugin_inventory against the answers from the start, with the playhead at the same bar: the Deviation of a Tape Delay follows the tempo there.",
+        check="logic_remote_snapshot action=compare with the snapshot from the start, the playhead at the same bar: same=true. What it still names has a before to set. Without a snapshot compare mixer, routing and plug-ins with the answers from the start.",
         back="logic_remote_command with Redo (796), as long as nothing new was done.",
         watch="If undo is refused, differs names what is not as you left it. If it is the user's work, stop there: tell them what of yours is still in the project and how many steps of Undo that is in Logic's own menu, two for a preset and one for every other step. Do not take the rest apart with new edits: each is one more step, and the redo is lost. logic_remote_command never sends Undo. The list outlives a lost connection for plug-ins, routing, sends and stacks: connect again and go on. Logic keeps one connection from this Mac, so a second program that connects ends yours.",
     ),
@@ -222,11 +255,20 @@ RECIPES = [
 SMALL = {"and", "the", "with", "for", "not", "this", "that", "from", "how", "into", "one", "some", "out", "all", "logic", "are", "were"}
 
 
+CLOSE = 0.3  # of the best: what comes in full, the rest by title
+
+
 def guide(topic: str = "") -> dict:
     """The rules, and the recipes that have to do with the topic; without one, their titles."""
-    asked = {w[:-1] if len(w) > 4 and w.endswith("s") else w for w in re.findall(r"\w+", topic.casefold()) if len(w) > 2 and w not in SMALL}
+    asked = {w[:-1] if len(w) > 4 and w.endswith("s") else w for w in re.findall(r"\w+", topic.casefold()) if (len(w) > 2 or w == "eq") and w not in SMALL}
     if not asked:
         return dict(rules=RULES, recipes=[r["title"] for r in RECIPES])
-    hits = [(sum((w in r["title"].casefold()) + (w in r["words"]) for w in asked), r) for r in RECIPES]
-    found = [r for n, r in sorted(hits, key=lambda hit: -hit[0]) if n]  # the closest first
-    return dict(how=CALLS, rules="Without a topic this gives the rules for key commands and dialogs; logic_remote gives them on connecting.", recipes=[{k: v for k, v in r.items() if k != "words"} for r in found[:6]], **({"more": [r["title"] for r in found[6:]]} if found[6:] else {}))
+    has = lambda text, w: w in (text if len(w) > 2 else text.split())  # eq is in sequencer too
+    met = {w: [has(r["title"].casefold(), w) + has(r["words"], w) for r in RECIPES] for w in asked}
+    rare = {w: 1 / max(1, sum(n > 0 for n in hits)) for w, hits in met.items()}  # a word that is in many recipes says little
+    hits = [(sum(met[w][i] * rare[w] for w in asked), r) for i, r in enumerate(RECIPES)]
+    best = max(n for n, _ in hits)
+    order = sorted((hit for hit in hits if hit[0]), key=lambda hit: -hit[0])  # the closest first
+    full = [r for n, r in order if n >= best * CLOSE][:6]
+    more = [r["title"] for _, r in order if r not in full]
+    return dict(how=CALLS, rules="Without a topic this gives the rules for key commands and dialogs; logic_remote gives them on connecting.", recipes=[{k: v for k, v in r.items() if k != "words"} for r in full], **({"more": more, "more_how": "Other recipes that touch on it: name a title as the topic for the text."} if more else {}))

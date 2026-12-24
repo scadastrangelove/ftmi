@@ -10,7 +10,7 @@ from pydantic import Field, StrictBool
 
 from inproc import key_commands as kc
 from studio.mix import confirm, digest
-from . import desk, inventory, meter, mixer, operations, pattern
+from . import desk, inventory, meter, mixer, operations, pattern, snapshot
 from .guide import RULES, guide
 from .session import RemoteError, Session, browse, words
 
@@ -23,6 +23,7 @@ Track = Annotated[str, Field(min_length=1, max_length=64)]
 Slot = Annotated[int, Field(strict=True, ge=-1, le=14)]
 Name = Annotated[str, Field(min_length=1, max_length=256)]
 READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
+LOOK = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
 ACTION = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True)
 UNDO, STOP = 761, 5
 SEND = "/keyCommand/actionNum"
@@ -66,6 +67,7 @@ class Remote:
         self.operation = None
         self.strips: list[Result] = []  # what the last command moved in the mixer
         self.absent: set[tuple] = set()  # plug-ins that did not come up when they were waited for
+        self.snapshots: dict[str, Result] = {}  # what the mixer was like; they outlast a connection
         self.left: tuple | None = None  # (peer, base, own) of the last connection, as far as the strips prove what is ours
         self.asked_by: tuple | None = None  # (command, what it answered) of the question that is open: it is not over yet
         self.version, self.rows, self.base, self.own = "", [], None, []  # own: (label, command) of what was sent from here
@@ -476,7 +478,7 @@ class Remote:
         if not ours:
             if apply:
                 raise ValueError(f"The last action is {state['undo']!r}, not one sent from here. Nothing was sent.")
-            return dict(result, possible=False)
+            return dict(result, possible=False, why="The last action in Logic's Undo menu was not sent from here, or nothing was. Faders, pans, parameters, bypass and levels of sends are not in that menu: send the put_back of each, or of a comparison with logic_remote_snapshot.")
         result.update(possible=True, takes_back=labels[-1], **confirm(["undo", self.session.peer, state, labels, self.base], token or (digest(["undo", self.session.peer, state, labels, self.base]) if apply else None), apply))
         if apply:
             if (asked := self.question()) is not None:
@@ -643,10 +645,22 @@ def register(mcp, lock) -> list[str]:
             return fresh(desk.Desk(remote).send(track, slot, to, mode, level_db, on, query, token, apply))
 
     @mcp.tool(annotations=ACTION)
+    def logic_remote_faders(changes: Annotated[list[dict[str, Any]], Field(min_length=1, max_length=64)], token: Token | None = None, apply: StrictBool = False) -> Result:
+        """Move the faders and pans of many channel strips in one call: tracks, auxes, Stereo Out. changes: [{"track": "<track_uuid>", "by": -1.5}, {"track": "<track_uuid>", "db": -8, "pan": -20}, {"track": "<track_uuid>", "position": 0.7086}]. by is dB more or less than now, so the same by on several strips keeps the balance between them; db is where the fader goes (-90 is all the way down, at most 6); position is Logic's own number, as put_back has it; pan is -64 to 63. A return that gets post-fader sends follows its tracks by itself. Preview, then apply=true with its token. Everything is read back; if one fails, all are put back. Not in Logic's Undo menu: put_back is the list of changes that takes it back exactly. also_moved names strips that a Mixer group moved along. Selects tracks for a moment. Recipe: logic_command_guide topic='balance'."""
+        with lock:
+            return fresh(desk.Desk(remote).faders(changes, token, apply))
+
+    @mcp.tool(annotations=ACTION)
     def logic_remote_measure(tracks: Annotated[list[Track], Field(max_length=64)] = [], bar: Annotated[int | None, Field(strict=True, ge=1, le=9999)] = None, to_bar: Annotated[int | None, Field(strict=True, ge=2, le=9999)] = None, seconds: Annotated[float, Field(ge=1, le=60)] = 8, times: Annotated[int, Field(strict=True, ge=1, le=5)] = 1, token: Token | None = None, apply: StrictBool = False) -> Result:
-        """Play a passage of the connected Logic and read its meters: for every strip that sounds the peak, the average and the loudest level in dB, and how much its compressor takes away. The way to match the level of two versions, to set a threshold by the reduction it gives, and to find overs before a bounce. bar: where to start, else at the playhead. to_bar: where to end, the first bar not in it (bar 9 to_bar 13 is bars 9 to 12), else after seconds. times repeats it and tells the mean and spread_db, how far the runs lie apart: a difference smaller than that means nothing. Up to 100 seconds a call. It is heard on that Mac: preview, then apply=true with its token. Plays, stops and goes back to where it started. While Logic plays or records already it only listens, needs no apply, and with to_bar answers as soon as that bar is reached. Changes nothing in the project. Recipe: logic_command_guide topic='measure level'."""
+        """Play a passage of the connected Logic and read its meters: for every strip that sounds the peak, the average and the loudest level in dB, and how much its compressor takes away. The way to match the level of two versions, to set a threshold by the reduction it gives, and to find overs before a bounce. bar: where to start, else at the playhead. to_bar: where to end, the first bar not in it (bar 9 to_bar 13 is bars 9 to 12), else after seconds. times repeats it and tells the mean and spread_db, how far the runs lie apart: a difference smaller than that means nothing. Up to 100 seconds a call. It is heard on that Mac: preview, then apply=true with its token. Plays, stops and leaves the playhead at bar, or without bar where it was. silent names strips without sound; not_metered those whose meter Logic did not tell. To see the meters of returns it selects one of them for the time. While Logic plays or records already it only listens, needs no apply, and with to_bar answers as soon as that bar is reached. Changes nothing in the project. Recipe: logic_command_guide topic='measure level'."""
         with lock:
             return meter.measure(remote, tracks, bar, seconds, token, apply, to_bar, times)
+
+    @mcp.tool(annotations=LOOK)
+    def logic_remote_snapshot(action: Literal["list", "take", "compare", "forget"] = "list", name: Name | None = None, to: Name | None = None, tracks: Annotated[list[Track], Field(max_length=64)] = [], select_tracks: StrictBool = False, offset: Annotated[int, Field(ge=0, le=100000)] = 0, limit: Annotated[int, Field(ge=1, le=300)] = 100) -> Result:
+        """Remember the whole mixer of the connected Logic in one call, and later see what is different: the way to prove that a project is back as it was, to sum up what a pass changed, and to compare two versions. take: every strip, or tracks, with volume, mute, solo, routing, plug-ins with bypass and all settings, sends and regions, under a name. compare: that snapshot with the project now, or with the snapshot to. same=true means nothing Logic tells is different; look at not_compared as well. Each difference has before and after; put_back is a change for logic_remote_plugin_set, or for logic_remote_faders where it has a track. Pan, automation mode and levels of sends come for eleven strips around the selected track; select_tracks=true reads them for all, by selecting tracks one after another and then the first again, so other regions may be selected afterwards. Logic has to be stopped. Opens no window and changes nothing in the project. Snapshots are kept in memory until this server ends. Recipe: logic_command_guide topic='snapshot'."""
+        with lock:
+            return snapshot.tool(remote, action, name, to, tracks, select_tracks, offset, limit)
 
     @mcp.tool(annotations=ACTION)
     def logic_remote_stack(tracks: Annotated[list[Track], Field(min_length=1, max_length=32)], kind: Literal["summing", "folder"] = "summing", token: Token | None = None, apply: StrictBool = False) -> Result:
@@ -665,5 +679,5 @@ def register(mcp, lock) -> list[str]:
         return guide(topic)
 
     return ["logic_remote", "logic_remote_state", "logic_remote_command", "logic_remote_answer", "logic_remote_undo", "logic_remote_pattern", "logic_remote_notes", "logic_remote_operation",
-            "logic_remote_plugin_inventory", "logic_remote_plugin_set", "logic_remote_plugin_insert", "logic_remote_plugin_preset", "logic_remote_routing", "logic_remote_sends", "logic_remote_stack", "logic_remote_measure",
+            "logic_remote_plugin_inventory", "logic_remote_plugin_set", "logic_remote_plugin_insert", "logic_remote_plugin_preset", "logic_remote_routing", "logic_remote_sends", "logic_remote_faders", "logic_remote_stack", "logic_remote_measure", "logic_remote_snapshot",
             "logic_command_inventory", "logic_command_guide"]

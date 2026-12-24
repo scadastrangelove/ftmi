@@ -197,12 +197,12 @@ class Hand:
     def strip(self, track: Result) -> str:
         """The place of a track among the strips Logic shows its remote: eleven of them, and they follow the selection."""
         self.select(track)
-        session, number = self.remote.need(), str(pick(self.tracks(), track["track_uuid"])["track"])
+        session, row = self.remote.need(), pick(self.tracks(), track["track_uuid"])["row"]
         until = time.monotonic() + 3
         while True:
             last = session.last.copy()
             on = [a.rsplit("/", 1)[1] for a, x in last.items() if a.startswith(STRIP + "select/") and x]
-            if len(on) == 1 and str(last.get(f"{STRIP}track#{on[0]}")) == number:
+            if len(on) == 1 and mixer.places(last).get(row) == on[0]:
                 return on[0]
             if time.monotonic() > until:
                 raise Stopped(f"The channel strip of {track['name']!r} is not among those Logic shows.")
