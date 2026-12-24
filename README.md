@@ -220,6 +220,10 @@ Working from a saved `.logicx` package? [Check the session metadata and audio fi
 
 On Logic 11 the agent can [run a sequence of edits](integrations/logic-mcp/OPERATIONS.md), compare MIDI notes, change the mix and take the sequence back. It can also answer a dialog raised during the connection. Reading live notes temporarily converts MIDI regions to patterns and uses the Redo history. For a read-only request, use the saved arrangement.
 
+> Play bars 9 through 12 three times. How much does the vocal compressor take off? Show the peak and the variation between passes. Leave the mix alone.
+
+The [network mixing guide](integrations/logic-mcp/MIXING.md) covers plug-ins, sends, buses and stacks. For a repeatable comparison, [measure the same bars](integrations/logic-mcp/MIXING.md#levels) before and after a change. The readings come from Logic’s meters. Use rendered audio for a LUFS comparison.
+
 **How far can Remote go?** FTMI sends Logic a key command by its internal number. You can create a track, nudge selected regions or change region gain without assigning keyboard shortcuts. Logic 11.1.2 advertised 2,003 distinct commands in our test. Many depend on the focused editor and selection. Only a small subset has been tested. [See the coverage and limits](integrations/logic-mcp/README.md#what-remote-can-control).
 
 > Which tracks have a compressor? Show me the instruments installed on this Mac and flag the tracks you haven't seen. Leave my windows and selection alone.

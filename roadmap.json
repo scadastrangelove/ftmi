@@ -529,8 +529,7 @@
         "null"
       ],
       "guide": "docs/roadmap.md#logic-remote-checks",
-      "proof": "docs/mix-checks.md#logic-remote",
-      "scope": "development"
+      "proof": "docs/mix-checks.md#logic-remote"
     },
     {
       "id": "remote-fx",
@@ -548,8 +547,7 @@
       ],
       "guide": "docs/roadmap.md#logic-remote-checks",
       "proof": "docs/mix-checks.md#logic-remote",
-      "example": "docs/roadmap.md#parameter-preview",
-      "scope": "development"
+      "example": "docs/roadmap.md#parameter-preview"
     },
     {
       "id": "remote-balance",
@@ -564,6 +562,21 @@
       "steps": [
         "remote-inventory",
         "remote-mix"
+      ]
+    },
+    {
+      "id": "remote-levels",
+      "title": "Compare the same bars in Logic",
+      "category": "Logic Pro",
+      "status": "tested",
+      "guide": "integrations/logic-mcp/MIXING.md#levels",
+      "proof": "integrations/logic-mcp/MIXING.md#what-was-checked",
+      "note": "Tested on Logic 11.1.2. Playback is audible on the connected Mac. Recheck the same passage if a change is smaller than the spread across passes.",
+      "owner": "assist-logic",
+      "request": "Start with Logic stopped. Measure bars 9 through 12 three times and report peaks, average levels, compressor gain reduction and run-to-run spread. Flag silent tracks and incomplete passes. Leave the mix unchanged.",
+      "steps": [
+        "remote-inventory",
+        "remote-measure"
       ]
     },
     {
@@ -584,8 +597,7 @@
         "remote-write",
         "listen",
         "compare"
-      ],
-      "scope": "development"
+      ]
     },
     {
       "id": "remote-patch",
@@ -602,8 +614,7 @@
         "remote-preset",
         "listen",
         "compare"
-      ],
-      "scope": "development"
+      ]
     },
     {
       "id": "logic-bounce",
@@ -1133,6 +1144,18 @@
       ]
     },
     {
+      "id": "remote-measure",
+      "title": "Read mixer levels and gain reduction",
+      "category": "Logic Pro",
+      "status": "tested",
+      "guide": "integrations/logic-mcp/MIXING.md#levels",
+      "proof": "integrations/logic-mcp/MIXING.md#what-was-checked",
+      "note": "Use the first excluded bar as to_bar. Check verified and spread_db for repeated runs. Logic meter averages are in dB. Use rendered audio for LUFS.",
+      "tools": [
+        "logic_remote_measure"
+      ]
+    },
+    {
       "id": "remote-inventory",
       "title": "Inspect the remote mixer",
       "category": "Logic Pro",
@@ -1155,8 +1178,7 @@
       "tools": [
         "logic_remote_stack"
       ],
-      "proof": "docs/mix-checks.md#logic-remote",
-      "scope": "development"
+      "proof": "docs/mix-checks.md#logic-remote"
     },
     {
       "id": "remote-route",
@@ -1169,8 +1191,7 @@
       "tools": [
         "logic_remote_routing"
       ],
-      "proof": "docs/mix-checks.md#logic-remote",
-      "scope": "development"
+      "proof": "docs/mix-checks.md#logic-remote"
     },
     {
       "id": "remote-controls",
@@ -1183,8 +1204,7 @@
       "tools": [
         "logic_remote_plugin_inventory"
       ],
-      "proof": "docs/mix-checks.md#logic-remote",
-      "scope": "development"
+      "proof": "docs/mix-checks.md#logic-remote"
     },
     {
       "id": "remote-write",
@@ -1198,8 +1218,7 @@
         "logic_remote_plugin_set"
       ],
       "proof": "docs/mix-checks.md#logic-remote",
-      "example": "docs/roadmap.md#parameter-preview",
-      "scope": "development"
+      "example": "docs/roadmap.md#parameter-preview"
     },
     {
       "id": "remote-send",
@@ -1211,8 +1230,7 @@
       "tools": [
         "logic_remote_sends"
       ],
-      "proof": "docs/mix-checks.md#logic-remote",
-      "scope": "development"
+      "proof": "docs/mix-checks.md#logic-remote"
     },
     {
       "id": "remote-insert",
@@ -1224,8 +1242,7 @@
       "tools": [
         "logic_remote_plugin_insert"
       ],
-      "proof": "docs/mix-checks.md#logic-remote",
-      "scope": "development"
+      "proof": "docs/mix-checks.md#logic-remote"
     },
     {
       "id": "remote-preset",
@@ -1237,8 +1254,7 @@
       "tools": [
         "logic_remote_plugin_preset"
       ],
-      "proof": "docs/mix-checks.md#logic-remote",
-      "scope": "development"
+      "proof": "docs/mix-checks.md#logic-remote"
     },
     {
       "id": "native-bounce",

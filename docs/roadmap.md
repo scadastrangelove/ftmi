@@ -54,12 +54,13 @@ The catalog includes results from development builds. A card marked **Developmen
 
 | Task | Tools to check | Verify |
 | --- | --- | --- |
+| Measure the same bars | [`logic_remote_measure`](../integrations/logic-mcp/MIXING.md#levels) | From stopped, preview `bar=9, to_bar=13, times=3` for three passes over bars 9–12. Playback is audible on the connected Mac. Check `verified`, silent tracks and run spread. |
 | Group adjacent tracks | `logic_remote_stack`, `logic_remote_routing` | Confirm Tracks focus, the new parent, every child output and unaffected neighbors. Compare the dry renders if available. |
 | Read and adjust an insert | `logic_remote_plugin_inventory`, `logic_remote_plugin_set` | Confirm the plug-in, slot, parameter, units and resolution. Preview one move and read it again. Restore the initial value explicitly if needed. |
 | Try a preset | `logic_remote_plugin_insert`, `logic_remote_plugin_preset` | Confirm format and target. List the exact preset path. Compare the settings and audition a matched passage. Verify restore before expanding the trial. |
 | Share a reverb | `logic_remote_sends`, `logic_remote_routing` | Check send mode, level, bus and receiving aux. Confirm one dry path and one wet return. Record the original levels separately. |
 
-The [live mixing report](mix-checks.md#logic-remote) covers all seven actions and recovery on Logic 11.1.2. Logic 10.6.2 coverage is limited to reading and changing plug-in parameters. The shared-reverb and preset workflows also require a listening comparison. A native project bounce includes file destination and output validation beyond the remote command.
+The [live mixing report](mix-checks.md#logic-remote) covers seven mixer actions and recovery on Logic 11.1.2. The [meter tests](../integrations/logic-mcp/MIXING.md#what-was-checked) cover repeated passes and compressor gain reduction. Logic 10.6.2 coverage is limited to reading and changing plug-in parameters. The shared-reverb and preset workflows also require a listening comparison. A native project bounce includes file destination and output validation beyond the remote command.
 
 ### Parameter preview
 

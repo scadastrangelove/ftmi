@@ -1,6 +1,6 @@
 # FTMI for Logic Pro
 
-Give a music agent access to Logic Pro on this Mac or another Mac on your network. Find out which instrument is playing, inspect its controls, try a MIDI variation and record the result. The standard server exposes **70 MCP tools** over stdio on macOS. The optional in-process bridge is off by default.
+Give a music agent access to Logic Pro on this Mac or another Mac on your network. Find out which instrument is playing, inspect its controls, try a MIDI variation and record the result. The standard server exposes **78 MCP tools** over stdio on macOS. The optional in-process bridge is off by default.
 
 [Set up](#set-up) · [Upgrade](#upgrade-an-existing-connection) · [Pair Mackie Control](MACKIE.md) · [Connect over the network](NETWORK.md) · [See what was tested](#checks-and-limitations)
 
@@ -17,6 +17,7 @@ With Logic closed, you can inspect a saved project, edit MIDI files and render s
 | [Connect Mackie Control](MACKIE.md) | Pair the virtual surface, move faders and pan, then browse and turn effect and instrument controls. |
 | [Instrument A/B](MIDI.md#record-an-ab) | Browse the Library, audition a chord or phrase and capture Logic output to WAV. |
 | [Logic on the network](NETWORK.md) | Browse and preview key commands. On Logic 11, inspect the mixer, check notes, answer dialogs and [run multi-step operations](OPERATIONS.md). |
+| [Mix over the network](MIXING.md) | Inspect inserts, set parameters, route a send, group tracks and measure the same bars several times. |
 | [Inside Logic 10.6.2](BRIDGE.md) | Optional. Send key commands without taking the focus and see what they changed. |
 
 The [FTMI plugin](../../plugin.json) packages [assist-logic](../../skills/assist-logic/SKILL.md) and [humanize-midi](../../skills/humanize-midi/SKILL.md) alongside the two rehearsal skills. The player runs independently.
@@ -77,9 +78,9 @@ For a first read, open a project with a visible Tracks window and stop recording
 
 Update the copy your client launches. From that repository's root, run `integrations/logic-mcp/check.sh` to rebuild the native helpers and test the server. If the Python environment is missing or the lockfile changed, run `integrations/logic-mcp/setup.sh` first.
 
-If your Codex workspace already has a server named `logic`, run `codex mcp get logic` from that workspace. Keep the existing registration and change its command to the absolute path of `FTMI/integrations/logic-mcp/run.sh`. Avoid running two copies against the same control surfaces. Reconnect the client and check `tools/list`. Look for `logic_remote` and the `view` argument on `logic_project`. An older session can keep its cached list until you start a new one.
+If your Codex workspace already has a server named `logic`, run `codex mcp get logic` from that workspace. Keep the existing registration and change its command to the absolute path of `FTMI/integrations/logic-mcp/run.sh`. Avoid running two copies against the same control surfaces. Reconnect the client and check `tools/list`. Look for `logic_remote_measure` with `to_bar` and `times`. The current server lists 78 tools by default and 83 with the optional bridge. An older session can keep its cached list until you start a new one.
 
-The update from 70 to 78 tools adds [mixing over the network](MIXING.md): plug-in parameters, inserts, presets, routing, sends and stacks without opening a window: `logic_remote_plugin_inventory`, `logic_remote_plugin_set`, `logic_remote_plugin_insert`, `logic_remote_plugin_preset`, `logic_remote_routing`, `logic_remote_sends` and `logic_remote_stack`. `logic_remote_measure` plays a passage and reads levels and gain reduction.
+The update from 70 to 78 tools adds [mixing over the network](MIXING.md). Use `logic_remote_plugin_inventory`, `logic_remote_plugin_set`, `logic_remote_plugin_insert` and `logic_remote_plugin_preset` for plug-ins. Adding an insert may show its editor. Use `logic_remote_routing`, `logic_remote_sends` and `logic_remote_stack` to connect strips. [Measure a passage](MIXING.md#levels) with `logic_remote_measure` to compare levels, peaks and gain reduction across repeated runs.
 
 The update from 60 to 70 tools added the [network route](NETWORK.md): `logic_remote`, `logic_remote_state`, `logic_remote_command`, `logic_remote_answer`, `logic_remote_undo`, `logic_remote_pattern`, `logic_remote_notes`, `logic_remote_operation`, `logic_command_inventory` and `logic_command_guide`. Five more tools appear with the optional [bridge](BRIDGE.md) for Logic 10.6.2.
 
