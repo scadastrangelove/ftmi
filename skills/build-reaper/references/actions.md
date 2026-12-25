@@ -1,0 +1,8 @@
+# Optional actions inside an open REAPER
+
+Use **Actions → Show action list → New action → Load ReaScript** for the relevant Lua file in [scripts](../scripts/). Run it in the intended project. Loading an action is a one-time change to REAPER's action list. Neither script saves, plays, quits or requests a plug-in window.
+
+- [inspect.lua](../scripts/inspect.lua) reads the current tab. Look in the REAPER resource directory under `FTMI/inventory-*.tsv` for a new file ending in `complete`. Ignore `.part` files. Check the duration and track GUIDs against the intended project. The rows cover tempo, track mute/solo/folder state, insert names, item positions, lengths, mute/loop state, take counts, active take offsets and rates, audio basenames, MIDI notes and channel events. Track, item and channel numbers start at 1. Times use project seconds. Note rows report start, end, channel, pitch, velocity and mute after the track and item. Loops, inactive takes, routing, envelopes and FX tails need separate listening checks. Keep the report private.
+- [add-gm.lua](../scripts/add-gm.lua) changes the project. Only use it when the musician wants Apple GM on macOS. Stop transport and select the intended `MIDI / ` tracks on a copy. It skips tracks with inserts, empty tracks and non-MIDI takes. It requests DLSMusicDevice in one undo block and leaves mutes alone. Plug-in loading can show a dialog. Re-run the inventory to confirm the inserts. On failure check for partial changes and undo the block if needed.
+
+See the [REAPER ReaScript API](https://www.reaper.fm/sdk/reascript/reascripthelp.html) for the action calls.
