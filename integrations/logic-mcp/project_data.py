@@ -16,6 +16,11 @@ CLOCK = 38400
 ROOT = 4
 HEADER = Struct("<4sHIIII6xQ")  # tag, revision, group, id, child, index, length
 END = bytes.fromhex("f1000000 ffffff3f 00000000 00000000")
+# Observed between audio placements in 10.6.2. No track, file or take references.
+# Match the complete unused row. Other DF records may have different meanings.
+UNPLACED_ROW = bytes.fromhex("df940400000003aa00000000003c0000") + bytes.fromhex(
+    "00000000000000880000000000000000"
+) * 4
 TYPES = {(b"gRuA", 11): 1, (b"lFuA", 11): 1, (b"ivnE", 20): 5,
          (b"karT", 23): 4, (b"qeSM", 23): 2, (b"qSvE", 23): 1, (b"qSvE", 3): 1}
 
@@ -188,6 +193,8 @@ def read(blob, track_count, view, lane=None, offset=0, limit=50):
     shared = defaultdict(set)
     counts = Counter()
     for pos in offsets:
+        if arrangement[pos:pos + 80] == UNPLACED_ROW:
+            continue
         kind = arrangement[pos]
         slot = number(arrangement, pos + 20, "H")
         check(kind in (0x20, 0x24) and arrangement[pos + 23] == 0x89, "region type")

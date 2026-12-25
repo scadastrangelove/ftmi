@@ -28,6 +28,7 @@ async def main():
                     "set_controls","parameter_scan","piano_roll","notes","select_notes","quantize",
                     "humanize","edit_notes","audition","capture_audio","preset_browser",
                     "create_track","insert_plugin","create_region","repeat_region","mix_snapshot","fader_ride","parameter_ride",
+                    "alternative","track_edit","plugin_controls","plugin_automation","strip_edit","bounce","import_audio",
                     "automation_lane","import_midi","mackie","mackie_switch","mackie_mix","mackie_view","mackie_parameters","mackie_turn","sampler_inventory","render_offline","match_instrument","event_list","verify_region","rank_sounds","choose_sound","macro_ride","control_snapshot")}
             async def call(tool, expect_err=False, **args):
                 result=await session.call_tool("logic_"+tool, args)
@@ -44,6 +45,22 @@ async def main():
                         track.append(mido.Message("note_off", note=pitch, time=103))
                     data.save(path)
                     target = dict(window="Test - Tracks", number=1, name="Piano")
+                    schema = next(t.inputSchema for t in tools if t.name=="logic_insert_plugin")
+                    assert "inspector_name" in schema["properties"]
+                    assert "inspector_name" not in schema["required"]
+                    assert "target" in schema["properties"]
+                    await call("insert_plugin", True, strip=target, kind="effect", target="output")
+                    await call("alternative", True, window=target["window"], operation="switch", name="Test")
+                    await call("plugin_controls", True, strip=target, plugin="Test", settings={"x": {} })
+                    await call("strip_edit", True, strip=target, operation="volume_raw", volume_raw=234)
+                    for pts in ([], [{"tick":1,"value":2},{"tick":2}], [{"tick":10},{"tick":10}], [{"tick":0,"value":True}]):
+                        await call("plugin_automation", True, strip=target, plugin="EQ", slot=1, parameter="Cut", points=pts)
+                    await call("import_audio", True, strip=target, path=str(path), tick=0)
+                    await call("bounce", True, strip=target, path=str(path), frames=10)
+                    await call("insert_plugin", True, strip=target, kind="instrument", inspector_name="Inst 1")
+                    await call("insert_plugin", True, strip=target, kind="effect", inspector_name="")
+                    for args in ({"output_gain_db":-13},{"output_gain_db":13},{"mix_percent":-1},{"mix_percent":101}):
+                        await call("compressor", True, **target, side_chain="Internal", **args)
                     await call("import_midi", True, strip=target, path=str(path), apply=True)
                     for points in ([], [dict(tick=0)], [dict(tick=2),dict(tick=1)],
                                    [dict(tick=0,value=127),dict(tick=1)], [dict(tick=-1)],

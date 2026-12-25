@@ -18,7 +18,7 @@ from musical.tools import (
     Result,
 )
 from logicpad.layout import CONTROLS
-from . import mix, region, sound, controls, native, events, sampler
+from . import mastering, mix, region, sound, controls, native, events, sampler
 
 Channel = Annotated[int, Field(strict=True, ge=1, le=16)]
 Goal = Literal["reference", "warm", "bright", "punchy", "sustained"]
@@ -116,6 +116,7 @@ def sweep(pad, window, handle, plan, apply, token):
 
 
 def register(mcp, request, lock, surface):
+    mastering.register(mcp, request, lock)
     native.register(mcp, request, lock)
     events.register(mcp, request, lock)
     sampler.register(mcp, request, lock)
@@ -207,12 +208,20 @@ def register(mcp, request, lock, surface):
         allow_editor: StrictBool = False,
         token: Signature | None = None,
         apply: StrictBool = False,
+        inspector_name: Text | None = None,
+        target: Literal["selected", "output"] = "selected",
     ) -> Result:
-        """Without menu preview then apply to list actual plug-in paths. With menu preview then apply to load one exact path. Use replace for the exact existing instrument. FX uses an empty slot. Apply requires allow_editor and token. May show Logic and run vendor code."""
+        """Use target=output with inspector_name=Stereo Out for the second strip. Preview then apply without menu to list paths or with menu to insert. For effects on renamed tracks, keep strip.name as the header and supply the exact inspector_name from logic_inspector. Use replace for an existing instrument. FX uses an empty slot. Apply requires allow_editor and token. May show Logic and run vendor code."""
+        if target == "output" and inspector_name != "Stereo Out":
+            raise ValueError("Confirm the visible Stereo Out.")
+        if inspector_name is not None and kind != "effect":
+            raise ValueError("A separate Inspector name is supported only for effects.")
         with lock:
             return request(
                 "insert_plugin",
+                target=target,
                 **strip.model_dump(),
+                inspector_name=inspector_name,
                 kind=kind,
                 menu=menu,
                 plugin=replace,

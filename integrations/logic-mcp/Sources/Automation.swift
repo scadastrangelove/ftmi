@@ -10,14 +10,16 @@ struct InputGuard {
         if pointer {events.append(.mouseMoved)}
         return events.allSatisfy{CGEventSource.secondsSinceLastEventType(.combinedSessionState,eventType:$0)>=seconds}
     }
-    init() throws {
-        guard Self.idle(2),NSEvent.pressedMouseButtons==0,
+    private let pointer:Bool
+    init(pointer:Bool=true) throws {
+        self.pointer=pointer
+        guard Self.idle(2,pointer:pointer),NSEvent.pressedMouseButtons==0,
               NSEvent.modifierFlags.intersection([.command,.option,.control,.shift]).isEmpty else {
             throw BridgeError("Keyboard or pointer busy. Keep input idle for two seconds before foreground work.")
         }
     }
     func check() throws {
-        guard Self.idle(ProcessInfo.processInfo.systemUptime-start) else {
+        guard Self.idle(ProcessInfo.processInfo.systemUptime-start,pointer:pointer) else {
             throw BridgeError("Input detected. Check the project and any partial operation before continuing.")
         }
     }
@@ -204,7 +206,7 @@ extension Session {
         if r.apply != true {return reply}
         guard let token=r.token,reply["token"] as? String==token,let points=r.lane,let n=r.number,
               let control=r.control,menuFrames().isEmpty else {throw BridgeError("Stale lane plan. Refresh the preview.")}
-        let input=try InputGuard()
+        let input=try InputGuard(pointer:false)
         let old=try focusForMenu(r)
         defer {restoreFocus(old)}
         guard try lanePlan(r)["token"] as? String==token else {throw BridgeError("Strip or playhead changed.")}
@@ -218,6 +220,7 @@ extension Session {
         var sent=[Int]()
         var observed=[Object]()
         var lastPosition=initial
+        var plainVolume=false
         func confirm(_ position:Int64) throws {
             try input.check()
             try nativeFocus(r)
@@ -227,7 +230,8 @@ extension Session {
                 reply["lane"]=info
                 let allowed=control=="volume_raw" ? ["Main: Volume"]:["Main: Pan","Main: Pan/Balance"]
                 guard info["mode"] as? String=="Read",info["region"] as? Bool==false,
-                      allowed.contains(info["parameter"] as? String ?? "") else {
+                      allowed.contains(info["parameter"] as? String ?? "") ||
+                      (plainVolume && info["parameter"] as? String=="Volume") else {
                     throw BridgeError("Show the requested Main parameter in Track automation, mode Read.")
                 }
             }
@@ -245,6 +249,23 @@ extension Session {
                 try action(automationSwitch())
                 usleep(220000)
                 opened=true
+            }
+            // Legacy Logic abbreviates Main: Volume on a bare audio channel.
+            // Do not open the automation popup on an already selected lane.
+            if write && control=="volume_raw" {
+                let lane=try laneHeader(n)
+                if lane["parameter"] as? String=="Volume",lane["mode"] as? String=="Read",
+                   lane["region"] as? Bool==false {
+                    guard let strip=(try inspector()["inspector_strips"] as? [Object])?.first,
+                          (strip["inserts"] as? [Object])?.isEmpty==true,
+                          (strip["sends"] as? [Object])?.isEmpty==true,
+                          (strip["processing_order"] as? [String])?.isEmpty==true,
+                          ["Mono","Stereo"].contains(strip["format"] as? String ?? "") else {
+                        throw BridgeError("Ambiguous Volume lane. Select Main: Volume on the target channel.")
+                    }
+                    plainVolume=true
+                    reply["bare_volume_lane"]=true
+                }
             }
             if write {
                 for p in points {

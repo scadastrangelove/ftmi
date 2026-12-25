@@ -6,6 +6,10 @@ For writes, preview the exact arguments with `apply=false`. Check the target and
 
 [Verify a region against MIDI](READBACK.md#verify-a-midi-region-against-a-file) after import. A successful drop confirms the region appeared. Compare its notes separately. For offline instrument choices, [rank sampler patches](READBACK.md) against a stem. For an optional mixer display, [connect Mackie Control](MACKIE.md).
 
+## Master a mix
+
+Use the [local mastering workflow](MASTERING.md) for project alternatives, selecting and renaming tracks, plug-in parameters by name, native insert automation, Stereo Out, offline PCM bounces and importing a comparison print.
+
 ## Build a part
 
 | Tool | Purpose |
@@ -17,7 +21,29 @@ For writes, preview the exact arguments with `apply=false`. Check the target and
 
 Plug-in menus and Repeat may briefly bring Logic forward. Only load trusted components. The helper tries to dismiss an identifiable new editor. Check `observed` and `editor` afterwards. Logic can abbreviate plug-in names. An unknown dialog or ambiguous label needs inspection.
 
+### Check a summing stack
+
+Read `logic_inspector` after selecting one child. On English Logic 10.6.2 a typical child exposes `output="Bus 5"`. The receiving aux can expose `input="Bus 5"` and `output="Stereo Output"`. Check both ends. Unrecognized button layouts and custom labels can leave these fields absent. A send is a separate path. Confirm stack membership after saving with `logic_project(view="tracks")`.
+
+The header and mixer strip can have independent names after AAF import. When they differ, get the header from `logic_tracks` and the selected strip from `logic_inspector.inspector_strips[0]`. Preview an effect request like this one, using the actual project and names.
+
+```json
+{
+  "strip": {"window":"Band - Tracks","number":2,"name":"Kick In"},
+  "inspector_name":"Audio 1",
+  "kind":"effect",
+  "allow_editor":true,
+  "query":"Channel EQ"
+}
+```
+
+Apply with the preview token to read available paths. For insertion, specify the exact menu path with its format, preview again, check both names and apply that preview. The helper checks both identities again before the final menu choice. Omitting `inspector_name` keeps the same-name requirement. Instrument replacement still requires the original identity checks.
+
+Creating and wiring summing stacks still needs a separate local route. For Auto Gain and reverb dry/wet inspect the actual menu or dial rows with `logic_plugin_controls`. See [local mastering](MASTERING.md) for WAV import and verified offline bounce. A project copy preserves the routing and inserts that mixer snapshots omit.
+
 ### Import a MIDI performance
+
+**Watch the first rest.** `source.first_note_tick` is measured in the original `source.ppq`. When the file represents a complete arrangement, compare events to project zero. The drop only verifies the region. Logic can round away whole bars of leading silence or keep a pickup before the region boundary. After saving, use `logic_project` with `view="notes"` and the saved lane, following all pages. Compare the multiset of absolute start, length, pitch, velocity and channel with the original MIDI at 960 PPQ. Use the actual project origin when the file is a fragment. A single uniform whole-bar difference with all other fields equal calls for moving the one selected region on the working copy. Verify the meter at both ends first. Check again after saving. Never correct a nonuniform error with a global offset.
 
 Select one empty software instrument track with a patch loaded. Show the Inspector, hide automation, put the playhead on a visible bar line and stop Logic. Preview `logic_import_midi` with your actual strip and absolute file path.
 
@@ -56,6 +82,8 @@ These positions are bars 12, 24 and 36 in 4/4. Use 1–16 strictly increasing po
 Preview first, then supply `token` and `apply=true`. The helper seeks to each tick and invokes **Mix → Create Track Automation → Create 1 Automation Point for Visible Parameter**. Existing curves may change. Omit `value` on every point to sample the fader without inserting points. Sampling also requires a preview, foreground access and confirmation because it moves the playhead. The position dialog supports whole ticks. Restoring a stopped cursor can lose a fraction of a tick.
 
 Check `points_sent`, `observed`, `verified`, `regions_checked`, `regions_unchanged`, `view_restored` and `playhead_restored`. Verification compares fader values at requested positions. It does not enumerate all points or save the project. During interrupted tests a selected region disappeared. Keep input idle and work on a copy. A focus change, input or timeout can leave a partial edit. Check the region and automation before continuing. There is no automatic rollback.
+
+Logic Pro X 10.6.2 can label an existing volume lane simply `Volume`. The helper accepts that label for a track in Read mode with a mono or stereo strip, empty inserts, no processing chain and no sends. Check `bare_volume_lane` in the reply. A plug-in or send can have its own volume. If the target is ambiguous, select `Main: Volume` explicitly. Pointer motion alone is tolerated during this tool. Key presses, mouse clicks and scrolling can interrupt it.
 
 **Local validation on Logic Pro X 10.6.2.** The Heavy arrangement of Gulyayu supplied the bass part. After a notes-only import, saving and reopening the test copy, all 532 pitches, start ticks and lengths matched the source. The volume lane read −4.4, −2.4 and −4.8 dB at the three positions above. A version containing program and controller changes returned a constant +0.7 dB in that session.
 

@@ -570,6 +570,9 @@ class RemoteTests(unittest.TestCase):
         self.assertEqual((asks["dialog"]["AlertText"], asks["dialog"]["Buttons"]), ("There are regions.", ["Delete", "Cancel"]))
         self.assertNotIn(765, {n for (v, r, n) in inventory.statuses()})
         self.logic.received.clear()
+        with patch.object(session.Session, "silent", True):
+            self.assertEqual(self.remote.status()["dialog"], asks["dialog"])
+        self.assertEqual(self.logic.received, [])
         with self.assertRaises(ValueError) as waiting:
             self.remote.command("Play", apply=True)
         self.assertIn("asking its user", str(waiting.exception))
@@ -584,6 +587,7 @@ class RemoteTests(unittest.TestCase):
         self.assertEqual(self.logic.pressed, [])
         done = self.remote.answer("Cancel", preview["token"], True)
         self.assertEqual((done["verified"], done["next_question"], self.logic.pressed), (True, None, [2]))  # the empty place counts
+        self.assertNotIn("dialog", self.remote.status())
         self.assertTrue(self.remote.command("Stop", apply=True)["taken"])
         with self.assertRaisesRegex(ValueError, "asked nothing"):  # Logic would keep the number for its next question
             self.remote.answer("Cancel")

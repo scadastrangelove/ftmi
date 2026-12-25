@@ -3,14 +3,14 @@ import Foundation
 
 // Logic's Controls view has named rows and real engineering units. The sliders
 // use discrete, sometimes nonlinear steps. Read the actual display after writes.
-private func pressControl(_ node: AX) throws {
+func pressControl(_ node: AX) throws {
     let status=AXUIElementPerformAction(node,"AXPress" as CFString)
     guard status == .success
     else { throw BridgeError("Logic refused \(status.rawValue): \(label(node)).") }
     usleep(30000)
 }
 
-private func switchView(_ window: AX, _ target: String) throws {
+func switchView(_ window: AX, _ target: String) throws {
     let view=try one(elements(window).filter{role($0)=="AXMenuButton" && desc($0)=="view"},"View")
     try pressControl(view)
     let menu=try one(elements(view).filter{role($0)=="AXMenu"},"View menu")
@@ -47,7 +47,7 @@ func parameterName(_ node:AX) -> String {
     return (name.isEmpty ? label(node) : name).trimmingCharacters(in:CharacterSet(charactersIn:": "))
 }
 
-private struct Dial {
+struct Dial {
     let slider:AX, display:AX
     init(_ parts:[AX]) throws {
         guard parts.count==3,role(parts[1])=="AXGroup",role(parts[2])=="AXSlider",
@@ -59,7 +59,7 @@ private struct Dial {
     }
     func read() throws -> (Int,Double) {
         let text=stringAttr(display,"AXValueDescription")
-        guard let value=Double(text.prefix(while:{"-0123456789.".contains($0)})),value.isFinite,
+        guard let value=Double(text.prefix(while:{"+-0123456789.".contains($0)})),value.isFinite,
               let raw=rawNumber(slider)?.intValue else {throw BridgeError("Cannot read knob in physical units.")}
         return (raw,value)
     }
@@ -101,11 +101,12 @@ extension Session {
         guard let expected=request.window,let n=request.number,let name=request.name,
               let source=request.side_chain,!source.isEmpty else {throw BridgeError("Missing Compressor target.")}
         let plugin=request.plugin ?? "Compressor", nova=plugin=="TDR Nova"
-        guard (nova && request.detector==nil && request.auto_release==nil) ||
+        guard (nova && request.detector==nil && request.auto_release==nil &&
+               request.output_gain_db==nil && request.mix_percent==nil) ||
               (plugin=="Compressor" && request.frequency_hz==nil && request.q==nil)
         else {throw BridgeError("Invalid controls for this plug-in.")}
         typealias Spec=(String,String,Double?,ClosedRange<Double>,Double)
-        let specs:[Spec] = nova ? [
+        var specs:[Spec] = nova ? [
             ("Band 1 Threshold","threshold_db",request.threshold_db,-50...0,0.2),
             ("Band 1 Ratio","ratio",request.ratio,1...10,0.1),
             ("Band 1 Attack","attack_ms",request.attack_ms,0...100,1),
@@ -116,7 +117,10 @@ extension Session {
             ("Ratio","ratio",request.ratio,1...10,0.2),
             ("Attack","attack_ms",request.attack_ms,0...100,1),
             ("Release","release_ms",request.release_ms,5...1000,max(2,(request.release_ms ?? 0)*0.05))]
-        guard specs.allSatisfy({$0.3.contains($0.2 ?? $0.3.lowerBound)}),
+        let output:[Spec] = nova ? [] : [
+            ("Output Gain","output_gain_db",request.output_gain_db,-12...12,0.26),
+            ("Mix","mix_percent",request.mix_percent,0...100,0.26)]
+        guard (specs+output).allSatisfy({$0.3.contains($0.2 ?? $0.3.lowerBound)}),
               ["PEAK","RMS"].contains(request.detector ?? "RMS") else {throw BridgeError("Invalid compressor setting.")}
         let apply=request.apply==true
         let headers=try one(groups(in:panel,named:"tracks header"),"headers")
@@ -182,6 +186,13 @@ extension Session {
             let found=controls[key] ?? []
             guard found.count==1 else {throw BridgeError("Missing or ambiguous Compressor control: "+key)}
             return found[0]
+        }
+        // Some earlier models omit these rows. Leave existing calls usable and
+        // require an unambiguous readable dial before any requested write.
+        for spec in output {
+            if spec.2 != nil || (try? Dial(row(spec.0)).read()) != nil {
+                specs.append(spec)
+            }
         }
         let dials=try specs.map{try Dial(row($0.0))}
         let auto:AX?=nova ? nil : try row("Auto Release")[1]

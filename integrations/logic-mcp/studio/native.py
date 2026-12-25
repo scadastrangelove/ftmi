@@ -42,6 +42,7 @@ def performance(path, track, notes_only=False):
         name += " notes"
     out = staged.add_track(name)
     pending = notes = removed = ticks = 0
+    first_note = None
     channels = set()
     controllers = set()
     programs = filtered = 0
@@ -60,6 +61,8 @@ def performance(path, track, notes_only=False):
             filtered += 1
             continue
         if msg.type == "note_on" and msg.velocity:
+            if first_note is None:
+                first_note = ticks + pending
             notes += 1
         channels.add(msg.channel + 1)
         ticks += pending
@@ -77,6 +80,12 @@ def performance(path, track, notes_only=False):
         source_tracks=len(original.tracks),
         channels=sorted(channels),
         ppq=original.ticks_per_beat,
+        first_note_tick=first_note,
+        timing_check=(
+            "The source starts with a rest. Logic may trim whole bars on import. "
+            "Check saved absolute note ticks against the intended project origin."
+            if first_note else "Check note timing separately from region placement."
+        ),
         last_event_tick=ticks,
         notes=notes,
         notes_only=notes_only,
@@ -150,4 +159,4 @@ def register(mcp, request, lock):
                     result = request("import_midi", path=str(file), **kwargs)
             else:
                 result = request("import_midi", **kwargs)
-        return dict(result, source=info)
+        return dict(result, source=info, notes_verified=False)

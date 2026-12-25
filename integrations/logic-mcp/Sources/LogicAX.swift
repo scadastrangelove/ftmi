@@ -107,6 +107,11 @@ func stackButton(_ el: AX) -> Bool {
     role(el)=="AXButton" && stringAttr(el,"AXHelp").hasPrefix("Track Stack disclosure")
 }
 
+func screenLocked() -> Bool {
+    let session=CGSessionCopyCurrentDictionary() as? [String:Any]
+    return session?["CGSSessionScreenIsLocked"] as? Bool == true
+}
+
 struct Session {
     let root: AX
     let win: AX
@@ -117,6 +122,9 @@ struct Session {
     init() throws {
         let app=try logicRoot()
         guard let w=child(app,"AXMainWindow"), stringAttr(w,"AXSubrole") == "AXStandardWindow" else {
+            if screenLocked() {
+                throw BridgeError("The Mac is locked. After unlocking, recheck the project and any pending edit before retrying.")
+            }
             throw BridgeError("Logic has no main project window. Open the Tracks window.")
         }
         let name=attr(w,"AXTitle") as? String ?? ""
@@ -245,7 +253,7 @@ struct Session {
             var data:Object=["name":desc(strip)]
             var fx=[Object](), sends=[Object]()
             let controls=elements(strip)
-            for control in controls {
+            for (index,control) in controls.enumerated() {
                 let name=desc(control)
                 if ["mute","solo","record","monitoring","dim"].contains(name) {data[name]=state(control)}
                 if role(control)=="AXButton" {
@@ -254,6 +262,14 @@ struct Session {
                         if !text.isEmpty {data[name=="peak" ? "peak_display" : "reduction_display"]=text}
                     }
                     if name=="Stereo Output" || name=="No Output" || name.hasPrefix("Output ") {data["output"]=name}
+                    // The same Bus label can be a child output or an aux input.
+                    // Logic 10.6.2 exposes these next to different controls.
+                    // Sends are AXGroups and must not be mistaken for either.
+                    if name.hasPrefix("Bus "),let bus=Int(name.dropFirst(4)),bus>0,index>0 {
+                        let previous=desc(controls[index-1])
+                        if previous=="group" {data["output"]=name}
+                        if previous=="channel mode" {data["input"]=name}
+                    }
                     if name=="channel mode" {data["format"]=displayValue(control)}
                     if name.hasPrefix("library indicator, "), state(control)==true {
                         let key=String(name.dropFirst("library indicator, ".count))
@@ -273,6 +289,7 @@ struct Session {
                     else if name.lowercased().hasPrefix("bus ") {sends.append(item)}
                 }
             }
+            data["processing_order"]=signalOrder(strip).map(desc)
             data["inserts"]=fx
             data["sends"]=sends
             return data

@@ -27,7 +27,7 @@ def name(data, pos, text):
     data[pos+2:pos+2+len(encoded)] = encoded
 
 
-def fixture(channel=12, kind=0x90, frame=10, stamp=1000):
+def fixture(channel=12, kind=0x90, frame=10, stamp=1000, extra=b""):
     end = struct.pack("<4I", 0xf1, 0x3fffffff, 0, 0)
     song = bytearray(512)
     put(song, 432, 34560)
@@ -78,7 +78,7 @@ def fixture(channel=12, kind=0x90, frame=10, stamp=1000):
             placed[pos + 3] = 128
             put(placed, pos + 40, 7)
             put(placed, pos + 44, 16)
-    data += block(b"EvSq", 1, 23, 4, placed + end)
+    data += block(b"EvSq", 1, 23, 4, placed[:80] + extra + placed[80:] + end)
     seq = bytearray(304)
     name(seq, 16, "Guide")
     put(seq, -70, 12)
@@ -95,6 +95,14 @@ def fixture(channel=12, kind=0x90, frame=10, stamp=1000):
 
 
 class SavedProject(unittest.TestCase):
+    def test_skip_only_exact_unused_rows_and_keep_source_indices(self):
+        import project_data
+        unused = bytes.fromhex("df940400000003aa00000000003c0000") + (bytes(7) + b"\x88" + bytes(8)) * 4
+        page = project_data.read(fixture(extra=unused), 2, "regions")
+        self.assertEqual([r["region"] for r in page["items"]], [1, 3, 4])
+        with self.assertRaisesRegex(ValueError, "region type"):
+            project_data.read(fixture(extra=unused[:-1] + b"\x01"), 2, "regions")
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

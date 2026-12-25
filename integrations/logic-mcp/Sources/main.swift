@@ -12,6 +12,7 @@ struct Request: Decodable {
     var apply:Bool?
     var allow_editor:Bool?
     var side_chain:String?
+    var inspector_name:String?
     var plugin:String?
     var kind:String?
     var menu:[String]?
@@ -26,11 +27,23 @@ struct Request: Decodable {
     var frequency_hz:Double?
     var q:Double?
     var threshold_db:Double?
+    var output_gain_db:Double?
+    var mix_percent:Double?
     var ratio:Double?
     var attack_ms:Double?
     var release_ms:Double?
     var auto_release:Bool?
     var detector:String?
+    var insert_index:Int?
+    var target:String?
+    var curve:[PluginPoint]?
+    var destination:String?
+    var save_current:Bool?
+    var stamp:String?
+    var channels:Int?
+    var frames:Int?
+    var rate:Int?
+    var depth:Int?
 }
 
 func perform(_ r:Request) throws -> Object {
@@ -42,6 +55,8 @@ func perform(_ r:Request) throws -> Object {
           (1...100000).contains(r.number ?? 1) else {throw BridgeError("Invalid range.")}
     let s=try Session()
     switch r.action {
+    case "plugin_controls","plugin_automation","strip_edit":return try s.mixOperation(r)
+    case "alternative","track_edit","bounce","import_audio":return try s.projectOperation(r)
     case "insert_plugin":return try s.insertPlugin(r)
     case "repeat_region":return try s.repeatRegion(r)
     case "create_track":return try s.createTrack(r)

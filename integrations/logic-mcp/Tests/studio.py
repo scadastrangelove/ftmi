@@ -6,14 +6,16 @@ import struct
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from threading import RLock
 import wave
 
 import mido
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from studio import mix, controls, region, sound
-from studio.tools import sweep
+from studio import mix, controls, region, sound, mastering
+from studio.tools import register, sweep
+from musical.tools import Strip
 from Tests.pad import Wire, Project, W
 from logicpad import Surface
 
@@ -57,6 +59,121 @@ class Fake:
 
 
 class Tests(unittest.TestCase):
+    def master_tools(self, request):
+        api = Mock()
+        handlers = {}
+        api.tool.return_value = lambda fn: handlers.setdefault(fn.__name__, fn)
+        mastering.register(api, request, RLock())
+        return handlers
+
+    def test_native_plugin_curve(self):
+        request = Mock(return_value={})
+        tools = self.master_tools(request)
+        strip = Strip(window=W, number=13, name="Keys")
+        curve = tools["logic_plugin_automation"]
+        args = dict(strip=strip, plugin="Channel EQ", slot=3, parameter="Peak 3 Gain", insert_index=3)
+        data = [mastering.Point(tick=i, value=v) for i, v in [(300,0), (600,-2.7), (900,0)]]
+        curve(**args, points=data)
+        self.assertEqual(request.call_args.args, ("plugin_automation",))
+        payload = request.call_args.kwargs
+        self.assertEqual(payload["curve"][1], {"tick":600,"value":-2.7})
+        self.assertEqual(payload["menu"], ["3 Channel EQ","Peak 3 Gain"])
+        self.assertFalse(payload["apply"])
+        for pts in (data[::-1], data + [mastering.Point(tick=1200)], data + [data[-1]]):
+            with self.assertRaises(ValueError):
+                curve(**args, points=pts)
+        with self.assertRaises(ValueError):
+            curve(**args, points=data, apply=True, token="a"*64)
+        with self.assertRaises(ValueError):
+            curve(**dict(args, slot=1), points=data)
+        with self.assertRaises(ValueError):
+            tools["logic_strip_edit"](strip,"remove",target="output",plugin="EQ")
+        with self.assertRaises(ValueError):
+            tools["logic_alternative"](W,"new","B")
+        self.assertEqual(request.call_count, 1)
+        tools["logic_plugin_controls"](strip, "Compressor", target="output", inspector_name="Stereo Out",
+                                       settings={"Mix":80, "Auto Release":True, "Auto Gain":"Off"})
+        self.assertEqual(request.call_args.kwargs["target"], "output")
+        self.assertEqual(request.call_args.kwargs["name"], "Keys")
+
+    def test_seek_and_locator_readback(self):
+        request = Mock(return_value={})
+        tools = self.master_tools(request)
+        strip = Strip(window=W, number=8, name="Bass")
+        edit = tools["logic_track_edit"]
+        for op, tick in [("seek", None), ("select", 0), ("hide_automation", 960)]:
+            with self.assertRaises(ValueError):
+                edit(strip, op, tick=tick)
+        request.assert_not_called()
+        edit(strip, "seek", tick=0)
+        self.assertEqual(request.call_args.kwargs["value"], 0)
+        self.assertEqual(request.call_args.kwargs["kind"], "seek")
+        self.assertFalse(request.call_args.kwargs["apply"])
+        tools["logic_alternative"](W, "right_locator")
+        self.assertEqual(request.call_args.kwargs["kind"], "right_locator")
+        self.assertFalse(request.call_args.kwargs["save_current"])
+
+    def test_import_audio_muted_readback(self):
+        path = self.root / "Print.wav"
+        with wave.open(str(path), "wb") as w:
+            w.setparams((2, 3, 48000, 0, "NONE", ""))
+            w.writeframes(bytes(48))
+        strip = Strip(window=W, number=5, name="Audio 5")
+        for label, expected in [("Print, muted", "region_marked_muted"), ("Other, muted", "readback")]:
+            request = Mock(return_value=dict(
+                applied=True, verified=False, result="readback", observed={"description": label},
+            ))
+            result = self.master_tools(request)["logic_import_audio"](
+                strip, str(path), 0, foreground=True, apply=True, token="b"*64,
+            )
+            request.assert_called_once()
+            self.assertEqual(result["result"], expected)
+            self.assertFalse(result["verified"])
+            if expected == "region_marked_muted":
+                self.assertIn("Do not import again", result["guidance"])
+
+    def test_bounce_pcm(self):
+        path = self.root / "result.wav"
+        def capture(_, **kw):
+            with wave.open(str(path), "wb") as w:
+                w.setparams((2,3,48000,0,"NONE",""))
+                w.writeframes(bytes(48))
+            return {"applied":True}
+        tools = self.master_tools(capture)
+        strip = Strip(window=W, number=1, name="Drums")
+        opts = dict(foreground=True,apply=True,token="b"*64)
+        for count in (8,7):
+            result = tools["logic_bounce"](strip, str(path), count, **opts)
+            self.assertEqual(result["verified"], count==8)
+            self.assertEqual(result["audio"]["frames"],8)
+            with self.assertRaises(ValueError):
+                tools["logic_bounce"](strip, str(path), count, **opts)
+            path.unlink()
+        path.write_bytes(b"RIFF"+struct.pack("<I",200)+b"WAVE")
+        with self.assertRaises(ValueError):
+            mastering.wave_info(path)
+
+    def test_insert_keeps_header_and_inspector_separate(self):
+        handlers = {}
+        api = Mock()
+        def capture(fn):
+            handlers[fn.__name__] = fn
+            return fn
+        api.tool.return_value = capture
+        request = Mock(return_value={})
+        register(api, request, RLock(), Mock())
+        insert = handlers["logic_insert_plugin"]
+        track = Strip(window=W, number=2, name="Kick In")
+        insert(track, "effect")
+        self.assertIsNone(request.call_args.kwargs["inspector_name"])
+        insert(track, "effect", inspector_name="Audio 1")
+        args = request.call_args.kwargs
+        self.assertEqual((args["number"], args["name"], args["inspector_name"]), (2, "Kick In", "Audio 1"))
+        self.assertFalse(args["apply"] or args["allow_editor"])
+        with self.assertRaises(ValueError):
+            insert(track, "instrument", inspector_name="Audio 1")
+        self.assertEqual(request.call_count, 2)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -265,6 +382,8 @@ class NativeTests(unittest.TestCase):
             song.save(file)
             original = file.read_bytes()
             merged, info = performance(str(file), None)
+            self.assertEqual(info["first_note_tick"], 160)
+            self.assertIn("whole bars", info["timing_check"])
             self.assertEqual((info["notes"], info["channels"], info["ppq"]), (2, [1, 2], 480))
             data, single = performance(str(file), 2)
             self.assertNotEqual(info["staged_signature"], single["staged_signature"])

@@ -20,7 +20,7 @@ Logic omits the project name. Use the requested Mac and project, the track list 
 | Tool | What it does |
 | --- | --- |
 | `logic_remote` | List the Logics on the network, connect to one or disconnect |
-| `logic_remote_state` | Transport, undo names and selected track. Sections add tracks, regions with bars and selection (Logic 11), the mixer (Logic 11), or inputs, outputs and plug-ins |
+| `logic_remote_state` | Transport, undo names and selected track. The default summary also includes `dialog` while a question from Logic is open, including on a silent connection. Sections add tracks, regions with bars and selection (Logic 11), the mixer, or inputs, outputs and plug-ins |
 | `logic_remote_notes` | The notes of one track's MIDI regions (Logic 11): bar, beat, pitch, velocity and length |
 | `logic_remote_command` | Preview or send one key command by number or exact name. A refusal comes with Logic's own reason |
 | `logic_remote_answer` | Presses a button of a question Logic asked in this session. Preview first, then the token. What the answer let happen can be taken back with `logic_remote_undo`. Logic may put the same question twice in a row: read the result, a new question has its own token |

@@ -67,6 +67,19 @@ class GuardTests(unittest.TestCase):
             self.assertFalse(args["apply"])
             self.assertEqual(args["threshold_db"],-19)
             self.assertIsNone(args["auto_release"])
+            self.assertIsNone(args["output_gain_db"])
+            self.assertIsNone(args["mix_percent"])
+
+    def test_compressor_output_controls(self):
+        with patch.object(server, "request", return_value={}) as req:
+            server.logic_compressor("Session",1,"Bass","Internal",output_gain_db=1.5,mix_percent=0)
+            self.assertEqual(req.call_args.kwargs["output_gain_db"],1.5)
+            self.assertEqual(req.call_args.kwargs["mix_percent"],0)
+            self.assertFalse(req.call_args.kwargs["apply"])
+            for args in ({"mix_percent":0},{"output_gain_db":0}):
+                with self.assertRaises(ValueError):
+                    server.logic_compressor("Session",1,"Bass","Audio 40",plugin="TDR Nova",**args)
+            self.assertEqual(req.call_count,1)
 
     def test_plugin_snapshot_is_read_only(self):
         with patch.object(server, "request", return_value={"editors":[]}) as req:

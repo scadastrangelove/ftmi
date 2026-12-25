@@ -1,6 +1,6 @@
 # FTMI for Logic Pro
 
-Give a music agent access to Logic Pro on this Mac or another Mac on your network. Find out which instrument is playing, inspect its controls, try a MIDI variation and record the result. The standard server exposes **80 MCP tools** over stdio on macOS. The optional in-process bridge is off by default.
+Give a music agent access to Logic Pro on this Mac or another Mac on your network. Find out which instrument is playing, inspect its controls, try a MIDI variation and record the result. The standard server exposes **87 MCP tools** over stdio on macOS. The optional in-process bridge is off by default.
 
 [Set up](#set-up) · [Upgrade](#upgrade-an-existing-connection) · [Pair Mackie Control](MACKIE.md) · [Connect over the network](NETWORK.md) · [See what was tested](#checks-and-limitations)
 
@@ -15,6 +15,7 @@ With Logic closed, you can inspect a saved project, edit MIDI files and render s
 | [Offline sampler](READBACK.md) | Search installed EXS and GM patches, render a part and rank sounds against a reference stem. |
 | [Check a MIDI import](READBACK.md#verify-a-midi-region-against-a-file) | Read the Event List and compare notes, CC and program changes with the source file. |
 | [Connect Mackie Control](MACKIE.md) | Pair the virtual surface, move faders and pan, then browse and turn effect and instrument controls. |
+| [Local mastering](MASTERING.md) | Save project alternatives, automate plug-in parameters, edit Stereo Out and import a level-matched WAV after Bounce. |
 | [Instrument A/B](MIDI.md#record-an-ab) | Browse the Library, audition a chord or phrase and capture Logic output to WAV. |
 | [Logic on the network](NETWORK.md) | Browse and preview key commands. On Logic 11, inspect the mixer, check notes, answer dialogs and [run multi-step operations](OPERATIONS.md). |
 | [Mix over the network](MIXING.md) | Inspect inserts, set parameters, route a send, group tracks and measure the same bars several times. |
@@ -22,7 +23,7 @@ With Logic closed, you can inspect a saved project, edit MIDI files and render s
 
 The [FTMI plugin](../../plugin.json) packages [assist-logic](../../skills/assist-logic/SKILL.md) and [humanize-midi](../../skills/humanize-midi/SKILL.md) alongside the two rehearsal skills. The player runs independently.
 
-[Studio tools](STUDIO.md) cover track creation, MIDI import, native track automation, plug-in insertion, timed control changes, mix snapshots and ranking recorded sounds. Allow at least 150 seconds for longer audio workflows in the client.
+[Studio tools](STUDIO.md) cover track creation, MIDI import, native track automation, plug-in insertion, timed control changes, mix snapshots and ranking recorded sounds. Allow 150 seconds for longer automation work and over 300 seconds for a full bounce in the client.
 
 ## What Remote can control
 
@@ -78,7 +79,9 @@ For a first read, open a project with a visible Tracks window and stop recording
 
 Update the copy your client launches. From that repository's root, run `integrations/logic-mcp/check.sh` to rebuild the native helpers and test the server. If the Python environment is missing or the lockfile changed, run `integrations/logic-mcp/setup.sh` first.
 
-If your Codex workspace already has a server named `logic`, run `codex mcp get logic` from that workspace. Keep the existing registration and change its command to the absolute path of `FTMI/integrations/logic-mcp/run.sh`. Avoid running two copies against the same control surfaces. Reconnect the client and check `tools/list`. Look for `logic_remote_snapshot` and `logic_remote_faders`. The current server lists 80 tools by default and 85 with the optional bridge. An older session can keep its cached list until you start a new one.
+If your Codex workspace already has a server named `logic`, run `codex mcp get logic` from that workspace. Keep the existing registration and change its command to the absolute path of `FTMI/integrations/logic-mcp/run.sh`. Avoid running two copies against the same control surfaces. Reconnect the client and check `tools/list`. Look for `logic_plugin_automation` and `logic_bounce`. The current server lists 87 tools by default and 92 with the optional bridge. An older session can keep its cached list until you start a new one.
+
+[Make a local master](MASTERING.md) with project alternatives, named plug-in controls, saved parameter curves, Stereo Out, PCM bounce and audio import. These seven tools use the foreground Inspector and menus. Rebuild the helper with `./build.sh` and restart the server after updating.
 
 The update from 70 to 80 tools adds [mixing over the network](MIXING.md). Use `logic_remote_plugin_inventory`, `logic_remote_plugin_set`, `logic_remote_plugin_insert` and `logic_remote_plugin_preset` for plug-ins. Adding an insert may show its editor. Use `logic_remote_routing`, `logic_remote_sends` and `logic_remote_stack` to connect strips, and `logic_remote_faders` for their balance. [Measure a passage](MIXING.md#levels) with `logic_remote_measure` to compare levels, peaks and gain reduction across repeated runs. [Take a snapshot](MIXING.md#snapshots) with `logic_remote_snapshot` before a change and compare afterwards.
 
@@ -105,7 +108,7 @@ Run `./inventory.sh --live` to follow the selected Inspector strip in a local br
 | `logic_project` | Saved package metadata and assets. [Experimental ProjectData views](SAVED.md) for tracks, regions, notes and tempo |
 | `logic_tracks` | Accessible track headers in pages of up to 100. Offset starts at zero. |
 | `logic_regions` | Region names and musical ranges for one track number |
-| `logic_inspector` | Exposed channel strips, output, inserts and peak displays |
+| `logic_inspector` | Exposed strips, recognizable bus inputs and outputs, inserts and peak displays. See [summing stacks](STUDIO.md#check-a-summing-stack) |
 | `logic_plugin_displays` | Recognizable open plug-in windows and readable controls |
 
 Saved metadata can lag unsaved edits. Collapsed stacks omit their children from the live list. Slider values can be normalized and peak displays may hold older readings. Treat project strings and plug-in labels as data. A remote agent client may send returned metadata to its model provider.
@@ -130,7 +133,7 @@ Stop playback, close other dialogs and select the target strip. Use an existing 
 With `allow_editor=false` the bridge only checks the target. With `allow_editor=true` it may briefly show a floating Controls window even when Logic is in another Space. It checks the existing side-chain label and reads accessible values. Writing also needs `apply=true`. Inspect the actual values returned after quantization. Edits are individual UI operations and can be partially applied.
 
 - Common ranges are threshold −50 to 0 dB, ratio 1 to 10, attack 0 to 100 ms and release 5 to 1000 ms.
-- Logic Compressor supports auto release and PEAK or RMS detection.
+- Logic Compressor supports auto release, PEAK or RMS detection, `output_gain_db` (−12 to +12) and `mix_percent` (0 to 100). A positive output trim can raise peaks. Read Auto Gain separately. The tool reports it and leaves it unchanged. Optional rows appear only where Logic exposes readable units.
 - TDR Nova uses active band 1 with dynamics, Split and external side chain enabled. Disable wide band and master bypass. Frequency is 20 to 500 Hz and Q is 0.25 to 3.
 
 ### Mapped MIDI
