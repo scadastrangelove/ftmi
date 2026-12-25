@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FTMI · Stem check</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;width:min(1020px,94%);background:#0b0e12;color:#f3f5f6;font:16px/1.5 system-ui,sans-serif;--mint:#58eed5;--dim:#b3bfc9;--line:#303943;--orange:#ff916e;--mono:ui-monospace,Menlo,monospace}
+header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{font:12px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:20px 0;border-bottom:1px solid var(--line);color:var(--dim)}
+header b{font:bold italic 23px system-ui;color:var(--mint);letter-spacing:-.04em}h1{font-size:clamp(32px,5.4vw,60px);letter-spacing:-.06em;line-height:1.04;margin:30px 0 12px}
+h2{font-size:20px;letter-spacing:-.03em}p{color:var(--dim);margin:7px 0 14px}button{border:1px solid #49535c;background:#171e26;color:white;border-radius:6px;min-height:38px;cursor:pointer;font:600 13px var(--mono);padding:8px 13px}
+button:hover{border-color:var(--mint)}button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#loops{display:flex;gap:6px;flex-wrap:wrap;margin:21px 0 14px}
+#play,button[aria-pressed=true]{color:#091417;background:var(--mint);border-color:var(--mint)}
+#play{min-width:106px;min-height:46px;font-size:15px}#panel{border:1px solid #374450;background:#131820;border-radius:12px;padding:20px;overflow:hidden}
+#position{flex:1;min-width:90px}input{accent-color:var(--mint);cursor:pointer}time,#info,.reading,.gain,small{font:12px var(--mono);color:var(--dim)}
+#info{margin-top:16px;color:var(--mint);line-height:1.6}
+.line{display:grid;grid-template-columns: minmax(110px,1.3fr) 40px 40px minmax(80px,1fr) 64px 93px 96px;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.line input{width:100%;margin:0}.line b{font-size:15px;font-weight:600;overflow-wrap:anywhere}.line button{padding:5px}
+.line button[aria-pressed=true].mute{background:var(--orange);border-color:var(--orange)}
+.line .reading,.line .gain{text-align:right;font-size:13px}.line .diff{color:var(--orange)}
+.legend{margin-top:12px;align-items:end;color:var(--dim);font:11px/1.35 var(--mono);text-transform:uppercase;text-align:right}.legend div:first-child{text-align:left}
+.line.off b,.line.off input{opacity:.45}#instructions{margin:14px 0 0;font-size:14px}
+#note{margin:24px 0;padding-left:17px;border-left:3px solid var(--mint);max-width:800px;font-size:17px;color:#e3e7ec}
+details{border-top:1px solid var(--line);padding:16px 0;margin-top:22px;font-size:15px;max-width:850px}summary{cursor:pointer}#err{color:var(--orange)}
+@media(max-width:720px){body{font-size:14px}header{font-size:10px}#panel{padding:14px}.line{grid-template-columns:1fr 36px 36px 1fr 52px;gap:7px 5px}
+.line b{font-size:13px}.line .gain{font-size:11px}.line .reading{text-align:left;grid-column:span 2;font-size:11px}.line .diff{grid-column:span 3;text-align:right}.line .reading:before{content:attr(data-caption)}.legend{display:none}.row{gap:7px}#play{min-width:80px}#position{min-width:70px}#note{font-size:15px}}
+[hidden],.trials .mix-only{display:none!important}
+#target{margin:0 0 16px;font-size:clamp(18px,3vw,24px);overflow-wrap:anywhere}
+#buttons{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 12px}
+#buttons button{min-height:44px}
+#position{min-width:70px}
+#reading{font:13px/1.6 var(--mono);color:var(--dim)}
+.trials #info{margin:0 0 4px;letter-spacing:.08em;text-transform:uppercase}
+.trials #note{margin:18px 0 8px}
+.trials h1{overflow-wrap:anywhere}
+</style></head>
+<body><header><b>FTMI://</b><span>Soundcheck &nbsp; / &nbsp; Multitrack</span></header>
+<h1 id="title"></h1><p id="intro">Play the sum, mute a part, then solo it. Switch between your settings and the original balance without losing the beat.</p>
+<div id="loops" role="group" aria-label="Select ten-second loop"></div>
+<div id="panel">
+<div id="info"></div>
+<h2 id="target" hidden></h2>
+<div class="row"><button id="play">▶ Play</button><time id="clock"></time><input id="position" aria-label="Loop position" type="range" min="0" max="9.99" step=".01" value="0">
+<button class="mix-only" id="ab" aria-pressed="false">Original</button><button class="mix-only" id="reset">Reset</button></div>
+<div id="buttons" role="group" aria-label="Compare versions" hidden></div>
+<div id="reading" hidden></div>
+<div id="err" role="alert"></div>
+<div class="line legend mix-only"><div>Track</div><div>Mute</div><div>Solo</div><div>Level</div><div>Trim</div><div>Solo grid</div><div>Grid drop<br>on mute</div></div>
+<div id="list"></div>
+<p class="mix-only" id="instructions">Columns show the fixed ten-second analysis in dB. A negative drop means the grid grew stronger on mute. Moving the faders changes only the preview.</p>
+</div>
+<p id="note"></p><p id="detail" hidden></p>
+<details id="explain" hidden><summary>What am I comparing?</summary>
+<p>A sums the supplied stems at unity gain. Mute removes one track. Solo plays that source at mix level. When available, B changes just that source and matches the loudness of the sum for listening. Solo B plays the edit without loudness compensation. Changes last only for the preview. Switch while the loop plays.</p>
+<p>The readouts use the untrimmed audio. Bright notes show mean level in three fixed 25 Hz bins. A dip compares the highs with their two neighbors in time. Δr is the absolute change in left/right correlation. The grid averages 30 frequencies spaced 200 Hz apart against nearby bins. It can pick up ordinary harmonics. No measurement identifies authorship.</p>
+<p>Keep means the evidence does not justify changing the sound. Audition means listen for a musical improvement before using B. These are private 24 kHz listening copies with 15 ms fades. Check the original session at full resolution before committing.</p></details>
+<details class="mix-only"><summary>What is a grid reading?</summary><p>We compare 30 narrow frequency bins, 200 Hz apart from 2 to 7.8 kHz, with nearby spectral levels. The last column compares the entire sum with that same sum minus just this track. A big solo reading may disappear under other parts. A negative value can reflect masking.</p>
+<p>The 200 Hz spacing was chosen after looking at one collection. It can also catch ordinary harmonics and processing. The reading cannot identify an author or say how bad a track sounds. Never use it as an EQ curve.</p>
+<p>All clips are aligned to the original stem exports, using one common safety trim across channels. The first and last 15 ms fade to avoid clicks. No DAW processing or original session faders are included. A ten-second loop can be quieter than the others. Solo keeps the track at mix level.</p></details>
+<footer><span>Offline · private listening copy</span><span>FTMI:// Fuck That. Make It.</span></footer>
+<script id="data" type="application/json">__STEMS__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const data=JSON.parse($('data').textContent),clips=data.clips;
+const stamp=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');
+const fmt=x=>x==null?'—':(x>0?'+':'')+x.toFixed(2);
+const precise=t=>stamp(t)+'.'+String(Math.floor(t*100+1e-6)%100).padStart(2,'0');
+let version=0;
+let ctx,nodes=[],place=0,origin=0,idx=0,run=false,pending=false,serial=0,original=false;
+const cache=[],controls=[];
+$('title').textContent=data.title;
+document.title=data.title+' · FTMI Soundcheck';
+function sync(){
+ if(data.trials){
+  nodes.forEach(({g},i)=>g.gain.setTargetAtTime(i===version?1:0,ctx.currentTime,.008));
+  [...$('buttons').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===version)));
+  return;
+ }
+ const any=controls.some(c=>c.solo);
+ controls.forEach((c,i)=>{
+  const enabled=original||(!c.mute&&(!any||c.solo));
+  c.el.classList.toggle('off',!enabled);
+  c.m.setAttribute('aria-pressed',String(c.mute));c.s.setAttribute('aria-pressed',String(c.solo));
+  c.vol.textContent=c.level+' dB';c.f.value=c.level;
+  if(nodes[i])nodes[i].g.gain.setTargetAtTime(enabled?(original?1:10**(c.level/20)):0,ctx.currentTime,.008);
+ });
+ $('ab').setAttribute('aria-pressed',String(original));
+ $('ab').textContent=original?'Your mix':'Original';
+ $('info').textContent=(original?'Original balance':'Your mix')+'  /  '+data.names.length+' tracks  /  Starting grid '+fmt(clips[idx].grid)+' dB';
+}
+const make=(parent,tag,text,klass)=>{const a=document.createElement(tag);a.textContent=text;a.className=klass||'';parent.append(a);return a};
+if(data.trials){
+ document.body.classList.add('trials');
+ $('intro').textContent='Start with A. Mute the named part, then bring it back. Switch to B to try the local edit in context.';
+ $('loops').setAttribute('aria-label','Select passage');
+ for(const id of ['buttons','target','reading','detail','explain'])$(id).hidden=false;
+ ['A · Original','Mute','Solo','B · Trial','Solo B'].forEach((name,i)=>{
+  make($('buttons'),'button',name).onclick=()=>{version=i;sync()};
+ });
+}
+data.names.forEach(name=>{
+ const el=make($('list'),'div','','line');
+ make(el,'b',name);
+ const m=make(el,'button','M','mute'),s=make(el,'button','S');
+ m.setAttribute('aria-label','Mute '+name);s.setAttribute('aria-label','Solo '+name);
+ const f=make(el,'input','');f.type='range';f.min=-24;f.max=0;f.step=1;f.setAttribute('aria-label','Trim '+name);
+ const vol=make(el,'span','','gain'),soloGrid=make(el,'span','','reading'),difference=make(el,'span','','reading diff');
+ soloGrid.dataset.caption='Solo grid  ';difference.dataset.caption='Drop on mute  ';
+ const c={el,m,s,f,vol,soloGrid,difference,mute:false,solo:false,level:0};controls.push(c);
+ m.onclick=()=>{original=false;c.mute=!c.mute;if(c.mute)c.solo=false;sync()};
+ s.onclick=()=>{original=false;c.solo=!c.solo;if(c.solo)c.mute=false;sync()};
+ f.oninput=()=>{original=false;c.level=+f.value;sync()};
+});
+function pos(){return run?(place+Math.max(0,ctx.currentTime-origin))%(clips[idx].duration||10):place}
+function show(){const t=pos();$('position').value=t;$('clock').textContent=(data.trials?precise:stamp)(clips[idx].start+t);$('play').textContent=pending?'Cancel':run?'Pause':'▶ Play'}
+function tick(id){if(run&&id===serial){show();requestAnimationFrame(()=>tick(id))}}
+function stop(){place=pos();serial++;run=pending=false;nodes.forEach(({s,g})=>{g.gain.setTargetAtTime(0,ctx.currentTime,.004);s.stop(ctx.currentTime+.025)});nodes=[];show()}
+async function start(){
+ const id=++serial,k=idx;
+ pending=true;show();$('err').textContent='';
+ try{
+  ctx??=new AudioContext();await ctx.resume();
+  if(id!==serial)return;
+  cache[k]??=Promise.all(clips[k].channels.map(c=>ctx.decodeAudioData(Uint8Array.from(atob(c.audio),s=>s.charCodeAt(0)).buffer)));
+  const buffers=await cache[k];if(id!==serial)return;
+  if(buffers.some(b=>Math.abs(b.duration-(clips[k].duration||10))>.001))throw new Error('Duration');
+  origin=ctx.currentTime+.022;
+  nodes=buffers.map(buffer=>{
+   const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buffer;s.loop=true;g.gain.value=0;
+   s.connect(g);g.connect(ctx.destination);s.start(origin,place);return {s,g};
+  });
+  run=true;pending=false;sync();tick(id);
+ }catch(e){if(serial===id){stop();delete cache[k];$('err').textContent='Use a browser that can decode FLAC and press Play again.'}}
+}
+function switchTo(i){
+ const active=run||pending;stop();place=0;idx=i;
+ [...$('loops').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ const clip=clips[i];$('note').textContent=clip.note;
+ if(data.trials){
+  version=0;
+  $('position').max=clip.duration-.01;
+  $('target').textContent=clip.track;
+  $('detail').textContent=clip.details;
+  $('info').textContent=clip.decision+'   /   '+precise(clip.at)+'   /   '+clip.label;
+  $('reading').textContent=clip.reading+(clip.trim==null?'':'   ·   B playback trim '+fmt(clip.trim)+' dB');
+  [...$('buttons').children].forEach((b,j)=>b.hidden=j>=clip.channels.length);
+ }
+ controls.forEach((c,j)=>{c.soloGrid.textContent=fmt(clip.channels[j].solo);c.difference.textContent=fmt(clip.channels[j].drop)});
+ sync();show();if(active)start()
+}
+clips.forEach((v,i)=>{make($('loops'),'button',data.trials?precise(v.at)+' · '+v.label:stamp(v.start)+'–'+stamp(v.start+10)).onclick=()=>switchTo(i)});
+$('play').onclick=()=>run||pending?stop():start();
+$('position').oninput=()=>{const t=+$('position').value,active=run||pending;stop();place=t;show();if(active)start()};
+$('ab').onclick=()=>{original=!original;sync()};
+$('reset').onclick=()=>{original=false;controls.forEach(c=>{c.level=0;c.mute=c.solo=false});sync()};
+window.addEventListener('pagehide',stop);
+const selected=()=>Math.max(0,clips.findIndex(c=>location.hash==='#t='+c.at));
+if(data.trials)window.addEventListener('hashchange',()=>switchTo(selected()));
+switchTo(data.trials?selected():0);
+</script></body></html>

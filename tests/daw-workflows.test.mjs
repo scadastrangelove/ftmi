@@ -20,10 +20,21 @@ test('A musician can find a workflow by symptom or desired outcome', () => {
     ['metallic cymbals', 'cymbals'], ['suno stems', 'rebuild'], ['bass phase', 'bass-body'],
     ['kick bass sidechain', 'kick-bass'], ['match synth preset', 'synth-match'],
     ['lip smacks', 'clicks'], ['muddy mix', 'masking'], ['group tracks', 'prepare'],
-    ['phase cancellation mono', 'mono'], ['timing humanize midi', 'groove']
+    ['phase cancellation mono', 'mono'], ['timing humanize midi', 'groove'],
+    ['channel bus processing', 'bus-processing'], ['soundcheck multitrack', 'soundcheck'],
+    ['neurofix', 'soundfix'], ['soundfix', 'soundfix'], ['stem qc', 'soundcheck']
   ]) {
     assert.equal(run('find', phrase).split('\t')[1], id, phrase);
   }
+});
+
+test('Neurofix opens the Soundfix recipe with an editable A/B and separate mastering', () => {
+  const fix = run('show', 'neurofix');
+  assert.equal(fix, run('show', 'soundfix'));
+  assert.match(fix, /### Neurofix/);
+  assert.match(fix, /editable alternative/);
+  assert.match(fix, /Mastering is a separate request/);
+  assert.doesNotMatch(fix, /^## (mastering|soundcheck)$/m);
 });
 
 test('A combined request includes shared checks once and leaves conditional edits optional', () => {

@@ -4,6 +4,10 @@ A workflow describes a musical decision. Check the actual capabilities on this m
 
 ## Files and any DAW
 
+For pre-mix comparisons of separated exports use [Soundcheck for stems](stem-qc.md) with `audit --stem-qc`. Audition the original, sum, solos, mutes and gated difference before assigning a cause.
+
+For a folder of aligned audio files, run the [multitrack audit](audit.md) to create a timecoded queue, source and sum loops, a CSV marker list and JSON measurements. Separate different performances and technical difference tracks before interpreting the sum.
+
 - A stereo file supports listening, timing and bounded mix comparisons. Soloing an instrument requires additional material. With only a project inventory, report structural findings. Do not label a source noisy or well balanced from filenames.
 - For a local inventory and a closer look at an excerpt, run the commands below from the FTMI root. Change the range to a real passage and choose an unused output folder. The audio tools need the repository's Node dependencies. The workflow lookup itself uses only Node built-ins.
 
@@ -18,6 +22,18 @@ Try the same range on `suno-drums.mp3` and `suno-band.mp3` with different output
 
 - For transcription and a listening guide use [rehearsal-pack](../../rehearsal-pack/SKILL.md). For edits to existing Standard MIDI Files use [humanize-midi](../../humanize-midi/SKILL.md) when its tools are available. Confirm that polyphonic lines, drums and slides survived any conversion.
 - Other DAWs can use track sheets, timecoded markers, MIDI takes, trigger lists, automation points or common-origin WAVs. Say which artifacts were created and which moves are recommendations. Never imply that writing an edit list changed the session.
+
+## Check a routing change
+
+Print A and the same mix with the new buses at unity. Disable normalization and dither for these diagnostic prints. Preserve the same start, length, sample rate, channel count and bit depth. Run from the repository root with Python and NumPy installed.
+
+```sh
+npm run --silent daw -- null Before.wav Routed.wav
+```
+
+An installed skill can use `node scripts/lookup.mjs null Before.wav Routed.wav`. The command subtracts corresponding samples from two mono or stereo integer PCM WAVs (16, 24 or 32 bit). It ignores file metadata, leaves both sources untouched and performs no alignment or gain correction. Use Python 3.12 or newer for extensible PCM headers.
+
+Read `identical` in the JSON report. Both matching and different valid files return success. On an exact null, residual levels and the first differing frame are null. Otherwise divide `firstDifferentFrame` by `rateHz` for the first differing time in seconds. A nonzero residual alone cannot identify its cause. Incomplete, silent or incompatible inputs fail the check.
 
 ## Compare two renders
 
@@ -45,6 +61,7 @@ Use [assist-logic](../../assist-logic/SKILL.md) for access, target checks, previ
 | Try a tighter region copy | When available, preview `logic_remote_operation` on Logic 11 with duplicate and quantize steps for verified MIDI targets | This can temporarily convert regions to patterns to check notes. Dense same-pitch events can merge. Use a disposable copy for experiments. Skip on read-only jobs |
 | Adjust the mix over the network | On Logic 11 read `logic_remote_state` with `section="mixer"` and use [operations](../../../integrations/logic-mcp/OPERATIONS.md) for absolute volume, pan, mute and solo | Use track UUIDs. Check `mixer_before` and the result. Take back in the same connection. Plug-in parameters require a local route |
 | Fader, pan, EQ, compressor | [Mackie](../../../integrations/logic-mcp/MACKIE.md) or [LogicPad](../../../integrations/logic-mcp/INVENTORY.md) with actual feedback | Check the exposed control, units and return value. Verify any sidechain input independently. Never assume a particular third-party plug-in is present |
+| Native plug-in curves, mastering and print comparisons | [Logic mastering](../../../integrations/logic-mcp/MASTERING.md) via `logic_alternative`, `logic_track_edit`, `logic_plugin_controls`, `logic_plugin_automation`, `logic_strip_edit`, `logic_bounce` and `logic_import_audio` | Test the mute, anchor the change, then measure the actual matched print. Confirm routing, file length, stereo and latency. Solo only one print. |
 | A/B and automation | [Studio](../../../integrations/logic-mcp/STUDIO.md) via `logic_mix_snapshot`, `logic_control_snapshot` or `logic_automation_lane` when appropriate | A mixer snapshot covers limited fields. Check what it excludes. Keep a project copy for routing and plug-in work. A timed ride is different from a written lane |
 | Similar instrument | [Sampler and Event List](../../../integrations/logic-mcp/READBACK.md) for `logic_sampler_inventory` and `logic_match_instrument` | Compare 2–32 compatible EXS/GM candidates on up to 24 seconds of matched music. This renderer omits bends, CC and the project insert chain |
 | Other synth or recorded patch | [Studio comparisons](../../../integrations/logic-mcp/STUDIO.md) with `logic_rank_sounds` for 2–8 local PCM WAVs, or `logic_choose_sound` on 2–5 existing instrument tracks | Use equivalent performances. The live tool selects tracks and plays a chord. For a moving pad, glide or rhythmic patch compare phrase renders |

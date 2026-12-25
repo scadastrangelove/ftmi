@@ -60,7 +60,7 @@ The catalog includes results from development builds. A card marked **Developmen
 | Try a preset | `logic_remote_plugin_insert`, `logic_remote_plugin_preset` | Confirm format and target. List the exact preset path. Compare the settings and audition a matched passage. Verify restore before expanding the trial. |
 | Share a reverb | `logic_remote_sends`, `logic_remote_routing` | Check send mode, level, bus and receiving aux. Confirm one dry path and one wet return. Record the original levels separately. |
 
-The [live mixing report](mix-checks.md#logic-remote) covers seven mixer actions and recovery on Logic 11.1.2. The [meter tests](../integrations/logic-mcp/MIXING.md#what-was-checked) cover repeated passes and compressor gain reduction. Logic 10.6.2 coverage is limited to reading and changing plug-in parameters. The shared-reverb and preset workflows also require a listening comparison. A native project bounce includes file destination and output validation beyond the remote command.
+The [live mixing report](mix-checks.md#logic-remote) covers seven mixer actions and recovery on Logic 11.1.2. The [meter tests](../integrations/logic-mcp/MIXING.md#what-was-checked) cover repeated passes and compressor gain reduction. Network checks on Logic 10.6.2 cover reading and changing plug-in parameters. The [local mastering test](../integrations/logic-mcp/MASTERING.md#what-was-checked) covers native automation, alternatives, a stereo bounce and a matched comparison. The shared-reverb and preset workflows also require a listening comparison. A native project bounce includes file destination and output validation beyond the remote command.
 
 ### Parameter preview
 
@@ -73,6 +73,8 @@ On a build with `logic_remote_plugin_inventory` and `logic_remote_plugin_set`, c
 Check the proposed value and keep the original position for recovery. A preview makes no audible change.
 
 ## Timecoded audit
+
+For separated stems use [Soundcheck before mixing](../skills/daw-workflows/references/stem-qc.md) with `audit --stem-qc`. The roadmap tracks sync, residual, overlap, cancellation and returns independently. Source attribution and instrument review need listening. Tracker event matching and voice consistency are open work. See the [six-set pilot](stem-checks.md).
 
 Use one aligned set of stems. Keep reference mixes, alternate separations and technical difference tracks out of the main sum. Check the duration and sample rate of each file. Locate potential clipping, dropouts, transient spikes, shared signals and mono losses.
 

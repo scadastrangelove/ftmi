@@ -80,7 +80,26 @@ test('Agent JSON expands dependencies and backlinks, including gaps',()=>{
   assert.ok(run('show','route').workflows.some(w=>w.id==='prepare'));
   assert.ok(run('skills','--status','missing').every(s=>s.status==='missing'));
   assert.ok(run('find','Suno').some(r=>r.id==='rebuild'));
-  assert.match(run('show','logic-bounce').prompt,/Make no changes/);
+  assert.match(run('show','separate').prompt,/Make no changes/);
+  assert.equal(run('show','logic-bounce').status,'tested');
+  const master=run('show','logic-master');
+  assert.ok(master.skills.some(s=>s.tools?.includes('logic_plugin_automation')));
+  assert.ok(master.skills.some(s=>s.tools?.includes('logic_bounce')));
+});
+
+test('Soundcheck exposes the stem checks separately from unverified attribution and repairs',()=>{
+  const steps=model.show('soundcheck').skills;
+  for(const id of ['stem-sync','stem-residual','stem-overlap','stem-phase','stem-returns']){
+    const skill=steps.find(s=>s.id===id);
+    assert.equal(skill.status,'tested');
+    assert.ok(skill.usedBy.includes('audit'));
+    assert.ok(skill.proof.endsWith('daw-stem-qc.test.mjs'));
+  }
+  assert.ok(model.list({q:'stem qc',kind:'workflows'}).some(w=>w.id==='soundcheck'));
+  assert.equal(model.get('stem-cause').status,'expected');
+  for(const id of ['stem-events','stem-pitch'])assert.equal(model.get(id).status,'missing');
+  assert.ok(model.show('soundfix').steps.includes('stem-cause'));
+  assert.ok(!model.show('soundfix').steps.includes('output-chain'));
 });
 
 test('Offline roadmap is current. Hosted build cannot include private links',()=>{

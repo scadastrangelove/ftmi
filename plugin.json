@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ftmi",
   "version": "0.5.0",
-  "description": "Use offline DAW workflows to diagnose a mix, repair stems and choose sounds. Turn stems into rehearsal kits and REAPER projects, follow Guitar Pro tabs and work with Logic Pro on macOS. Explore installed Audio Units and project tracks, inspect plug-in controls, humanize MIDI, verify notes, match sampler patches to stems and record A/B takes. The local Logic MCP requires a separate build.",
+  "description": "Use offline DAW workflows to diagnose a mix, repair stems and choose sounds. Turn stems into rehearsal kits and REAPER projects, follow Guitar Pro tabs and work with Logic Pro on macOS. Explore installed Audio Units and project tracks, automate plug-in controls, bounce masters, compare project alternatives, humanize MIDI, verify notes, match sampler patches to stems and record A/B takes. The local Logic MCP requires a separate build.",
   "author": {
     "name": "scadastrangelove"
   },

@@ -184,6 +184,44 @@ npm run --silent daw -- show kick-bass --style hip-hop
 npm run --silent daw -- show rebuild bass-body --style rock-metal
 ```
 
+### Find the places to audition
+
+> Check the multitrack against the released mix. Give me timecodes and short loops where the low end cancels, the vocal gets sharp or a part disappears.
+
+The [local audio audit](skills/daw-workflows/references/audit.md) scans a folder of common-start stems. It needs FFmpeg, FFprobe, Python 3, NumPy and SciPy. Leave out `--reference` for raw session tracks without a mix.
+
+```sh
+npm run --silent daw -- audit --input input/stems --reference input/mix.wav --out output/audit
+```
+
+Open `output/audit/audit.html` with its `clips` folder. Choose a timestamp to loop the point in context. Switch between a source, the pair, mono or the sum where relevant. Check the original before editing. The audit never launches a DAW or changes source files.
+
+### FTMI Soundcheck
+
+> Did the split double my kick, lose a note or change the sound of the chorus? Let me compare the original, both tracks and each mute before we mix.
+
+Run [Soundcheck for stems](skills/daw-workflows/references/stem-qc.md) on one export at a time. Open `audit.html` to compare five frequency bands, listen to the difference where clocks agree and check repeated phrases. [What we found in six sets](docs/stem-checks.md)
+
+```sh
+npm run --silent daw -- audit --stem-qc --input input/stems --reference input/original.wav --out output/stem-check
+```
+
+> Does any part sound generated? Let me hear the moment, trace it to the session and suggest one change worth trying. Keep the deliberate glitches.
+
+Run a [first listen](skills/daw-workflows/references/first-listen.md) with the master alone or add an earlier mix and a folder of sources. The report separates audible candidates from exploratory spectral measurements. It includes a comparison at each matching source time. Attribution and musical decisions still need listening.
+
+```sh
+npm run --silent daw -- review master.wav --artifacts --before mix.wav --sources stems --out output/first-listen
+```
+
+**Start from stems** with one synchronized export per part. Soundcheck looks for short changes in their sum, mutes each part in turn and tests a small edit on the likely source. Open the private `trials.html` when a part is localized. Switch between the sum, mute, solo and any level-matched trial. A bright accent can be exactly what makes a phrase work.
+
+```sh
+npm run --silent daw -- contribution --input input/stems --out output/parts --trials
+```
+
+Check [the listening guide](skills/daw-workflows/references/first-listen.md#try-one-change) for the thresholds and limits. Add `--listen 0 30` for a separate ten-second stem mixer at each requested start. These local previews sum files at unity gain and leave the session untouched.
+
 ### Hear the difference at the same loudness
 
 With FFmpeg installed, compare the Suno edit and the artist's MIDI mix as the band comes in at 12 seconds.
@@ -214,7 +252,7 @@ Want your agent to try a mix and put it back? The optional [REAPER MCP trial](in
 
 Working from a saved `.logicx` package? [Check the session metadata and audio files](docs/rehearsal-kit.md#optional-logic-checks) without opening Logic. On supported saves, [inspect the arrangement](integrations/logic-mcp/SAVED.md) to trace a double through a track stack, follow tempo changes or read the original MIDI notes. An optional FFmpeg step prepares AIFF takes for listening. Check edits, vocal comping and plug-in processing against a bounce before using the raw files as the final mix.
 
-**[FTMI for Logic Pro](integrations/logic-mcp/README.md)** gives your agent 80 MCP tools on macOS. The optional Logic 10.6.2 bridge adds five more. Work on this Mac, inspect a saved project with Logic closed or connect to a second Mac running Logic on the same network.
+**[FTMI for Logic Pro](integrations/logic-mcp/README.md)** gives your agent 87 MCP tools on macOS. The optional Logic 10.6.2 bridge adds five more. [Build a master in Logic](integrations/logic-mcp/MASTERING.md), automate individual insert parameters and compare level-matched bounces in a project alternative. Work on this Mac, inspect a saved project with Logic closed or connect to a second Mac running Logic on the same network.
 
 > On my studio Mac, duplicate the drum track, quantize the copy to sixteenths and tell me how many notes moved. Leave the original alone.
 

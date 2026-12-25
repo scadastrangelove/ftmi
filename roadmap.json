@@ -64,6 +64,11 @@
       "steps": [
         "map",
         "clock",
+        "stem-sync",
+        "stem-residual",
+        "stem-overlap",
+        "stem-cause",
+        "stem-events",
         "listen",
         "mono-check",
         "layer",
@@ -83,11 +88,70 @@
       "steps": [
         "map",
         "scan",
+        "stem-sync",
+        "stem-residual",
+        "stem-overlap",
+        "stem-phase",
+        "stem-returns",
         "mono-check",
         "queue",
         "listen"
       ],
       "scope": "development"
+    },
+    {
+      "id": "soundcheck",
+      "title": "FTMI Soundcheck · Trace a sound to a track",
+      "category": "Production",
+      "status": "tested",
+      "note": "For pre-mix stem QC, run audit --stem-qc. Five measured checks cover reconstruction, overlap, timing, phase and returns. Listen before assigning a cause or handing a cue to Soundfix. Tracker matching and singer identity are pending.",
+      "guide": "skills/daw-workflows/references/production.md#soundcheck",
+      "proof": "tests/daw-review.test.mjs",
+      "owner": "daw-workflows",
+      "request": "Find the distracting moment in my multitrack. For separated stems, compare with the original if available, check for bleed and let me hear solos, mutes and the residual where timing permits. Give me timecodes and what to keep or try in Soundfix. Leave the mix untouched.",
+      "steps": [
+        "map",
+        "clock",
+        "scan",
+        "stem-sync",
+        "stem-residual",
+        "stem-overlap",
+        "stem-phase",
+        "stem-returns",
+        "stem-cause",
+        "stem-events",
+        "stem-pitch",
+        "stem-texture",
+        "listen",
+        "band",
+        "mono-check",
+        "compare"
+      ]
+    },
+    {
+      "id": "soundfix",
+      "title": "FTMI Soundfix · Repair a passage in the multitrack",
+      "category": "Production",
+      "status": "expected",
+      "priority": true,
+      "note": "Neurofix covers AI-generated audio and separation artifacts, including watery tails, metallic whistles, vocal drift, cymbals and phase loss. The repair guide needs end-to-end trials across sources.",
+      "guide": "skills/daw-workflows/references/production.md#soundfix",
+      "owner": "daw-workflows",
+      "request": "Use my Soundcheck notes to repair the affected tracks on a copy. Preserve the hook and master settings. Give me a level-matched A/B, the editable changes and any passages that need another take.",
+      "steps": [
+        "map",
+        "clock",
+        "listen",
+        "stem-cause",
+        "stem-texture",
+        "edit",
+        "band",
+        "envelope",
+        "notes",
+        "layer",
+        "compare",
+        "mono-check"
+      ]
     },
     {
       "id": "tabs",
@@ -617,18 +681,43 @@
       ]
     },
     {
+      "id": "logic-master",
+      "title": "Take a mix note to a level-matched Logic master",
+      "category": "Logic Pro",
+      "status": "tested",
+      "note": "Use a saved working copy. Verify a mute, a native automation curve, the output chain and a solo print.",
+      "guide": "integrations/logic-mcp/MASTERING.md#start-with-a-copy",
+      "proof": "integrations/logic-mcp/MASTERING.md#what-was-checked",
+      "scope": "development",
+      "owner": "assist-logic",
+      "request": "Locate a distracting sound by muting the suspected channels. Save an alternative, automate a short correction and check the values. Print a master and compare it with the original at matched loudness.",
+      "steps": [
+        "route",
+        "listen",
+        "logic-alternatives",
+        "plugin-curve",
+        "output-chain",
+        "native-bounce",
+        "compare",
+        "audio-print"
+      ]
+    },
+    {
       "id": "logic-bounce",
       "title": "Bounce a Logic project through MCP",
       "category": "Logic Pro",
-      "status": "missing",
-      "note": "Command 1151 opens Bounce. The end-to-end file operation still needs local assistance.",
+      "status": "tested",
+      "note": "Checked locally on English Logic Pro 10.6.2 with an active cycle and matching PCM settings. Existing settings are read before export.",
       "owner": "assist-logic",
-      "request": "Check whether a native project bounce can set range, tail, format and file destination, then verify the resulting WAV. Report what still needs the file dialog.",
+      "request": "Check the cycle, format and Stereo Out. Bounce to a new WAV with no normalization or extra tail. Confirm the range, frame count, sample rate, bit depth and stereo channels.",
       "steps": [
         "route",
         "native-bounce",
         "print"
-      ]
+      ],
+      "guide": "integrations/logic-mcp/MASTERING.md#print-and-compare",
+      "proof": "integrations/logic-mcp/MASTERING.md#what-was-checked",
+      "scope": "development"
     },
     {
       "id": "logic-strip",
@@ -925,6 +1014,85 @@
       "guide": "docs/roadmap.md#timecoded-audit",
       "proof": "docs/mix-checks.md#audit",
       "scope": "development"
+    },
+    {
+      "id": "stem-sync",
+      "title": "Check three offsets against the full mix",
+      "category": "Production",
+      "status": "tested",
+      "note": "Measure the summed export at three times. Withhold residual playback on uncertain sync, polarity, rate or duration. Independent stem drift still needs landmarks.",
+      "guide": "skills/daw-workflows/references/stem-qc.md#stem-sync",
+      "proof": "tests/daw-stem-qc.test.mjs"
+    },
+    {
+      "id": "stem-residual",
+      "title": "Hear the original minus the stem sum",
+      "category": "Production",
+      "status": "tested",
+      "note": "Compare raw and globally RMS-matched residuals. An exact sum can include a technical remainder that brings back a muted part.",
+      "guide": "skills/daw-workflows/references/stem-qc.md#stem-residual",
+      "proof": "tests/daw-stem-qc.test.mjs"
+    },
+    {
+      "id": "stem-overlap",
+      "title": "Screen for bleed and duplicate layers",
+      "category": "Production",
+      "status": "tested",
+      "note": "Compare all pairs in five bands. Signed waveform similarity and mute checks locate shared audio. A common rhythm or deliberate double can be legitimate.",
+      "guide": "skills/daw-workflows/references/stem-qc.md#stem-overlap",
+      "proof": "tests/daw-stem-qc.test.mjs"
+    },
+    {
+      "id": "stem-phase",
+      "title": "Check cancellation between stems",
+      "category": "Production",
+      "status": "tested",
+      "note": "Compare stereo pair power against the combined individual powers in each active band. Check stereo-to-mono loss separately.",
+      "guide": "skills/daw-workflows/references/stem-qc.md#stem-phase",
+      "proof": "tests/daw-stem-qc.test.mjs"
+    },
+    {
+      "id": "stem-returns",
+      "title": "Compare repeated phrases for changes",
+      "category": "Production",
+      "status": "tested",
+      "note": "Check one matched eight-second return, reject sparse or dissimilar parts and report level, crest, spectral and width changes. Listening decides whether quality fell.",
+      "guide": "skills/daw-workflows/references/stem-qc.md#stem-returns",
+      "proof": "tests/daw-stem-qc.test.mjs"
+    },
+    {
+      "id": "stem-cause",
+      "title": "Locate the cause of a stem defect",
+      "category": "Production",
+      "status": "expected",
+      "note": "Compare the original, alternate split and session print. Record generation, separation, mix or unresolved as hypotheses. Check the performer and instrument before repair.",
+      "guide": "skills/daw-workflows/references/stem-qc.md#stem-cause"
+    },
+    {
+      "id": "stem-events",
+      "title": "Verify missing or extra events against a tracker or MIDI",
+      "category": "Production",
+      "status": "missing",
+      "priority": true,
+      "note": "A source-aware check of rows, tempo changes, instrument assignments, note attacks, releases and pattern order still needs an event matcher.",
+      "guide": "skills/daw-workflows/references/stem-qc.md#stem-events"
+    },
+    {
+      "id": "stem-pitch",
+      "title": "Trace tuning and vocal identity across phrases",
+      "category": "Production",
+      "status": "missing",
+      "priority": true,
+      "note": "F0, vibrato, formants and singer consistency need comparable phrases, register controls and a reviewed detector.",
+      "guide": "skills/daw-workflows/references/stem-qc.md#stem-pitch"
+    },
+    {
+      "id": "stem-texture",
+      "title": "Review printed effects and instrument changes",
+      "category": "Production",
+      "status": "expected",
+      "note": "Check baked-in reverb, watery cymbals, swallowed syllables, ghost notes, low-end loss, unstable sustain and stereo changes by ear.",
+      "guide": "skills/daw-workflows/references/stem-qc.md#stem-texture"
     },
     {
       "id": "queue",
@@ -1260,9 +1428,14 @@
       "id": "native-bounce",
       "title": "Complete a Logic bounce through MCP",
       "category": "Logic Pro",
-      "status": "missing",
-      "priority": true,
-      "note": "Check range, format, destination and final WAV. Opening the Bounce dialog only covers the first step."
+      "status": "tested",
+      "note": "Check the displayed range and the actual rendered file. Use the existing offline PCM configuration.",
+      "guide": "integrations/logic-mcp/MASTERING.md#print-and-compare",
+      "proof": "integrations/logic-mcp/MASTERING.md#what-was-checked",
+      "scope": "development",
+      "tools": [
+        "logic_bounce"
+      ]
     },
     {
       "id": "split",
@@ -1278,6 +1451,63 @@
       "status": "expected",
       "note": "Check the complete print and a decoded listening copy at the same monitoring level.",
       "guide": "skills/daw-workflows/references/session.md#mastering"
+    },
+    {
+      "id": "logic-alternatives",
+      "title": "Save and switch Logic project alternatives",
+      "category": "Logic Pro",
+      "tools": [
+        "logic_alternative",
+        "logic_track_edit"
+      ],
+      "status": "tested",
+      "note": "Save the active alternative before switching and refresh the track list.",
+      "guide": "integrations/logic-mcp/MASTERING.md#start-with-a-copy",
+      "proof": "integrations/logic-mcp/MASTERING.md#what-was-checked",
+      "scope": "development"
+    },
+    {
+      "id": "plugin-curve",
+      "title": "Automate a named plug-in parameter",
+      "category": "Logic Pro",
+      "tools": [
+        "logic_plugin_automation",
+        "logic_plugin_controls"
+      ],
+      "status": "tested",
+      "note": "Use track automation in Read mode. Match the insert index and sample the saved points.",
+      "guide": "integrations/logic-mcp/MASTERING.md#edit-one-parameter",
+      "proof": "integrations/logic-mcp/MASTERING.md#what-was-checked",
+      "scope": "development"
+    },
+    {
+      "id": "output-chain",
+      "title": "Check and adjust the Stereo Out chain",
+      "category": "Logic Pro",
+      "tools": [
+        "logic_strip_edit",
+        "logic_insert_plugin",
+        "logic_plugin_controls"
+      ],
+      "status": "tested",
+      "note": "Verify the order, gain and peak ceiling after processing.",
+      "guide": "integrations/logic-mcp/MASTERING.md#print-and-compare",
+      "proof": "integrations/logic-mcp/MASTERING.md#what-was-checked",
+      "scope": "development"
+    },
+    {
+      "id": "audio-print",
+      "title": "Import a WAV for a matched comparison",
+      "category": "Logic Pro",
+      "tools": [
+        "logic_import_audio",
+        "logic_track_edit"
+      ],
+      "status": "tested",
+      "note": "Check the start, stereo format and duration. Compare a solo bounce through a clean output with the imported audio.",
+      "guide": "integrations/logic-mcp/MASTERING.md#print-and-compare",
+      "proof": "integrations/logic-mcp/MASTERING.md#what-was-checked",
+      "scope": "development"
     }
   ]
 }

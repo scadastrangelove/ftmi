@@ -26,6 +26,7 @@ input/
 *.sf2
 *.sf3
 *.html
+!skills/daw-workflows/scripts/contribution.html
 !templates/**/*.html
 !index.html
 !roadmap.html
@@ -44,3 +45,5 @@ input/
 !assets/film/240132.mp3
 !assets/film/22140.mp3
 !assets/film/483828.mp3
+
+!skills/daw-workflows/scripts/audit.html
